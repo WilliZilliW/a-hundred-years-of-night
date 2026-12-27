@@ -6,11 +6,12 @@ Working title. The game, code, comments and docs are in English. Talk with Vili 
 
 - Genre: point-and-click horror adventure with escape-room chapters
 - Platform: browser game, desktop first (mouse). Touch is a bonus, not a requirement.
+- Scope: a full-length adventure with one continuous story, not a short casual game. Target length is not yet decided (proposed: 5-8 hours).
 - Source: William Hope Hodgson, *The House on the Borderland* (1908). Do not name the book in the title, README or store texts.
 - Hook: a clock that switches the room between three times: before, now and a hundred years later.
-- Structure: each diary page is its own chapter. The same rooms change from chapter to chapter.
+- Structure: each diary page is a chapter of one complete game. The same rooms change from chapter to chapter, and consequences carry over.
 
-## First goal: the study
+## First milestone (not the whole game): the study
 
 1. Now: the cabinet is locked and the key is missing.
 2. Future: the wall has crumbled and the key is visible inside it, rusted through.
@@ -39,7 +40,7 @@ Done when the room can be played start to finish in a desktop browser. Placehold
 
 ## Open questions
 
-- Engine or tech (proposed: TypeScript + Phaser, not yet decided)
+- Engine or tech (proposed: trial the first milestone with quest'n'click at a pinned version, fall back to TypeScript + Phaser; not yet decided)
 - Art style
 - Whether games based on the book already exist
 - Whether the title is already used by another game
