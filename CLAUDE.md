@@ -88,7 +88,7 @@ Horror
 
 Rooms and interface
 - Every room needs three versions, so keep rooms few and reuse them.
-- No pixel hunting: hotspots are generous and highlight on hover, and one key shows them all.
+- No pixel hunting: hotspots are generous, their name shows beside the cursor on hover (no frame), and one key shows them all.
 - Nothing important is told by colour alone or sound alone. Never more than three flashes in a second, in any mode.
 
 ## Rights

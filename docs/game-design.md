@@ -81,7 +81,7 @@ Tags in brackets point to the source list at the end. **[book]** means the 1908 
 
 **I1. Few actions, the same everywhere.** Anything the player can do once, they can do wherever it makes sense. Teach a new action in an easy place before a puzzle needs it. [Grip-puzzles]
 
-**I2. No pixel hunting.** Hotspots highlight on hover, and one key or button shows them all. Nothing required is hidden by being small, dark or behind something without a visible reason to look. [Bäumer-flaws]
+**I2. No pixel hunting.** The cursor changes and the name of the hotspot shows beside it on hover, without a frame on the picture. One key or button shows them all with frames. Nothing required is hidden by being small, dark or behind something without a visible reason to look. [Bäumer-flaws]
 
 **I3. Big targets.** Aim for at least 44 × 44 CSS pixels, never below 24 × 24, measured in the smallest supported window. Hotspots do not overlap. [WCAG-target]; no overlap is [ours]
 

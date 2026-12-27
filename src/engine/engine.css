@@ -83,13 +83,9 @@ button {
     fill 120ms;
 }
 
-.hotspot:hover,
+/* The mouse gets only the name beside the cursor. The keyboard has no cursor, so it needs the frame. */
 .hotspot:focus-visible {
   fill: rgb(240 200 130 / 7%);
-  stroke: rgb(240 200 130 / 55%);
-}
-
-.hotspot:focus-visible {
   stroke: var(--glow);
   stroke-width: 6;
 }
