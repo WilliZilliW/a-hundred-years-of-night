@@ -1,5 +1,5 @@
 import type { Look, UniformValue } from '../../engine/view/picture';
-import { AGE_ROWS, type Box, SHAPE_COLUMN } from './art';
+import { type Box, SHAPE_COLUMN } from './art';
 import { depthOf, onWall, type Point3, placeBox, project, rangeOf } from './layout';
 import { type Mood, PASSES } from './mood';
 import type { State, Time } from './state';
@@ -274,6 +274,14 @@ vec3 ridges(vec3 c, vec2 at, vec2 uv, float v) {
   return c + pow(max(relief - 0.05, 0.0), 1.5) * (0.12 + 0.55 * v) * vec3(1.0, 0.95, 0.85);
 }
 
+// The cracks of the years.
+vec3 cracked(vec3 c, vec2 at, float v) {
+  float crack = texture2D(uExtra0, at * STAGE / 760.0 + 0.37).g;
+  return c * (1.0 - crack * 0.17 * (0.35 + 0.65 * smoothstep(0.03, 0.3, v)));
+}
+
+vec3 dirty(vec3 c, vec2 at) { return c * (0.95 + 0.1 * texture2D(uExtra0, at * 1.3).b); }
+
 float corners(vec2 at) { return 1.0 - 0.55 * smoothstep(0.32, 0.86, length((at - 0.5) * vec2(1.05, 1.0))); }
 `;
 
@@ -290,12 +298,8 @@ vec3 look(vec2 at) {
   vec3 c = oil(at, uv, 1.0);
   float v = grey(c);
   if (uWhen > 1.5) c = mix(vec3(v), c, 0.6) * vec3(0.96, 1.0, 0.97);
-  c = ridges(c, at, uv, v);
-  // The cracks of the years, and the dirt.
-  float crack = texture2D(uExtra0, at * STAGE / 760.0 + 0.37).g;
-  c *= 1.0 - crack * 0.17 * (0.35 + 0.65 * smoothstep(0.03, 0.3, v));
-  c *= 0.95 + 0.1 * texture2D(uExtra0, at * 1.3).b;
-  return c * corners(at);
+  c = cracked(ridges(c, at, uv, v), at, v);
+  return dirty(c, at) * corners(at);
 }`,
     uniforms: (seconds) => light.at(seconds),
   };
@@ -303,13 +307,13 @@ vec3 look(vec2 at) {
 
 /**
  * The same painting in three ages, told quietly. Before it has just been painted: clean colours and a wet shine
- * on the ridges. Now it is dry and whole. A hundred years later fine cracks run through it.
+ * on the ridges. Now it is dry and whole. A hundred years later it is the oil painting as it is, with its cracks.
  */
 export function ageingLook(light: LightUniforms): Look {
   return {
     id: 'ageing',
     name: 'Ageing painting',
-    passes: [...passes, 'relief', ...AGE_ROWS],
+    passes: [...passes, 'relief'],
     extras: () => [paintedCanvas()],
     fragment: `${PAINTED}
 vec3 wet(vec3 c, vec2 at, vec2 uv) {
@@ -325,13 +329,6 @@ vec3 wet(vec3 c, vec2 at, vec2 uv) {
   return c + shine * 0.03;
 }
 
-vec3 cracked(vec3 c, vec2 at) {
-  float crack = texture2D(uPass9, at).r;
-  float lift = texture2D(uPass10, at).r - 0.5;
-  c *= 1.0 + lift * 0.65;
-  return mix(c, c * 0.25, crack * 0.85);
-}
-
 vec3 look(vec2 at) {
   vec2 uv = seen(at);
   bool fresh = uWhen < 0.5;
@@ -339,9 +336,8 @@ vec3 look(vec2 at) {
   float v = grey(c);
   if (uWhen > 1.5) c = mix(vec3(v), c, 0.6) * vec3(0.96, 1.0, 0.97);
   c = ridges(c, at, uv, v);
-  if (fresh) c = wet(c, at, uv);
-  else c *= 0.95 + 0.1 * texture2D(uExtra0, at * 1.3).b;
-  if (uWhen > 1.5) c = cracked(c, at);
+  if (uWhen > 1.5) c = cracked(c, at, v);
+  c = fresh ? wet(c, at, uv) : dirty(c, at);
   return c * corners(at);
 }`,
     uniforms: (seconds) => light.at(seconds),

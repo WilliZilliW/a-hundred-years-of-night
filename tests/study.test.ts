@@ -5,9 +5,8 @@ import { explore } from '../src/engine/core/explore';
 import { hotspotsFor, newGame, perform } from '../src/engine/core/rules';
 import type { Action, GameState, HotspotDef } from '../src/engine/core/types';
 import { boundsOf } from '../src/engine/view/hotspots';
-import { AGE_ROWS, DAY_PICTURE, type Index, partsOf, rowsOf } from '../src/game/study/art';
+import { DAY_PICTURE, type Index, partsOf, rowsOf } from '../src/game/study/art';
 import { createCues } from '../src/game/study/cues';
-import { VIEWS } from '../src/game/study/layout';
 import layout from '../src/game/study/layout.json';
 import { Mood } from '../src/game/study/mood';
 import { study } from '../src/game/study/rules';
@@ -245,7 +244,6 @@ describe('every order of actions', () => {
     }
     for (const [key, { swing }] of Object.entries(index))
       if (swing) check(`swing/${key}`, swing[2], swing[3]);
-    for (const view of VIEWS) check(`age/${view}`, 1920, 1080 * AGE_ROWS.length);
     expect(Object.keys(index)).toHaveLength(12);
     expect(wrong).toEqual([]);
   });

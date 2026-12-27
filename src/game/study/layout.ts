@@ -2,7 +2,6 @@ import type { Area } from '../../engine/core/types';
 import data from './layout.json';
 
 export type ViewId = keyof typeof data.cameras;
-export const VIEWS = Object.keys(data.cameras) as ViewId[];
 export type WallId = keyof typeof data.walls;
 export type PlaceId = keyof typeof data.onWall | keyof typeof data.onFloor;
 export type Point3 = [number, number, number];

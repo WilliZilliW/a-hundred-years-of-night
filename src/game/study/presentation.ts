@@ -1,6 +1,6 @@
 import type { Art, Presentation } from '../../engine/play';
 import type { Look } from '../../engine/view/picture';
-import { AgedArt, StudyArt } from './art';
+import { StudyArt } from './art';
 import { createCues } from './cues';
 import { journal } from './journal';
 import { ageingLook, bareLook, LightUniforms, oilLook, photographLook } from './looks';
@@ -34,7 +34,7 @@ export const presentation: Presentation<StudyFlags> = {
   continueLabel: 'Go on reading',
   arts: [
     art(oilLook(light), painted),
-    art(ageingLook(light), new AgedArt(painted)),
+    art(ageingLook(light), painted),
     art(photographLook(light), plain),
     art(bareLook(light), plain),
   ],

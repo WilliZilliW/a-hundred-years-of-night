@@ -37,14 +37,12 @@ The pictures in `public/art/` are made from one Blender model that is built by s
 python3 art/study/jobs.py art/cache/study
 blender -b --factory-startup --python art/study/render.py -- art/cache/study art/cache/study/jobs.json
 <the Python inside Blender> art/study/paint.py art/cache/study public/art/study
-<the Python inside Blender> art/study/age.py public/art/study
 blender -b --factory-startup --python art/study/icons.py -- art/cache/study/icons
 ```
 
 1. `jobs.py` lists every view, time and changing part.
 2. `render.py` renders each of them, with the light of every candle in a layer of its own.
 3. `paint.py` turns the renders into the painted set and the plain set, and writes `index.json`. The photograph and the look without effects are made from the plain set while the game runs, in `src/game/study/looks.ts`. The pendulum is cut out here too, so that the game can swing it over a clock that has none.
-4. `age.py` makes the cracks that the ageing painting has in the future.
-5. `icons.py` renders the things that can be carried.
+4. `icons.py` renders the things that can be carried.
 
 `paint.py` takes names or patterns at the end, such as `'door-now*'`, to redo only some of them.
