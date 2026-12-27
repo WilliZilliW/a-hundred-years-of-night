@@ -234,62 +234,40 @@ button {
   pointer-events: auto;
 }
 
-/* What the player must not miss is on paper, not in the dark box where replies to clicks come. */
+/* What happens is not a reply to a click, so it does not come in the box. It stands on the picture itself, at the
+   top, in larger leaning letters over a soft shadow without any border. */
 .captions .line.apart {
-  position: relative;
+  position: absolute;
+  top: calc(24 * var(--u));
+  left: 50%;
   isolation: isolate;
-  max-width: calc(980 * var(--u));
-  margin-block: calc(16 * var(--u));
-  padding: 0.75em 1.5em 0.6em 2.4em;
+  width: max-content;
+  max-width: calc(1080 * var(--u));
+  translate: -50%;
+  padding: 0 1em;
   border: 0;
   background: none;
-  color: var(--paper-ink);
-  font: 1.4em / 1.3 var(--font-hand);
+  color: #f6ead0;
+  font-size: 1.3em;
+  font-style: italic;
+  line-height: 1.25;
+  text-align: center;
   text-wrap: balance;
-  animation: laid 420ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  text-shadow:
+    0 0 0.12em #000,
+    0 0 0.5em rgb(0 0 0 / 90%);
 }
 
 .captions .line.apart::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -1.6em -3em -1.1em;
   z-index: -1;
-  background:
-    linear-gradient(90deg, transparent 1.55em, rgb(150 60 40 / 50%) 1.55em calc(1.55em + 2px), transparent 0),
-    radial-gradient(110% 150% at 50% 40%, rgb(70 45 20 / 10%) 30%, rgb(70 45 20 / 50%)), var(--paper);
-  border-radius: 2px;
-  box-shadow: 0 calc(8 * var(--u)) calc(44 * var(--u)) rgb(0 0 0 / 70%);
-  transform: rotate(-0.5deg);
+  background: radial-gradient(closest-side, rgb(8 6 4 / 74%) 25%, rgb(8 6 4 / 48%) 60%, transparent);
 }
 
 .plain-text .captions .line.apart {
-  font-family: var(--font-text);
-  font-size: 1.15em;
-}
-
-.captions .line.apart .speaker {
-  color: inherit;
-}
-
-.captions .line.apart .more {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%232a2018' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 7l10 9 10-9M6 16l10 9 10-9'/%3E%3C/svg%3E");
-}
-
-@keyframes laid {
-  from {
-    opacity: 0;
-    transform: translateY(var(--laid-from, calc(70 * var(--u))));
-  }
-}
-
-.captions.high {
-  --laid-from: calc(-70 * var(--u));
-  justify-content: flex-start;
-  padding-top: calc(12 * var(--u));
-}
-
-html.still .captions .line.apart {
-  animation: none;
+  font-style: normal;
 }
 
 .captions .sound {
@@ -628,8 +606,7 @@ details {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .item.new,
-  .captions .line.apart {
+  .item.new {
     animation: none;
   }
 }

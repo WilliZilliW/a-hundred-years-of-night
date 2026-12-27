@@ -6,13 +6,13 @@ import type { Action, Effect, Flags, GameDef, GameState, Line } from './core/typ
 import { Captions, SAME_CLICK } from './view/captions';
 import { Cursor } from './view/cursor';
 import { el } from './view/dom';
-import { boundsOf, HotspotLayer } from './view/hotspots';
+import { HotspotLayer } from './view/hotspots';
 import { carriedItems, InventoryBar } from './view/inventory-bar';
 import { Panels } from './view/panel';
 import { createPictureGame, type Look, type Picture, type PictureScene } from './view/picture';
 import { settingsForm } from './view/settings-form';
 import { SoundDesk, type SoundFile } from './view/sound-desk';
-import { fitStage, STAGE_HEIGHT } from './view/stage-size';
+import { fitStage } from './view/stage-size';
 
 /** What a cue can use to put on its show. */
 export interface Stage<F extends Flags> {
@@ -213,15 +213,8 @@ class Player<F extends Flags> implements Running<F> {
   async act(action: Action): Promise<void> {
     if (this.busy || !this.started) return;
     this.captions.clear();
-    this.captions.high = 'hotspot' in action && this.liesLow(action.hotspot);
     const result = perform(this.def, this.state, action);
     await this.perform(result.state, result.effects);
-  }
-
-  /** Is the thing so low in the picture that a text at the bottom would cover what it is about? */
-  private liesLow(hotspot: string): boolean {
-    const area = hotspotsFor(this.def, this.state).find((h) => h.id === hotspot)?.area;
-    return area !== undefined && boundsOf(area).y > STAGE_HEIGHT * 0.6;
   }
 
   private async perform(state: GameState<F>, effects: Effect<F>[]): Promise<void> {

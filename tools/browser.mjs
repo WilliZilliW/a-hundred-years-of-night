@@ -174,7 +174,8 @@ export async function openGame(url, { width = 1920, height = 1080, settings = {}
       const end = Date.now() + ms;
       while (await listen()) {
         if (Date.now() > end) throw new Error(`Still busy after ${ms} ms: ${lastLine}`);
-        await click(width / 2, 8);
+        // The click moves a text on. Beside a panel that has just opened it would close the panel.
+        if (!(await run('!!window.running?.panels.open'))) await click(width / 2, 8);
         await sleep(40);
       }
       lastLine = '';

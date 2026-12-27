@@ -106,30 +106,25 @@ const checks = {
     await game.until('!!document.querySelector(".hotspots.reveal")');
     await game.shot(`${folder}/check-reveal.png`);
   },
-  async 'what matters has a paper of its own'(game) {
+  async 'what happens does not look like a reply'(game) {
     await game.begin();
     await game.settle();
     await game.spot('right-wall', 'back', 'clock');
     const line = () =>
-      game.run(`(() => { const l = document.querySelector('.captions .line'); const b = l.getBoundingClientRect();
-        return { on: !l.hidden, apart: l.classList.contains('apart'), text: l.innerText, top: b.top, bottom: b.bottom }; })()`);
+      game.run(`(() => { const l = document.querySelector('.captions .line'); const s = document.querySelector('.stage').getBoundingClientRect();
+        return { on: !l.hidden, apart: l.classList.contains('apart'), text: l.innerText, box: getComputedStyle(l).backgroundColor,
+          covers: (l.getBoundingClientRect().bottom - s.top) / s.height }; })()`);
     await game.tap('.hotspots [data-id="hands-now"]');
     await game.until('!document.querySelector(".captions .line").hidden');
-    assert.equal((await line()).apart, false, 'the reply to a click belongs in the box');
-    await game.sleep(400);
-    // Two hurried clicks: the first moves on, the second must not take the paper away.
-    await game.click(6, 300);
-    await game.sleep(500);
-    await game.click(6, 300);
-    await game.sleep(200);
-    const paper = await line();
-    assert.ok(paper.on && paper.apart && paper.text.includes('It only wants starting'), JSON.stringify(paper));
-    // A thing on the floor is not covered by the paper about it.
+    const reply = await line();
+    assert.ok(!reply.apart && reply.text.includes('It only wants starting'), JSON.stringify(reply));
     await game.settle();
-    await game.spot('pendulum', 'right-wall-later', 'fallen-stone');
-    const about = await line();
-    const stone = await game.run(`document.querySelector('[data-id="fallen-stone"]').getBoundingClientRect().top`);
-    assert.ok(about.apart && about.bottom < stone, JSON.stringify({ ...about, stone }));
+    await game.tap('.hotspots [data-id="pendulum"]');
+    await game.until('!!document.querySelector(".line.apart:not([hidden])")');
+    await game.sleep(600);
+    const event = await line();
+    assert.ok(event.on && event.box !== reply.box, JSON.stringify({ reply, event }));
+    assert.ok(event.covers < 0.13, `The text covers ${event.covers} of the height`);
   },
   async 'a double click opens the diary and leaves it open'(game) {
     await game.begin();

@@ -105,13 +105,13 @@ Tags in brackets point to the source list at the end. **[book]** means the 1908 
 
 **R5. Do it, then show it, then tell it.** Let the player act out a story point if possible, show it if not, and explain it in text only as a last resort. [Nicholson]
 
-**R6. What matters does not look like a reply.** Replies to clicks come in one place and one form, and players learn to skim them. An event, a change of goal or a clue comes in a form of its own: a strip of the diary's paper, in the old man's hand. The rest of the reply stays in the box and comes first. Rules for the paper:
-- it carries one thing, in one or two short sentences, and says the clue, never the answer
+**R6. What happens does not look like a reply.** Replies to clicks come in the dark box, and players learn to skim them. An event stands on the picture itself, at the top, away from the box: larger leaning letters, a soft shadow behind them, no box. An event is something that happens to the house or to the old man, such as a sound, a movement or a change of time. What a click tells about a thing stays in the box, also when there is a clue in it.
+- an event text takes two rows at most, so that it covers little. A longer one is split
 - it can not be clicked away before it has been seen
-- it never covers the thing it is about
-- it stays rare. If every reply is on paper, none of them stands out
+- it stays rare. If everything looks like an event, nothing does
 - no coloured key words: they give the answer away, and colour alone is not enough (A2)
-[ours], after Vili's own playing. That players overlook text which does not stand out from the rest is also what [Liu-attention] saw with eye tracking, without giving numbers
+
+[ours], after Vili's own playing. A strip of the diary's paper was tried first, with the clues on it too. It covered too much of the picture. That players overlook text which does not stand out is also what [Liu-attention] saw with eye tracking, without giving numbers
 
 ## Hints
 

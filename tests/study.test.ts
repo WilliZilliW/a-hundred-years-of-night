@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import pictures from '../public/art/study/index.json';
 import { explore } from '../src/engine/core/explore';
-import { hotspotsFor, newGame, perform } from '../src/engine/core/rules';
+import { hotspotsFor, newGame, perform, possibleActions } from '../src/engine/core/rules';
 import type { Action, GameState, HotspotDef } from '../src/engine/core/types';
 import { boundsOf } from '../src/engine/view/hotspots';
 import { DAY_PICTURE, type Index, partsOf, rowsOf } from '../src/game/study/art';
@@ -139,44 +139,32 @@ describe('the first journey', () => {
   });
 });
 
-describe('what the player must not miss', () => {
+describe('what happens, as against what a click tells', () => {
   const lines = (state: GameState<StudyFlags>, action: Action) =>
     perform(study, state, action).effects.flatMap((e) => (e.type === 'say' ? [e.line] : []));
   const bent = () => run(start.slice(0, -1));
   const later = () => run(start);
   const past = () => run([...start, ...toBefore]);
 
-  it('has a clue on paper at every step of the way', () => {
-    const clues: [GameState<StudyFlags>, Action, RegExp][] = [
-      [bent(), click('hands-now'), /starting/],
-      [run([back], bent()), click('armchair'), /catch on/],
-      [run([click('right-wall-later')], later()), click('fallen-stone'), /flame/],
-      [run([click('right-wall-later')], later()), click('fallen-door'), /nothing held it/],
-      [run([click('right-wall-later')], later()), click('hollow'), /in my own wall/],
-      [run([click('clock-later')], later()), click('pendulum-later'), /flame/],
-      [run([click('right-wall-before')], past()), click('gap'), /narrower than a flag/],
-      [run([click('niche-far')], past()), click('niche'), /PROPS IN HERE/],
+  it('stands apart when something happens', () => {
+    const events: [GameState<StudyFlags>, Action, RegExp][] = [
+      [newGame(study).state, click('right-wall'), /clock has stopped/],
+      [bent(), click('pendulum'), /What is this/],
+      [run([click('clock-later')], later()), click('mark-before'), /Daylight/],
+      [run([click('clock-before')], past()), click('mark-now'), /Candles/],
     ];
-    for (const [state, action, clue] of clues)
-      expect(
-        lines(state, action)
-          .filter((l) => l.apart)
-          .map((l) => l.text)
-          .join(' '),
-      ).toMatch(clue);
+    for (const [state, action, event] of events) {
+      const apart = lines(state, action).filter((l) => l.apart);
+      expect(apart.map((l) => l.text).join(' ')).toMatch(event);
+    }
   });
 
-  it('keeps the paper rare enough to stand out', () => {
-    let clicks = 0;
-    let papers = 0;
+  it('stays in the box when a click only tells about a thing', () => {
     for (const state of [bent(), run([back], bent()), past(), run([click('right-wall-before')], past())])
       for (const spot of hotspotsFor(study, state)) {
-        const said = lines(state, click(spot.id));
-        if (said.length === 0 || spot.kind === 'go') continue;
-        clicks++;
-        if (said.some((l) => l.apart)) papers++;
+        if (spot.kind !== 'look') continue;
+        expect(lines(state, click(spot.id)).filter((l) => l.apart)).toEqual([]);
       }
-    expect(papers / clicks).toBeLessThan(1 / 3);
   });
 });
 
@@ -290,6 +278,15 @@ describe('every order of actions', () => {
       if (!picture?.swing || !picture.parts.pendulum?.[pendulum]) still.push(`${view}-${time} ${pendulum}`);
     }
     expect([...new Set(still)]).toEqual([]);
+  });
+
+  it('has no event too long for two rows', () => {
+    const long = new Set<string>();
+    for (const state of result.visited)
+      for (const action of possibleActions(study, state))
+        for (const e of perform(study, state, action).effects)
+          if (e.type === 'say' && e.line.apart && e.line.text.length > 115) long.add(e.line.text);
+    expect([...long]).toEqual([]);
   });
 
   it('never lets the door give in before the player has looked at it', () => {

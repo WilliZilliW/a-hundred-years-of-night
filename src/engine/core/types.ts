@@ -82,7 +82,7 @@ export interface HintTopic<F extends Flags = Flags> {
 export interface Line {
   text: string;
   speaker?: string;
-  /** Matters for the story or a puzzle. Shown in a form of its own, so that it is not taken for one more reply to a click. */
+  /** Something happens. Shown in a form of its own, so that it is not taken for one more reply to a click. */
   apart?: boolean;
 }
 
@@ -130,7 +130,7 @@ export interface Turn<F extends Flags = Flags> {
   has(item: string): boolean;
   go(place: { view?: string; variant?: string }): void;
   say(...lines: (string | Line)[]): void;
-  /** Like `say`, for what the player must not miss: an event, or the clue in what has just been said. */
+  /** Like `say`, for what happens in the story, as against what a click tells about a thing. */
   tell(...lines: string[]): void;
   /** Gives the next reply of a list each time, and stays on the last one. */
   vary(id: string, replies: Reply[]): void;

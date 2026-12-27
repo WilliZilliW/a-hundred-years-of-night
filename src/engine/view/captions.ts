@@ -28,8 +28,6 @@ export class Captions {
   private soundTimer = 0;
   private soundSince = 0;
   soundsOn = true;
-  /** Puts the lines that stand apart at the top, because what they are about is at the bottom. */
-  high = false;
   /** Moves on without a click when the text has had time to be read. */
   auto = true;
 
@@ -115,10 +113,9 @@ export class Captions {
     this.more.hidden = !waits;
     this.line.classList.toggle('waits', waits);
     this.line.classList.toggle('apart', line.apart === true);
-    this.root.classList.toggle('high', this.high && line.apart === true);
     this.line.hidden = false;
-    // Several of these in a row are written on the same paper, so the change of text has to show.
+    // It comes out of the dark. With several in a row the change of text has to show.
     if (line.apart)
-      this.text.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease-out' });
+      this.line.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease-out' });
   }
 }

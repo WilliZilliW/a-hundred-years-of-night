@@ -1,4 +1,3 @@
-import { apart } from '../../engine/core/apart';
 import type { HotspotDef } from '../../engine/core/types';
 import { areaOf } from './layout';
 import { lost, type StudyFlags, type StudyTurn } from './state';
@@ -16,7 +15,7 @@ export function understand(turn: StudyTurn, proof: string): boolean {
   turn.set({ understood: true });
   turn.say(proof);
   turn.cue('sinks-in');
-  turn.tell(
+  turn.say(
     'Nobody has done this to my room. It has happened to it, the slow way, one grain of dust on another.',
     'That is not the work of a night, nor of ten years. I think that it would take a hundred. I touched a clock, and a hundred years went by.',
     'It is not possible. I say so aloud, twice. Nothing changes.',
@@ -167,11 +166,8 @@ export const laterSpots: Spot[] = [
         ]);
       else
         turn.vary('fallen-door', [
-          [
-            'It lies on its face on the flags. All three bolts are still shot. It was not forced.',
-            apart('It fell because nothing held it. I had three bolts, and nothing behind them.'),
-          ],
-          'It was leaned on until it lay down.',
+          'It lies on its face on the flags. All three bolts are still shot. It was not forced. It was leaned on until it lay down.',
+          'It fell because nothing held it. I had three bolts, and nothing behind them.',
         ]);
     },
   }),
@@ -233,7 +229,7 @@ export const laterSpots: Spot[] = [
         turn.cue('rust');
         const key = 'A cabinet key. I close my fingers on it, and there is nothing in them but red dust.';
         if (!understand(turn, key)) turn.say(key);
-        turn.tell('A hundred years too late. All that time it was in my own wall.');
+        turn.say('A hundred years too late. All that time it was in my own wall.');
       }
     },
   }),
@@ -243,10 +239,10 @@ export const laterSpots: Spot[] = [
     area: areaOf('door', 'fallenStone', 10),
     label: 'Fallen stone',
     kind: 'look',
-    click: (turn) => {
-      turn.say('The stone that fell. Masons sign their work.');
-      turn.tell('There is a mark cut in its face, no longer than my thumb. A small flame.');
-    },
+    click: (turn) =>
+      turn.say(
+        'The stone that fell. There is a mark cut in its face, no longer than my thumb. A small flame. Masons sign their work.',
+      ),
   }),
   later({
     id: 'small-window-later',
@@ -285,12 +281,7 @@ export const laterSpots: Spot[] = [
         );
       else
         turn.vary('ruin', [
-          [
-            'The door has fallen in.',
-            apart(
-              'Four iron shoes lie in the rubble, side by side, such as you put on the ends of a pair of props.',
-            ),
-          ],
+          'The door has fallen in. Four iron shoes lie in the rubble, side by side, such as you put on the ends of a pair of props.',
           'Nobody ever opened it. The lock is still locked, on a door that is not there.',
         ]);
     },

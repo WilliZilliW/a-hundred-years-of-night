@@ -1,4 +1,3 @@
-import { apart } from '../../engine/core/apart';
 import type { HotspotDef } from '../../engine/core/types';
 import { areaOf } from './layout';
 import type { StudyFlags } from './state';
@@ -103,10 +102,7 @@ export const beforeSpots: Spot[] = [
       turn.cue('wall-groans');
       turn.vary('props', [
         'Two props, shod with iron at both ends, hold up the wall over the opening. I try one. The wall groans, and dust comes down on my sleeve. Not these. Not yet.',
-        [
-          'They are holding up the wall.',
-          apart('When there is a door here they will be put away somewhere, and that is where I want them.'),
-        ],
+        'They are holding up the wall. When there is a door here they will be put away somewhere, and that is where I want them.',
       ]);
     },
   }),
@@ -121,18 +117,20 @@ export const beforeSpots: Spot[] = [
         turn.say(
           'It sits as if it had been meant to. By the time they are back from their dinner it will not come out again.',
         );
-      else {
-        turn.say('One flag has not been laid yet.');
-        turn.tell('The mortar is spread and wet, and marked out for something narrower than a flag.');
-      }
+      else
+        turn.say(
+          'One flag has not been laid yet. The mortar is spread and wet, and marked out for something narrower than a flag.',
+        );
     },
     use: {
       stop: (turn) => {
         turn.drop('stop');
         turn.set({ stop: 'set' });
         turn.cue('set-stone');
-        turn.say('I let it down into the mortar and lean on it until it stops moving.');
-        turn.tell('And now I remember it. Eleven years of it, in the dark, with my bare foot.');
+        turn.say(
+          'I let it down into the mortar and lean on it until it stops moving.',
+          'And now I remember it. Eleven years of it, in the dark, with my bare foot.',
+        );
       },
     },
   }),
@@ -218,14 +216,8 @@ export const beforeSpots: Spot[] = [
     kind: 'look',
     click: (turn) => {
       turn.vary('niche', [
-        [
-          'A niche in the wall, and no door to it yet.',
-          apart('In chalk, on the back: PROPS IN HERE WHEN DONE.'),
-        ],
-        [
-          'So that is what they locked in. They would only have had to push the door to.',
-          apart('The props, when the wall no longer needed them.'),
-        ],
+        'A niche in the wall, and no door to it yet. In chalk, on the back: PROPS IN HERE WHEN DONE.',
+        'So that is what they locked in. The props, when the wall no longer needed them. They would only have had to push the door to.',
       ]);
     },
     use: {
