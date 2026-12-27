@@ -8,10 +8,9 @@ Status: first scene in progress. See [CLAUDE.md](CLAUDE.md) for the plan and [do
 
 ## Play it
 
-- The game: https://willizilliw.github.io/a-hundred-years-of-night/
-- The same scene made with a ready-made tool, for comparison: https://willizilliw.github.io/a-hundred-years-of-night/quest-n-click/
+https://willizilliw.github.io/a-hundred-years-of-night/
 
-`npm run publish-pages` builds both, checks them and replaces what is there. Only the finished files are published, in the branch `gh-pages`.
+`npm run publish-pages` builds the game, checks it and replaces what is there. Only the finished files are published, in the branch `gh-pages`.
 
 ## Run it
 
@@ -29,8 +28,6 @@ npm run dev
 `node tools/looks.mjs` photographs every view in all three looks.
 
 `LOOKS=oil,photograph node tools/flashes.mjs` films the scares and counts how often the picture flashes. The limit is three in a second. `LOOK=photograph` in front of a playthrough chooses its look.
-
-`trials/quest-n-click/` is the same scene made with a ready-made tool, for comparison. It has its own [README](trials/quest-n-click/README.md).
 
 ## Make the art
 

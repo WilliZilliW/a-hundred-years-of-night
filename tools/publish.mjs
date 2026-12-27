@@ -1,5 +1,5 @@
 /**
- * Builds the game and the trial and puts them on GitHub Pages.
+ * Builds the game and puts it on GitHub Pages.
  *
  *     node tools/publish.mjs             builds, checks and publishes
  *     node tools/publish.mjs <folder>    only builds and checks, into <folder>/a-hundred-years-of-night
@@ -7,7 +7,7 @@
  * Only the finished files are published, in a branch of their own that is replaced every time. The sources and the
  * documents do not go with them, and the author is GitHub's anonymous address of the account.
  */
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -17,31 +17,18 @@ const REPOSITORY = 'WilliZilliW/a-hundred-years-of-night';
 const NAME = REPOSITORY.split('/')[1];
 const AUTHOR = ['WilliZilliW', '33025078+WilliZilliW@users.noreply.github.com'];
 const BRANCH = 'gh-pages';
-const TRIAL = 'quest-n-click';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const only = process.argv[2];
 
-function build(name, folder, env) {
-  return new Promise((done, failed) => {
-    const run = spawn('npm', ['run', 'build'], { cwd: folder, env: { ...process.env, ...env } });
-    let text = '';
-    for (const out of [run.stdout, run.stderr]) out.on('data', (data) => (text += data));
-    run.on('exit', (code) => (code === 0 ? done() : failed(new Error(`${name} was not built:\n${text.slice(-3000)}`))));
-  });
-}
-
-await Promise.all([
-  build('The game', root),
-  build('The trial', join(root, 'trials', TRIAL), { BASE_PATH: `/${NAME}/${TRIAL}/` }),
-]);
+const build = spawnSync('npm', ['run', 'build'], { cwd: root, encoding: 'utf8' });
+if (build.status !== 0) throw new Error(`Not built:\n${(build.stdout + build.stderr).slice(-3000)}`);
 
 const work = only ? resolve(only) : mkdtempSync(join(tmpdir(), 'night-pages-'));
 const site = join(work, NAME);
 if (existsSync(site)) throw new Error(`${site} is there already`);
 mkdirSync(site, { recursive: true });
 cpSync(join(root, 'dist'), site, { recursive: true });
-cpSync(join(root, 'trials', TRIAL, 'dist'), join(site, TRIAL), { recursive: true });
 // Without this GitHub leaves out files that it takes for its own.
 writeFileSync(join(site, '.nojekyll'), '');
 
@@ -66,5 +53,5 @@ if (!only) {
   git('push', '-q', '--force', `git@github.com:${REPOSITORY}.git`, BRANCH);
   rmSync(work, { recursive: true, force: true });
   const [owner] = REPOSITORY.toLowerCase().split('/');
-  console.log(`Published. In a minute or two at https://${owner}.github.io/${NAME}/ and https://${owner}.github.io/${NAME}/${TRIAL}/`);
+  console.log(`Published. In a minute or two at https://${owner}.github.io/${NAME}/`);
 }

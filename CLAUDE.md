@@ -40,7 +40,7 @@ Done when the room can be played start to finish in a desktop browser. Placehold
 
 ## Decisions
 
-- Tech: TypeScript + Phaser + Vite, with our own engine. The ready-made tool Quest-n-Click was tried with the same scene, and our own version was better (`trials/quest-n-click/`). ScummVM was considered and not used.
+- Tech: TypeScript + Phaser + Vite, with our own engine. The ready-made tool Quest-n-Click was tried with the same scene, and our own version was better. The trial has been removed, and its last version is in commit `48c3a06`. ScummVM was considered and not used.
 - Developed in parallel with `the-wrong-tree`. Both games use the same base.
 - Test versions are on GitHub Pages, published with `npm run publish-pages`. The repository is public. Do not push other branches without asking Vili.
 - Keep the shared base (hotspots, inventory, dialogue, saves, hints) in `src/engine/`, with no game-specific content in it.
