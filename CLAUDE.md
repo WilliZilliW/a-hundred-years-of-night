@@ -33,6 +33,10 @@ The full plan, with puzzle cards, consequences and scares, is in `docs/study-sce
 
 Done when the room can be played start to finish in a desktop browser. Placeholder art is fine.
 
+## The chapters
+
+The whole story, chapter by chapter with its places in the book, is in `docs/chapters.md`. Chapter 1 (the study) and chapter 2 (the back door, `docs/kitchen-scene.md`) are built.
+
 ## Later
 
 - Siege: doors and windows are blocked with whatever the house contains.
@@ -42,7 +46,7 @@ Done when the room can be played start to finish in a desktop browser. Placehold
 
 - Tech: TypeScript + Phaser + Vite, with our own engine. The ready-made tool Quest-n-Click was tried with the same scene, and our own version was better. The trial has been removed, and its last version is in commit `48c3a06`. ScummVM was considered and not used.
 - Developed in parallel with `the-wrong-tree`. Both games use the same base.
-- Test versions are on GitHub Pages, published with `npm run publish-pages`. The repository is public. Do not push other branches without asking Vili.
+- Test versions are on GitHub Pages, published from the branch `main` with `npm run publish-pages`. It refuses any other branch and anything that is not committed. The repository is public. Commits are made as `WilliZilliW`, set in this repository's own git config. The branch `main` is on GitHub with all the sources, and finished work goes there. Do not push other branches without asking Vili.
 - Keep the shared base (hotspots, inventory, dialogue, saves, hints) in `src/engine/`, with no game-specific content in it.
 
 ## Art

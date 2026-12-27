@@ -1,6 +1,6 @@
 # The back door: plan of chapter 2
 
-**Status: plan of 28 December 2026.** Change the plan here first, then the code. The place of this chapter in the whole game is in `chapters.md`.
+**Status: built on 28 December 2026.** Change the plan here first, then the code. The place of this chapter in the whole game is in `chapters.md`.
 
 Line numbers (l. 1769) refer to `docs/source/hodgson-borderland-1908-en.txt`. **[ours]** marks what the book does not have. Sample lines show the tone and are not final.
 
@@ -85,7 +85,7 @@ A and B can be done in either order or at the same time. She needs both: her han
 - **Goal:** I am trying to make the middle bar hold because my sister is holding it, and can not let go.
 - **Seen first:** she says so through the door, and iron can be heard turning in stone.
 - **Solution:** Before, strip the lead from the old window that the builders took out, take their ladle from the buttery, melt the one in the other on their brazier, and pour it round the foot of the bar.
-- **Clues:** Later, two bars stand in collars of lead, and the third lies on the floor with mortar on its foot. Before, two bars are in lead and the third is wedged, with "LEAD DONE. MORTAR FOR THIS ONE" in chalk. The ladle has a skin of lead in it. The old window sags in its own lead.
+- **Clues:** Later, two bars stand in collars of lead, and the third lies on the floor with mortar on its foot. Before, two bars are in lead and the third is wedged, with "OUT OF LEAD. MORTAR FOR THIS ONE." on the wall below it in red chalk (white would not show on new plaster). The ladle has a skin of lead in it. The old window sags in its own lead.
 - **Type:** several things for one solution, and a cause planted earlier.
 - **What it tells:** she has looked after the house alone, and he never knew that there was anything to look after.
 
@@ -167,7 +167,7 @@ She opens. Tea. She sits down by the fire, and he drops the bar across the butte
 
 | | Full | Softened |
 |---|---|---|
-| Plate | Sudden, loud | Slides, and rattles to a stop |
+| Plate | Sudden, loud | Slides off, and comes apart with little noise |
 | Voice | Close, dry, no echo | The same words. Quieter, and the music of the room does not stop |
 
 No flash anywhere.
@@ -184,3 +184,13 @@ In the margin of the diary, in the other hand. Only for problems already met. Th
 - **People and animals in the art.** Hester is only ever seen from behind, sitting, with her cap over the back of the chair. The dog lies down until the last scene. If either looks like a doll, it goes behind the table.
 - **A conversation can stop a game dead.** Short lines, at most five choices, and everything needed can be asked again.
 - **Two threads, both in the past.** The later time shows the reason for each in its own corner, so the player always knows which one they are working on.
+
+## Building it
+
+The kitchen has its own scripts in `art/kitchen/`. They borrow the materials, the walls and the brushes of `art/study/` without changing them, so the study can always be painted again as it is.
+
+- Facts of a picture: the same as `Sight` in `src/game/kitchen/sight.ts`. Measures: `src/game/kitchen/layout.json`, for the game and for the model.
+- The dog lies in front of the right half of the buttery door, so that the light under its left half can be seen, with her two shoes in it.
+- The burst door lies in two pieces on the floor before its opening, with the bolt still on the smaller one.
+- His line on the wall is written with the font of the diary. Hers are drawn stroke by stroke.
+- Hester is seen from behind, in her chair by the fire, and the dog lies on the hearth beside her.

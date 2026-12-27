@@ -1,6 +1,6 @@
 # The whole game, chapter by chapter
 
-**Status: proposal of 28 December 2026.** Chapter 1 is built. Chapter 2 is planned in `kitchen-scene.md`. The rest is an outline that may change as chapters are built.
+**Status: 28 December 2026.** Chapters 1 and 2 are built. The rest is an outline that may change as chapters are built.
 
 Based on reading the whole source text again. Line numbers (l. 1796) refer to `docs/source/hodgson-borderland-1908-en.txt`, more of them in `chapter-notes.md`. **[ours]** marks what the book does not have.
 
@@ -46,7 +46,7 @@ Few, and each used again (B1). The study is one click away from all of them.
 | Room | Chapters | New pictures |
 |---|---|---|
 | Study | all | built |
-| Kitchen, with the back door and the buttery | 2, 4, 6, 10, 11 | three times |
+| Kitchen, with the back door and the buttery | 2, 4, 6, 10, 11 | built |
 | Great cellar | 3, 4, 11 | one picture for all three times, see chapter 3 |
 | Upstairs: Hester's room and the empty bedroom | 4, 6 | three times |
 | Roof | 4, 9 | three times, one view |
@@ -65,7 +65,7 @@ A ruin on a spur of rock above a hole in the ground, and a book under the stones
 **Room:** study. **New:** the clock; a cause planted earlier.
 The door bends. He braces it with the builders' own props.
 
-### 2. The back door
+### 2. The back door *(built)*
 **Rooms:** kitchen, buttery, study. **New:** another person, and something kind done eleven years late.
 **From the book:** the bolts rattle below, and it is his sister drawing them (l. 1769-1798). The bent bar in the buttery (l. 1721). Whatever fumbles at the back door (l. 1181).
 Hester has shut herself in the buttery. He thinks she is hiding. She is holding the window.
