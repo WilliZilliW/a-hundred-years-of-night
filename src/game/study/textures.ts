@@ -1,4 +1,4 @@
-/** Small surfaces that repeat without a seam: canvas, and an old glass plate. All calculated. */
+/** The canvas under the paint. It repeats without a seam, and all of it is calculated. */
 
 type Channel = (x: number, y: number) => number;
 
@@ -91,45 +91,5 @@ export function paintedCanvas(size = 512): HTMLCanvasElement {
       return Math.max(a, b);
     },
     uneven,
-  );
-}
-
-/** Red: silver grain. Green: dust and scratches. Blue: stains. */
-export function glassPlate(size = 1024): HTMLCanvasElement {
-  const [fine, coarse] = [noise(size, 1024, 15), noise(size, 512, 16)];
-  const stains = layered(size, 3, 6, 17);
-  const marks = document.createElement('canvas');
-  marks.width = marks.height = size;
-  const ctx = marks.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
-  const random = lattice(64, 18);
-  let n = 0;
-  const next = () => random[n++ % random.length] ?? 0;
-  ctx.strokeStyle = ctx.fillStyle = '#fff';
-  for (let i = 0; i < 90; i++) {
-    ctx.globalAlpha = 0.25 + 0.75 * next();
-    ctx.beginPath();
-    ctx.arc(next() * size, next() * size, 0.5 + next() ** 4 * 2.4, 0, 7);
-    ctx.fill();
-  }
-  for (let i = 0; i < 13; i++) {
-    ctx.globalAlpha = 0.15 + 0.4 * next();
-    ctx.lineWidth = 0.5 + next() * 0.7;
-    const [x, y, a, long] = [next() * size, next() * size, next() * 6.3, 20 + next() * 130];
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.quadraticCurveTo(
-      x + Math.cos(a) * long * 0.5 + (next() - 0.5) * 22,
-      y + Math.sin(a) * long * 0.5 + (next() - 0.5) * 22,
-      x + Math.cos(a) * long,
-      y + Math.sin(a) * long,
-    );
-    ctx.stroke();
-  }
-  const { data } = ctx.getImageData(0, 0, size, size);
-  return surface(
-    size,
-    (x, y) => 0.55 * fine(x, y) + 0.45 * coarse(x, y),
-    (x, y) => (data[(y * size + x) * 4 + 3] ?? 0) / 255,
-    stains,
   );
 }

@@ -3,13 +3,13 @@ import { openGame } from './browser.mjs';
 
 /**
  * Plays the scene from start to finish with a mouse and saves pictures on the way.
- * node tools/playthrough.mjs [folder for the pictures] [url]   LOOK=photograph chooses a look
+ * node tools/playthrough.mjs [folder for the pictures] [url]
  */
 const folder = process.argv[2] ?? 'screenshots';
 const url = process.argv[3] ?? 'http://localhost:5173/';
 mkdirSync(folder, { recursive: true });
 
-const game = await openGame(url, { look: process.env.LOOK });
+const game = await openGame(url);
 let number = 0;
 const shot = async (name) => {
   await game.sleep(250);

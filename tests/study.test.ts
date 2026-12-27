@@ -239,20 +239,16 @@ describe('every order of actions', () => {
     expect([...problems]).toEqual([]);
   });
 
-  it('has a picture for everything that can be seen, in every look', () => {
+  it('has a picture for everything that can be seen', () => {
     const missing = new Set<string>();
     const check = (sight: Sight) => {
       const key = `${sight.view}-${sight.time}`;
       const pictured = layout.pictured[sight.time] as Record<string, unknown>;
       for (const [part, value] of partsOf(sight)) {
         if (value === String(pictured[part]) || index[key]?.parts[part] === null) continue;
-        const boxes = index[key]?.parts[part]?.[value];
-        for (const set of ['plain', 'oil'] as const)
-          if (
-            boxes?.[set] === undefined ||
-            (boxes[set] && !existsSync(`${art}/${set}/${key}-${part}-${value}.webp`))
-          )
-            missing.add(`${set}/${key}-${part}-${value}`);
+        const box = index[key]?.parts[part]?.[value];
+        const name = `oil/${key}-${part}-${value}`;
+        if (box === undefined || (box && !existsSync(`${art}/${name}.webp`))) missing.add(name);
       }
     };
     for (const state of result.visited) {
@@ -273,15 +269,11 @@ describe('every order of actions', () => {
     };
     for (const [key, { parts }] of Object.entries(index)) {
       const [view, time] = key.split('-') as [string, 'now' | 'before' | 'later'];
-      for (const set of ['plain', 'oil'] as const) {
-        const rows = rowsOf(set, time).filter((row) => row !== 'day');
-        check(`${set}/${key}`, 1920, 1080 * (rows.length + (key === DAY_PICTURE ? 1 : 0)));
-        for (const [part, values] of Object.entries(parts))
-          for (const [value, boxes] of Object.entries(values ?? {})) {
-            const box = boxes[set];
-            if (box) check(`${set}/${view}-${time}-${part}-${value}`, box[2], box[3] * rows.length);
-          }
-      }
+      const rows = rowsOf(time).filter((row) => row !== 'day');
+      check(`oil/${key}`, 1920, 1080 * (rows.length + (key === DAY_PICTURE ? 1 : 0)));
+      for (const [part, values] of Object.entries(parts))
+        for (const [value, box] of Object.entries(values ?? {}))
+          if (box) check(`oil/${view}-${time}-${part}-${value}`, box[2], box[3] * rows.length);
     }
     for (const [key, { swing }] of Object.entries(index))
       if (swing) check(`swing/${key}`, swing[2], swing[3]);
@@ -295,8 +287,7 @@ describe('every order of actions', () => {
       const { view, time, pendulum } = sightOf(state);
       if (time === 'before' || (view !== 'room' && view !== 'clock')) continue;
       const picture = index[`${view}-${time}`];
-      const empty = picture?.parts.pendulum?.[pendulum];
-      if (!picture?.swing || !empty?.oil || !empty.plain) still.push(`${view}-${time} ${pendulum}`);
+      if (!picture?.swing || !picture.parts.pendulum?.[pendulum]) still.push(`${view}-${time} ${pendulum}`);
     }
     expect([...new Set(still)]).toEqual([]);
   });

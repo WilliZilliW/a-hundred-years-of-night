@@ -52,7 +52,7 @@ export const ALMOST = {
 
 const KEYS = { Enter: 13, Escape: 27, Tab: 9, h: 72, j: 74, l: 76 };
 
-export async function openGame(url, { width = 1920, height = 1080, settings = {}, flags, place = {}, look } = {}) {
+export async function openGame(url, { width = 1920, height = 1080, settings = {}, flags, place = {} } = {}) {
   const profile = mkdtempSync(join(tmpdir(), 'night-'));
   const chrome = spawn(
     CHROME,
@@ -259,10 +259,9 @@ export async function openGame(url, { width = 1920, height = 1080, settings = {}
 
   await send('Page.navigate', { url });
   await sleep(300);
-  if (Object.keys(settings).length > 0 || flags || look) {
+  if (Object.keys(settings).length > 0 || flags) {
     const store = (key, value) => run(`localStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(JSON.stringify(value))})`);
     await store('hundred-years.settings', settings);
-    if (look) await run(`localStorage.setItem('hundred-years.look', ${JSON.stringify(look)})`);
     if (flags) {
       const { items = [], ...at } = place;
       const state = { view: 'room', variant: 'now', items, talk: null, counts: {}, hints: {}, ...at, flags: { ...START, ...flags } };

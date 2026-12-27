@@ -1,12 +1,9 @@
-"""Turns renders into the pictures of the looks.
+"""Turns renders into painted pictures.
 
 python3.13 art/study/paint.py <cache> <out> [name or pattern...]      (the Python that comes with Blender)
 
-With --plain at the end, only the first set is made again.
-
-Two sets come out of one render:
-  plain/  the light of every source as it is
-  oil/    the same light, laid on with brush strokes, and the relief of the paint
+The light of every source is laid on with brush strokes, in a row of its own, and the relief of the paint comes
+in the last row. They go to oil/, with near/, swing/ and index.json beside it.
 
 Every pass of a picture gets the same strokes in the same places. Only the colour of the paint
 differs, so the candles can still flicker on their own in a painted picture.
@@ -371,14 +368,13 @@ def swing(base, part, box, file):
     return [int(x0 + a), int(y0 + b), int(c - a), int(d - b)]
 
 
-def make(cache, out, job, plain_only=False):
+def make(cache, out, job):
     time = job["time"]
     base = load(cache, {**job, "name": f"{job['view']}-{time}"})
     base_light = light(base, job)
     whole = [0, 0, 1920, 1080]
-    result = {"name": job["name"], "sizes": {}}
+    result = {"name": job["name"]}
     if "part" not in job:
-        rows = [encode(p) for p in base_light]
         empty, space = cache / f"{job['name']}-pendulum-away.npz", None
         if empty.exists():
             space = region(job["view"], *SPACES["pendulum"])
@@ -386,19 +382,14 @@ def make(cache, out, job, plain_only=False):
         else:
             empty = None
         nearness(base, out / "near" / f"{job['name']}.webp", empty, space)
-        day = []
+        source = list(base_light)
         if (job["view"], time) == ("room", "now"):
             with np.load(cache / "room-now-day.npz") as z:
                 glow = np.minimum(np.nan_to_num(z["day"].astype(np.float32)) * GAIN[time]["room"] * 0.8, 40)
-            day = [encode(base_light[0] + glow)]
-        result["sizes"]["plain"] = write([*rows, *day], None, out / "plain" / f"{job['name']}.webp", 84)
-        if plain_only:
-            return result
-        guide = guide_of(base_light, time)
-        source = base_light + ([base_light[0] + glow] if day else [])
-        painted, relief = paint(source, guide, whole, np.maximum(signs(base), accents(base)))
+            source.append(base_light[0] + glow)
+        painted, relief = paint(source, guide_of(base_light, time), whole, np.maximum(signs(base), accents(base)))
         n = len(base_light)
-        result["sizes"]["oil"] = write([*painted[:n], relief, *painted[n:]], None, out / "oil" / f"{job['name']}.webp", 84)
+        result["size"] = write([*painted[:n], relief, *painted[n:]], None, out / "oil" / f"{job['name']}.webp", 84)
         np.savez(cache / f"{job['name']}.oil.npz", *[p.astype(np.float16) for p in painted[:n]], relief=relief.astype(np.float16))
         return result
     part = load(cache, job)
@@ -416,9 +407,6 @@ def make(cache, out, job, plain_only=False):
         p[cut] = p[cut] * (1 - edge) + q * edge
         joined.append(p)
     alpha = changed([encode(p[cut]) for p in base_light], [encode(p[cut]) for p in joined], edge[..., 0])
-    result.update(shrink([encode(p[cut]) for p in joined], alpha, box, out / "plain" / f"{job['name']}.webp", "plain"))
-    if plain_only:
-        return result
     painted, relief = paint(joined, guide_of(joined, time), box, np.maximum(signs(part), accents(part)))
     with np.load(cache / f"{job['view']}-{time}.oil.npz") as z:
         old = [z[f"arr_{i}"].astype(np.float32)[cut] for i in range(len(joined))]
@@ -427,26 +415,25 @@ def make(cache, out, job, plain_only=False):
     near = smooth(blur(alpha, 14), 0.02, 0.12)
     moved = changed(old, painted, edge[..., 0], 0.02, 0.05)
     alpha = np.maximum(alpha, moved * near)
-    result.update(shrink([*painted, relief], alpha, box, out / "oil" / f"{job['name']}.webp", "oil"))
+    result["box"] = shrink([*painted, relief], alpha, box, out / "oil" / f"{job['name']}.webp")
     return result
 
 
-def shrink(rows, alpha, box, file, look):
-    """Stores only the rectangle that has something in it."""
+def shrink(rows, alpha, box, file):
+    """Stores only the rectangle that has something in it, and tells where it is."""
     ys, xs = np.where(alpha > 0.01)
     if len(ys) == 0:
-        return {look: None}
+        return None
     a, b, c, d = xs.min() // 2 * 2, ys.min() // 2 * 2, xs.max() + 1, ys.max() + 1
     cut = (slice(b, d), slice(a, c))
     write([r[cut] for r in rows], alpha[cut], file, 84)
-    return {look: [int(box[0] + a), int(box[1] + b), int(c - a), int(d - b)]}
+    return [int(box[0] + a), int(box[1] + b), int(c - a), int(d - b)]
 
 
 def main():
     cache, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
     jobs = json.loads((cache / "jobs.json").read_text())
-    wanted = [n for n in sys.argv[3:] if not n.startswith("--")]
-    plain_only = "--plain" in sys.argv
+    wanted = sys.argv[3:]
     # Light that goes into another picture.
     jobs = [j for j in jobs if "lights" not in j]
     if wanted:
@@ -460,13 +447,13 @@ def main():
     with concurrent.futures.ProcessPoolExecutor(6) as pool:
         # The whole pictures first: the parts are compared with them.
         for group in ([j for j in jobs if "part" not in j], [j for j in jobs if "part" in j]):
-            for job, r in zip(group, pool.map(make, [cache] * len(group), [out] * len(group), group, [plain_only] * len(group))):
+            for job, r in zip(group, pool.map(make, [cache] * len(group), [out] * len(group), group)):
                 entry = index.setdefault(f"{job['view']}-{job['time']}", {"parts": {}})
                 if "swing" in r:
                     entry["swing"] = r["swing"]
                 if "part" in job:
                     parts = entry["parts"]
-                    parts[job["part"]] = {**(parts.get(job["part"]) or {}), job["value"]: {**(parts.get(job["part"]) or {}).get(job["value"], {}), **{k: r[k] for k in ("plain", "oil") if k in r}}}
+                    parts[job["part"]] = {**(parts.get(job["part"]) or {}), job["value"]: r["box"]}
                 print(r, flush=True)
     # What can change but is out of sight in a view is written down too, so that a test can tell
     # it from a picture that was forgotten.

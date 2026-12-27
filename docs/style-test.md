@@ -1,56 +1,44 @@
-# Style test: the study in four looks
+# The style: an oil painting that ages
 
-Charcoal and ink was dropped on 27 December 2026, and the ageing painting was added the same day. The choice between the four is open.
+Chosen by Vili on 27 December 2026, after the same scene had been played in five styles. The others have been removed from the game. The last version where they can be compared is commit `978acb7`, and the last one with charcoal is `8453a51`.
 
-The same scene can be played in four looks. The button in the upper right corner, or the key `L`, changes between them while the game runs. The choice is remembered.
+## How it looks
 
-All of them come from one Blender model, `art/study/`, built entirely by script. Every light in the room is rendered on its own, so that the candles and the fire flicker and move their shadows in every look.
-
-| Look | How it is made | What makes it |
-|---|---|---|
-| Oil painting | Brush strokes laid by a script, in five sizes from broad to fine, along the shapes in the picture. A set of files of its own. | The relief of the paint catches the light, canvas, thin cracks in the varnish |
-| Ageing painting | The files of the oil painting. A shader makes the difference. | One painting in three ages, see below |
-| Old photograph | A shader, from the plain renders | Silver and brown tones, grain, a lens that is sharp only in the middle, scratches and dust |
-| No effect | The plain renders | Asked for by Vili as a comparison. Nothing on top but flames, dust and steam |
-
-## What each look is good at, and what it costs
-
-Judged after playing the whole scene through in every look.
-
-**Oil painting.** The strongest night: warm, dark and heavy, and the paint hides that the room is a simple model. It is also easy to read, because colour is left. In flat daylight the strokes on the empty walls show that a script made them, not a hand. Its pictures (16.5 MB) are the largest download, and they are files of its own: every changed picture has to be painted again, about six minutes of computing for a room in its three times.
-
-**Ageing painting.** The same oil painting, but its age tells the time, quietly.
+One painting in three ages. Its age tells the time, quietly.
 
 - *Before* it has just been painted. The colours are clean, nothing has yellowed, and there is a wet shine on the ridges of the paint that moves a little with the mouse.
-- *Now* it is dry and whole. No crack runs through the paint, so the crack in the plaster, which is a clue, is the only one.
-- *A hundred years later* it is the oil painting exactly as it is, with its fine cracks.
+- *Now* it is dry and whole: warm, dark and heavy. No crack runs through the paint, so the crack in the plaster, which is a clue, is the only one.
+- *A hundred years later* the colours have faded and there are fine cracks in the varnish.
 
-Three versions came before this one. In the first, half of the past was bare canvas and the future flaked all over. In the second, both stayed at the edges (commit `a9dc528`). In the third, the future had stronger cracks of its own (commit `62afc60`). Vili found the first two in the way of the play, and chose the future of the plain oil painting over the third. It needs no files of its own.
+Effects stay quiet, above all where the player looks and clicks. In the first version half of the past was bare canvas and the future flaked all over. In the second, both stayed at the edges (commit `a9dc528`). In the third, the future had stronger cracks of its own (commit `62afc60`). Vili found the first two in the way of the play, and chose these fine cracks over the third.
 
-**Old photograph.** Fits the age of the story best and hides the model best of all. The cheapest to extend, because it is made while the game runs. It gives up colour, so the three times differ less from each other: noon and the grey future are told apart only by the damage. The corners of the night are so dark that things there have to be found by hovering or with `H`.
+## How it is made
 
-**No effect.** The clearest to play, with the best view of light and shadow. It looks like what it is, a tidy 3D render: smooth surfaces, few small things, no hand behind it. It would need far more detail in the models before it could be sold as a style.
+Everything comes from one Blender model, `art/study/`, built entirely by script. Every light in the room is rendered on its own, so that the candles and the fire flicker and move their shadows. A script then lays brush strokes in five sizes from broad to fine, along the shapes in the picture, and stores the relief of the paint. The shader in `src/game/study/looks.ts` adds the light on the relief, the canvas and the age.
 
-| | Oil painting | Ageing painting | Old photograph | No effect |
-|---|---|---|---|---|
-| Pictures to download before the start | 16.5 MB | 16.5 MB | 8.8 MB | 8.8 MB |
-| Time to draw a frame, 1920 x 1080 | 17 ms | 17 ms | 17 ms | 17 ms |
-| Flashes in a second, at most (limit 3) | 1.5 | 1 | 1.5 | 1.5 |
-| Clues readable without help | good | good | good, dark corners | best |
-| Work for each new room | render and paint | render and paint | render | render, and much more detail |
+| | |
+|---|---|
+| Pictures to download before the start | 16.5 MB |
+| Time to draw a frame, 1920 x 1080 | 17 ms, the refresh rate of the screen. Slower computers have not been tried |
+| Painting a room again in its three times | about six minutes of computing |
 
-17 ms is the refresh rate of the screen it was measured on. Slower computers have not been tried.
+Known weakness: in flat daylight the strokes on the empty walls show that a script made them, not a hand.
 
-## Dropped: charcoal and ink
+## What was tried and dropped
 
-It was the most original of the four and the hardest to read. The walls were busy, the boards across the door hardly stood out at night, and small clues needed a special rule each. Every new room would have needed the same care. The last version that has it is commit `8453a51`.
+| Style | For | Against |
+|---|---|---|
+| Oil painting, the same in every time | The strongest night. Hides that the room is a simple model | Did not tell the times apart. Its future lives on in the chosen style |
+| Old photograph | Fits the age of the story, hides the model best, cheapest to extend | No colour, so the times differ less. Dark corners hide things |
+| No effect | The clearest to play | Looks like a tidy 3D render, and would need far more detail in the models |
+| Charcoal and ink | The most original | The hardest to read. Small clues needed a special rule each |
 
 ## What moves
 
 - Two candles and the fire, each on its own. Every candle has two places for its light, so the shadows sway.
 - The pendulum, when the clock is going. It is a picture of its own that turns over a clock without one, so nothing behind it moves. Steam from the builders' tea. Dust in the air.
 - The days that run past the window when the clock runs away.
-- Near things move a little more than far ones when the mouse moves. "Still picture" in the settings turns this off, and also holds the grain of the photograph still.
+- Near things move a little more than far ones when the mouse moves. "Still picture" in the settings turns this off.
 
 ## Making it again
 

@@ -2,15 +2,12 @@ import type { Paint, Picture } from '../../engine/view/picture';
 import type { Sight } from './sight';
 import type { Time } from './state';
 
-/** The two sets of files that `art/study/paint.py` makes. */
-export type ArtSet = 'plain' | 'oil';
-
 export type Box = [x: number, y: number, w: number, h: number];
-/** `null` for a part that can not be seen in that view, or a value that looks the same. */
+/** The list that `art/study/paint.py` writes. `null` for a part that can not be seen in that view, or a value that looks the same. */
 export type Index = Record<
   string,
   {
-    parts: Record<string, Record<string, Partial<Record<ArtSet, Box | null>>> | null>;
+    parts: Record<string, Record<string, Box | null> | null>;
     /** The rectangle round the pendulum at rest, where there is one. */
     swing?: Box;
   }
@@ -32,9 +29,9 @@ interface Layer {
 }
 
 /** The rows in each file, from the top. The room at night has one more, for the days that run past. */
-export const rowsOf = (set: ArtSet, time: Time): string[] => [
+export const rowsOf = (time: Time): string[] => [
   ...LIGHTS[time],
-  ...(set === 'oil' ? ['relief'] : []),
+  'relief',
   ...(time === 'now' ? ['day'] : []),
 ];
 
@@ -73,15 +70,13 @@ export function partsOf(sight: Sight): [part: string, value: string][] {
     .map((part) => [part, String(sight[part])]);
 }
 
-/** Loads one set of pictures and puts them together. */
+/** Loads the pictures and puts them together. */
 export class StudyArt {
   private readonly images = new Map<string, HTMLImageElement>();
   private readonly near = new Map<string, HTMLImageElement>();
   private readonly swings = new Map<string, HTMLImageElement>();
   private index: Index = {};
   private ready = false;
-
-  constructor(private readonly set: ArtSet) {}
 
   async load(progress: (part: number) => void): Promise<void> {
     if (this.ready) return;
@@ -90,12 +85,12 @@ export class StudyArt {
       key,
       ...Object.entries(parts).flatMap(([part, values]) =>
         Object.entries(values ?? {})
-          .filter(([, boxes]) => boxes[this.set])
+          .filter(([, box]) => box)
           .map(([value]) => `${key}-${part}-${value}`),
       ),
     ]);
     const queue = [
-      ...names.map((name) => ({ name, from: this.set as string, to: this.images })),
+      ...names.map((name) => ({ name, from: 'oil', to: this.images })),
       ...Object.keys(this.index).map((name) => ({ name, from: 'near', to: this.near })),
       ...Object.keys(this.index)
         .filter((name) => this.index[name]?.swing)
@@ -147,13 +142,13 @@ export class StudyArt {
 
   paint(sight: Sight): Picture {
     const key = `${sight.view}-${sight.time}`;
-    const rows = rowsOf(this.set, sight.time);
+    const rows = rowsOf(sight.time);
     const layers: Layer[] = [];
     const base = this.images.get(key);
     if (base) layers.push({ part: '', image: base, box: [0, 0, 1920, 1080] });
     const used: string[] = [];
     for (const [part, value] of partsOf(sight)) {
-      const box = this.index[key]?.parts[part]?.[value]?.[this.set];
+      const box = this.index[key]?.parts[part]?.[value];
       const image = this.images.get(`${key}-${part}-${value}`);
       if (!box || !image) continue;
       layers.push({ part, image, box });
@@ -171,6 +166,6 @@ export class StudyArt {
     passes.swing = this.pendulum(key, rows, layers);
     const near = this.near.get(key);
     if (near) passes.near = [(ctx) => ctx.drawImage(near, 0, 0, 1920, 1080)];
-    return { key: [this.set, key, day, ...used].join(' '), passes };
+    return { key: [key, day, ...used].join(' '), passes };
   }
 }

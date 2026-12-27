@@ -10,15 +10,6 @@ html:root {
   --font-margin: "Nothing You Could Do", cursive;
 }
 
-/* What is carried looks like the rest of the picture. */
-[data-look="oil"] .item img {
-  filter: saturate(1.25) contrast(1.08);
-}
-
-[data-look="photograph"] .item img {
-  filter: grayscale(1) sepia(0.35) contrast(1.15);
-}
-
 html,
 body {
   margin: 0;

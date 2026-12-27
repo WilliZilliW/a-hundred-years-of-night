@@ -25,9 +25,9 @@ npm run dev
 
 `npm run playtest` plays the scene from start to finish in Chrome without a window, with a real mouse and with the keyboard only, and saves pictures to `screenshots/`. The dev server must be running. Set `CHROME` if Chrome is somewhere else than in its usual place on a Mac.
 
-`node tools/looks.mjs` photographs every view in every look.
+`node tools/views.mjs` photographs every view in every time.
 
-`LOOKS=oil,photograph node tools/flashes.mjs` films the scares and counts how often the picture flashes. The limit is three in a second. `LOOK=photograph` in front of a playthrough chooses its look.
+`node tools/flashes.mjs` films the scares and counts how often the picture flashes. The limit is three in a second.
 
 ## Make the art
 
@@ -42,7 +42,7 @@ blender -b --factory-startup --python art/study/icons.py -- art/cache/study/icon
 
 1. `jobs.py` lists every view, time and changing part.
 2. `render.py` renders each of them, with the light of every candle in a layer of its own.
-3. `paint.py` turns the renders into the painted set and the plain set, and writes `index.json`. The photograph and the look without effects are made from the plain set while the game runs, in `src/game/study/looks.ts`. The pendulum is cut out here too, so that the game can swing it over a clock that has none.
+3. `paint.py` turns the renders into painted pictures and writes `index.json`. The age of the painting is added while the game runs, in `src/game/study/looks.ts`. The pendulum is cut out here too, so that the game can swing it over a clock that has none.
 4. `icons.py` renders the things that can be carried.
 
 `paint.py` takes names or patterns at the end, such as `'door-now*'`, to redo only some of them.

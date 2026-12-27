@@ -3,10 +3,10 @@ import { type Box, SHAPE_COLUMN } from './art';
 import { depthOf, onWall, type Point3, placeBox, project, rangeOf } from './layout';
 import { type Mood, PASSES } from './mood';
 import type { State, Time } from './state';
-import { glassPlate, paintedCanvas } from './textures';
+import { paintedCanvas } from './textures';
 
 /**
- * GLSL that every look shares. `lit` is the light of the room at this moment, in linear values
+ * GLSL for the light of the room. `lit` is the light of the room at this moment, in linear values
  * without an upper limit. Then come the things that move: flames, pendulum, steam and dust.
  */
 const SHARED = `
@@ -217,7 +217,7 @@ export class LightUniforms {
       uSteamC: this.steam[2] ?? [0, 0, 0],
       uDust: { before: 0.5, now: 2.2, later: 0.35 }[this.time],
       uDustColour: { before: [1, 0.95, 0.8], now: [1, 0.7, 0.4], later: [1, 1, 1] }[this.time],
-      // 0 before, 1 now, 2 later: the looks treat daylight and candlelight differently.
+      // 0 before, 1 now, 2 later: the painting has another age in each.
       uWhen: { before: 0, now: 1, later: 2 }[this.time],
     };
   }
@@ -232,26 +232,7 @@ const MUGS: Point3[] = [
 
 const passes = [...PASSES, 'near', 'swing'];
 
-/** The room as it was modelled: the light, the air, and nothing on top. */
-export function bareLook(light: LightUniforms): Look {
-  return {
-    id: 'bare',
-    name: 'No effect',
-    passes,
-    fragment: `${SHARED}
-vec3 look(vec2 at) {
-  vec2 uv = seen(at);
-  vec3 c = air(uv, lit(uv));
-  vec4 candles = flames(at);
-  c += candles.rgb * 3.2 + candles.a * vec3(1.0, 0.5, 0.16) * 0.7;
-  // Less than one step of brightness, so that the dark walls do not break into bands.
-  return film(held(c)) + (hash(at * STAGE + fract(uTime)) - 0.5) / 255.0;
-}`,
-    uniforms: (seconds) => light.at(seconds),
-  };
-}
-
-/** What both painted looks share: the room in oil colours, the ridges of the paint and the canvas under it. */
+/** The room in oil colours, the ridges of the paint and the canvas under it. The strokes themselves are in the files. */
 const PAINTED = `${SHARED}
 uniform float uWhen;
 // brown: how much the oil has yellowed, 1 for an old painting, 0 for one that is still wet.
@@ -285,34 +266,14 @@ vec3 dirty(vec3 c, vec2 at) { return c * (0.95 + 0.1 * texture2D(uExtra0, at * 1
 float corners(vec2 at) { return 1.0 - 0.55 * smoothstep(0.32, 0.86, length((at - 0.5) * vec2(1.05, 1.0))); }
 `;
 
-/** A dark painting in an old varnish. The strokes themselves are in the files. */
+/**
+ * An oil painting whose age tells the time, quietly. Before it has just been painted: clean colours and a wet shine
+ * on the ridges. Now it is dry and whole. A hundred years later the colours have faded and it has fine cracks.
+ */
 export function oilLook(light: LightUniforms): Look {
   return {
     id: 'oil',
     name: 'Oil painting',
-    passes: [...passes, 'relief'],
-    extras: () => [paintedCanvas()],
-    fragment: `${PAINTED}
-vec3 look(vec2 at) {
-  vec2 uv = seen(at);
-  vec3 c = oil(at, uv, 1.0);
-  float v = grey(c);
-  if (uWhen > 1.5) c = mix(vec3(v), c, 0.6) * vec3(0.96, 1.0, 0.97);
-  c = cracked(ridges(c, at, uv, v), at, v);
-  return dirty(c, at) * corners(at);
-}`,
-    uniforms: (seconds) => light.at(seconds),
-  };
-}
-
-/**
- * The same painting in three ages, told quietly. Before it has just been painted: clean colours and a wet shine
- * on the ridges. Now it is dry and whole. A hundred years later it is the oil painting as it is, with its cracks.
- */
-export function ageingLook(light: LightUniforms): Look {
-  return {
-    id: 'ageing',
-    name: 'Ageing painting',
     passes: [...passes, 'relief'],
     extras: () => [paintedCanvas()],
     fragment: `${PAINTED}
@@ -339,54 +300,6 @@ vec3 look(vec2 at) {
   if (uWhen > 1.5) c = cracked(c, at, v);
   c = fresh ? wet(c, at, uv) : dirty(c, at);
   return c * corners(at);
-}`,
-    uniforms: (seconds) => light.at(seconds),
-  };
-}
-
-/** A photograph on a glass plate, a hundred years in a drawer. */
-export function photographLook(light: LightUniforms): Look {
-  return {
-    id: 'photograph',
-    name: 'Old photograph',
-    passes,
-    extras: () => [glassPlate()],
-    fragment: `${SHARED}
-uniform float uWhen;
-// The plate sees blue light best and hardly sees red. Candles needed a long exposure.
-float plate(vec3 c) {
-  return uWhen > 0.5 && uWhen < 1.5 ? dot(c, vec3(0.42, 0.5, 0.3)) * 1.6 : dot(c, vec3(0.14, 0.46, 0.42));
-}
-vec3 look(vec2 at) {
-  vec2 q = at - 0.5;
-  float far = dot(q, q);
-  vec2 uv = seen(at);
-  // An old lens is sharp in the middle only.
-  float soft = 0.4 + 11.0 * far * far * 4.0;
-  vec2 d = vec2(soft) / STAGE;
-  vec3 c = lit(uv) * 0.36;
-  c += (lit(uv + d * vec2(1.0, 0.35)) + lit(uv - d * vec2(1.0, 0.35)) + lit(uv + d * vec2(-0.35, 1.0)) + lit(uv - d * vec2(-0.35, 1.0))) * 0.16;
-  c = air(uv, c);
-  vec4 candles = flames(at);
-  c += candles.rgb * 4.0 + candles.a * vec3(1.0, 0.62, 0.3) * 1.3;
-
-  float v = film(vec3(plate(c))).r;
-  // Silver: deep blacks that have faded a little, and a long bright shoulder.
-  v = mix(v, v * v * (3.0 - 2.0 * v), 0.35);
-  vec4 marks = texture2D(uExtra0, at * STAGE / 1024.0);
-  float moment = uCalm > 0.5 ? 0.0 : floor(uTime * 9.0);
-  float grain = texture2D(uExtra0, at * STAGE / 1024.0 + vec2(hash(vec2(moment, 1.0)), hash(vec2(moment, 2.0)))).r;
-  v += (grain - 0.5) * 0.17 * (0.35 + 0.65 * sqrt(max(v * (1.0 - v) * 4.0, 0.0)));
-  v *= 1.0 - 1.0 * smoothstep(0.13, 0.64, far * 1.25);
-  v += marks.g * 0.2 * (0.25 + v);
-  v = 0.035 + 0.95 * clamp(v, 0.0, 1.0);
-
-  vec3 tone = mix(vec3(0.052, 0.041, 0.036), vec3(0.44, 0.35, 0.27), smoothstep(0.0, 0.5, v));
-  tone = mix(tone, vec3(0.95, 0.89, 0.77), smoothstep(0.38, 1.0, v));
-  // The silver has come up at the edges, as a cold sheen.
-  float stain = smoothstep(0.52, 0.75, marks.b + far * 0.9);
-  tone = mix(tone, tone * vec3(0.86, 0.95, 1.04) + vec3(0.02, 0.026, 0.034), stain * 0.6 * (1.0 - v));
-  return tone;
 }`,
     uniforms: (seconds) => light.at(seconds),
   };

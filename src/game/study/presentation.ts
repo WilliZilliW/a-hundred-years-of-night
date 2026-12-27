@@ -1,9 +1,8 @@
-import type { Art, Presentation } from '../../engine/play';
-import type { Look } from '../../engine/view/picture';
+import type { Presentation } from '../../engine/play';
 import { StudyArt } from './art';
 import { createCues } from './cues';
 import { journal } from './journal';
-import { ageingLook, bareLook, LightUniforms, oilLook, photographLook } from './looks';
+import { LightUniforms, oilLook } from './looks';
 import { Mood } from './mood';
 import { type Sight, sightOf } from './sight';
 import { loops, sounds } from './sounds';
@@ -11,17 +10,9 @@ import { lost, type StudyFlags } from './state';
 
 const icon = (id: string) => `${import.meta.env.BASE_URL}art/study/icons/${id}.webp`;
 
-// All but the paintings are made from the same files.
-const [painted, plain] = [new StudyArt('oil'), new StudyArt('plain')];
-
+const pictures = new StudyArt();
 const mood = new Mood();
-const light = new LightUniforms(mood, (view, time) => painted.swing(view, time) ?? plain.swing(view, time));
-
-const art = (look: Look, pictures: Pick<StudyArt, 'load' | 'paint'>): Art<StudyFlags> => ({
-  look,
-  load: (progress) => pictures.load(progress),
-  paint: (state, changes) => pictures.paint({ ...sightOf(state), ...(changes as Partial<Sight>) }),
-});
+const light = new LightUniforms(mood, (view, time) => pictures.swing(view, time));
 
 export const presentation: Presentation<StudyFlags> = {
   title: 'A Hundred Years of Night',
@@ -33,10 +24,11 @@ export const presentation: Presentation<StudyFlags> = {
   startLabel: 'Open the diary',
   continueLabel: 'Go on reading',
   arts: [
-    art(oilLook(light), painted),
-    art(ageingLook(light), painted),
-    art(photographLook(light), plain),
-    art(bareLook(light), plain),
+    {
+      look: oilLook(light),
+      load: (progress) => pictures.load(progress),
+      paint: (state, changes) => pictures.paint({ ...sightOf(state), ...(changes as Partial<Sight>) }),
+    },
   ],
   icons: { key: icon('key'), stop: icon('stop'), planks: icon('planks') },
   sounds,
