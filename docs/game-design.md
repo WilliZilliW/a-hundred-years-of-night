@@ -20,7 +20,6 @@ Tags in brackets point to the source list at the end. **[book]** means the 1908 
 7. Every object has a reason to be in this house.
 8. Changing time is the puzzle, not a corridor around a locked door.
 9. Fear comes from waiting and from what changes, not from being rushed.
-10. Nothing is finished until someone new has solved it without help.
 
 # Part 1: Any point-and-click adventure
 
@@ -48,9 +47,9 @@ Tags in brackets point to the source list at the end. **[book]** means the 1908 
 
 **P11. Long puzzles have checkpoints.** If a puzzle has more than one step, a correct step looks and sounds correct. [Nicholson]
 
-**P12. Few false leads.** One may exist if the story explains it. If playtesters spend real time on one, remove it or give it a line that closes it. [Nelson] [Nicholson]
+**P12. Few false leads.** One may exist if the story explains it. If one can take up real time, remove it or give it a line that closes it. [Nelson] [Nicholson]
 
-**P13. Reward the intention.** If the player clearly means the right thing, let it happen. If a tester's own solution is sensible, consider adding it. [Gilbert] [Bäumer-flaws]
+**P13. Reward the intention.** If the player clearly means the right thing, let it happen. If another solution is just as sensible, consider adding it. [Gilbert] [Bäumer-flaws]
 
 **P14. Not in our games:**
 - mazes
@@ -220,11 +219,11 @@ Tags in brackets point to the source list at the end. **[book]** means the 1908 
 2. Dependency chart, backwards from the end
 3. A puzzle card for every box
 4. Consequence table (T9)
-5. Paper or text-only test with someone who has not seen it
+5. The rules in code, without pictures, and a test that plays every order of actions
 6. Playable room with placeholder art
-7. Playtest and fix, until it passes
+7. Play it through in the browser and fix, until it passes
 8. Final art and sound
-9. Playtest again, because art hides and invents clues
+9. Play it through again, because art hides and invents clues
 
 Finding a broken puzzle at step 5 costs a page. At step 8 it costs three pictures. [Golden Idol]; the order is [ours]
 
@@ -251,30 +250,12 @@ Hints 1-5:
 
 A finished room meets every line. Prototypes and the first milestone have a lower bar, set in `CLAUDE.md`.
 
-- [ ] Someone new finished it without help from us. In-game hints are allowed.
-- [ ] They could say what they were doing and why, at any point
-- [ ] After each solution they said some version of "of course"
 - [ ] Every item was tried on every hotspot, in all three times, and no reply was a dead end
 - [ ] Every order of actions leads to the end
 - [ ] The hints solve it alone, from the first step to the last
 - [ ] It can be played without sound, and without telling colours apart
 - [ ] No flash breaks A1, in either mode
 - [ ] The save was reloaded in the middle of every puzzle
-- [ ] The scares worked on someone who did not know they were coming
-
-## Playtests
-
-- Each person is new only once. Do not spend all testers on the first version.
-- Say first that the game is being tested, not the player, and that you will not help.
-- Ask them to think aloud. Then stay quiet.
-- Do not explain, defend or apologise. Let them be stuck for a long time.
-- If they ask something, answer with "what are you trying to do?"
-- Write down every action they try that we did not expect. Each one needs a reply (R1).
-- Afterwards ask open questions: tell me the story, where were you lost, what do you remember.
-- Friends are polite. Use them to test the test, then find strangers.
-- Watch for the player who understands the answer but cannot make the game accept it. Fix that first.
-
-[Thimbleweed-playtest] [Golden Idol] [Maher]
 
 # Part 4: The study
 

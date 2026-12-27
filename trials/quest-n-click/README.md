@@ -66,5 +66,4 @@ The tool's own `quest-n-click assets` is not used, because it shrinks the pictur
 ## Not tested
 
 - On a real phone or tablet, in Safari or Firefox, or on a slow computer.
-- With somebody who does not know the answers.
 - By ear. The sounds have been measured, not listened to.

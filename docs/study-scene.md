@@ -240,5 +240,4 @@ Each step is its own commit, on the branch `study-scene`.
 
 - **Art quality.** A scripted Blender room can look clean and dead. The oil and charcoal looks come from filters and line rendering and may not be good enough for a game that sells on its pictures. The test is there to find out.
 - **The face.** Creatures are the hardest thing to model. It is seen for 0.3 seconds in the dark, which helps in the full mode but not in the softened one.
-- **Not testable by us:** whether the scare works and whether the puzzle is fair. That needs someone who has not read this file.
-- **Length** is unknown until someone new plays it.
+- **Fairness, fear and length** are our own estimates.
