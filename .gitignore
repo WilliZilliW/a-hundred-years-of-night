@@ -7,3 +7,7 @@ coverage/
 __pycache__/
 *.blend1
 screenshots/
+
+# Renders, made again by art/study/render.py
+art/cache/
+__pycache__/

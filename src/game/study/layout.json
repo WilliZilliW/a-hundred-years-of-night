@@ -1,5 +1,5 @@
 {
-  "note": "Metres. x is right, y is away from the camera, z is up. The game, the placeholder pictures and the Blender model all read this file. On a wall, u runs along it from left to right as seen from inside, d is the distance from it into the room.",
+  "note": "Metres. x is right, y is away from the camera, z is up. The game, the placeholder pictures and the Blender model all read this file. `pictured` is what the whole pictures show. Everything else is a part drawn over them. On a wall, u runs along it from left to right as seen from inside, d is the distance from it into the room.",
   "height": 3.1,
   "walls": {
     "back": { "origin": [-2.2, 5.6], "along": [1, 0], "length": 4.4 },
@@ -42,5 +42,40 @@
     "armchair": { "x": [1.2, 1.95], "y": [1.35, 2.1], "z": [0, 1.02] },
     "rug": { "x": [-2.65, -1.65], "y": [3.0, 3.7], "z": [0, 0.03] },
     "carpet": { "x": [-1.3, 1.4], "y": [1.9, 4.6], "z": [0, 0.01] }
+  },
+  "pictured": {
+    "before": {
+      "door": "opening",
+      "floor": "mortar",
+      "looseStone": true,
+      "wall": "marked",
+      "cabinet": "niche",
+      "sideWindow": "clean",
+      "blind": 0,
+      "rug": "flat",
+      "plate": false
+    },
+    "now": {
+      "door": "shut0",
+      "floor": "plain",
+      "looseStone": false,
+      "wall": "plain",
+      "cabinet": "shut",
+      "sideWindow": "lights",
+      "blind": 0,
+      "rug": "flat",
+      "plate": false
+    },
+    "later": {
+      "door": "fallen",
+      "floor": "plain",
+      "looseStone": false,
+      "wall": "key",
+      "cabinet": "fallen",
+      "sideWindow": "dirty",
+      "blind": 0,
+      "rug": "flat",
+      "plate": false
+    }
   }
 }
