@@ -22,11 +22,11 @@ export const study: GameDef<StudyFlags> = {
   },
   start: () => ({ view: 'room', variant: 'now', flags: { ...START } }),
   opening: (turn) => {
-    turn.say(
+    turn.tell(
       'Ten past two in the morning. The house is quiet, in the way that somebody is quiet who is listening.',
     );
     turn.cue('latch');
-    turn.say('That was the garden door.');
+    turn.tell('That was the garden door.');
   },
   hotspots: [...nowSpots, ...beforeSpots, ...laterSpots, ...clockSpots],
   items: {
@@ -100,7 +100,7 @@ function after(turn: StudyTurn, action: Action): void {
   if (flags.alarm === 'due' && calm && !arrivedNow(action)) {
     turn.set({ alarm: 'here' });
     turn.cue('steps');
-    turn.say(
+    turn.tell(
       'Steps, in the passage. They stop behind the old door. The handle turns a little way, and turns back.',
     );
   } else if (flags.alarm === 'here' && action.type === 'click' && action.hotspot !== 'inner-door') {
@@ -108,7 +108,7 @@ function after(turn: StudyTurn, action: Action): void {
   } else if (flags.alarm === 'still') {
     turn.set({ alarm: 'gone' });
     turn.cue('steps-away');
-    turn.say('The steps go away again, up the stairs, one at a time.');
+    turn.tell('The steps go away again, up the stairs, one at a time.');
   }
 }
 

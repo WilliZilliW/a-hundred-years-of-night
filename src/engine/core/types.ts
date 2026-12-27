@@ -82,7 +82,12 @@ export interface HintTopic<F extends Flags = Flags> {
 export interface Line {
   text: string;
   speaker?: string;
+  /** Matters for the story or a puzzle. Shown in a form of its own, so that it is not taken for one more reply to a click. */
+  apart?: boolean;
 }
+
+/** What a varied reply says: one line, or several after each other. */
+export type Reply = string | Line | (string | Line)[];
 
 export interface GameDef<F extends Flags = Flags> {
   id: string;
@@ -125,8 +130,10 @@ export interface Turn<F extends Flags = Flags> {
   has(item: string): boolean;
   go(place: { view?: string; variant?: string }): void;
   say(...lines: (string | Line)[]): void;
-  /** Says the next line of a list each time, and stays on the last one. */
-  vary(id: string, lines: string[]): void;
+  /** Like `say`, for what the player must not miss: an event, or the clue in what has just been said. */
+  tell(...lines: string[]): void;
+  /** Gives the next reply of a list each time, and stays on the last one. */
+  vary(id: string, replies: Reply[]): void;
   /** Asks the presentation to play a sound or an animation by name. */
   cue(name: string): void;
   talk(id: string): void;

@@ -1,3 +1,4 @@
+import { apart } from '../../engine/core/apart';
 import type { HotspotDef } from '../../engine/core/types';
 import { areaOf } from './layout';
 import { presence, type State, type StudyFlags, type StudyTurn } from './state';
@@ -44,11 +45,11 @@ export const nowSpots: Spot[] = [
       turn.say('All three bolts are home. I saw to that at dusk, and again at ten.');
       turn.cue('bend');
       turn.set({ bent: true, pressure: 1 });
-      turn.say(
+      turn.tell(
         'It is bending. Nothing strikes it, and there is no sound at all. It comes in towards me like a sail.',
       );
       turn.cue('clock-stops');
-      turn.say('And the clock has stopped.');
+      turn.tell('And the clock has stopped.');
     },
     use: {
       planks: (turn) => {
@@ -119,8 +120,11 @@ export const nowSpots: Spot[] = [
     kind: 'look',
     click: (turn) => {
       turn.vary('inner-stop', [
-        'A stone set in the floor behind the old door, a hand high. Its face is worn hollow. You do not wear a stone like that by opening a door.',
-        'You wear it by holding one shut. Something has been stood against it, night after night, by people who are not here to ask.',
+        [
+          'A stone set in the floor behind the old door, a hand high. Its face is worn hollow.',
+          apart('You do not wear a stone like that by opening a door. You wear it by holding one shut.'),
+        ],
+        'Something has been stood against it, night after night, by people who are not here to ask.',
       ]);
     },
   }),
@@ -205,8 +209,14 @@ export const nowSpots: Spot[] = [
         turn.cue('chair-slides');
         turn.set({ floorMet: true });
         turn.vary('chair', [
-          'I drive the chair up against the door. It comes straight back to me across the flags. They are worn as smooth as soap, and there is nothing for it to catch on.',
-          'The chair slides again. It is not the chair. It is the floor. There is nothing there to hold anything.',
+          [
+            'I drive the chair up against the door. It comes straight back to me across the flags.',
+            apart('The floor is worn as smooth as soap. There is nothing for it to catch on.'),
+          ],
+          [
+            'The chair slides again.',
+            apart('It is not the chair. It is the floor. There is nothing there to hold anything.'),
+          ],
         ]);
       }
     },
@@ -268,11 +278,10 @@ export const nowSpots: Spot[] = [
           'I set that stone an hour ago. I have also been stubbing my foot on it for eleven years. Both are true.',
           'It is worn already, on the side towards the door. I do not look into that too closely.',
         ]);
-      else if (flags.floorMet)
-        turn.say(
-          'Smooth flags. Behind the old door there is a stone to stand things against. There is none here.',
-        );
-      else turn.say('Flags, worn smooth by a good deal more than eleven years of feet.');
+      else if (flags.floorMet) {
+        turn.say('Flags, as smooth as a plate.');
+        turn.tell('Behind the old door there is a stone to stand things against. There is none here.');
+      } else turn.say('Flags, worn smooth by a good deal more than eleven years of feet.');
     },
     use: {
       stop: (turn) =>
@@ -317,7 +326,7 @@ export const nowSpots: Spot[] = [
         turn.set({ bolts: 0 });
         turn.go({ view: 'room' });
         turn.cue('wake');
-        turn.say(
+        turn.tell(
           'I am in my chair. The candles are an inch shorter.',
           'All three bolts are shut. I did not shut them.',
         );
@@ -339,8 +348,11 @@ export const nowSpots: Spot[] = [
         );
       else if (flags.ran && !flags.cabinetOpen)
         turn.vary('key-wall', [
-          'It is in there, a hand\u2019s depth behind the plaster. But this wall holds the door frame. I would be digging the door out for them.',
-          'Not from this side, and not tonight. There was a time when this wall was only half a wall.',
+          [
+            'It is in there, a hand\u2019s depth behind the plaster. But this wall holds the door frame. I would be digging the door out for them.',
+            apart('There was a time when this wall was only half a wall.'),
+          ],
+          'Not from this side, and not tonight.',
         ]);
       else
         turn.say('Plaster, over the last wall the builders put up. It has always sounded a little hollow.');
@@ -399,11 +411,12 @@ export const nowSpots: Spot[] = [
       const first = !turn.state.flags.cabinetMet;
       turn.set({ cabinetMet: true });
       turn.cue('locked');
-      if (first)
+      if (first) {
         turn.say(
-          'Locked, as it has been since the day the builders left. They gave me the cabinet and no key, and by the time I wrote to them there was no firm to write to. I have never seen the inside.',
+          'Locked, as it has been since the day the builders left. By the time I wrote to them there was no firm to write to.',
         );
-      else
+        turn.tell('They gave me the cabinet and no key. I have never seen the inside.');
+      } else
         turn.vary('cabinet', [
           'I ordered it so that nobody could force it. I was pleased about that at the time.',
           'Locked. Whatever they left in there, it is heavy. The floor has sunk a little under it.',
@@ -422,9 +435,8 @@ export const nowSpots: Spot[] = [
       turn.set({ planks: 'carried' });
       turn.give('planks');
       turn.cue('take-planks');
-      turn.say(
-        'Three boards and two props, shod with iron. I get my arms round them. Behind me the candles go down.',
-      );
+      turn.say('Three boards and two props, shod with iron. I get my arms round them.');
+      turn.tell('Behind me the candles go down.');
     },
   }),
   now({
@@ -458,11 +470,10 @@ export const nowSpots: Spot[] = [
     label: 'Hands',
     kind: 'act',
     click: (turn) => {
-      if (bent(turn.state))
-        turn.say(
-          'Stopped at ten past two, when the door moved. The hands are stiff. They will not be told. The weights are up, though. It only wants starting.',
-        );
-      else
+      if (bent(turn.state)) {
+        turn.say('Stopped at ten past two, when the door moved. The hands are stiff, and will not be told.');
+        turn.tell('The weights are up, though. It only wants starting.');
+      } else
         turn.say(
           'Ten past two. There are three marks on the dial that have nothing to do with hours. It was in the house before me, and I have never got an answer about them.',
         );
@@ -483,7 +494,7 @@ export const nowSpots: Spot[] = [
       turn.go({ variant: 'later' });
       turn.cue('reel');
       // He does not understand what he sees. That comes later, when the player has looked closer.
-      turn.say(
+      turn.tell(
         'No.',
         'The candles were lit. My hand was on the pendulum. That was a moment ago. What is this?',
         'It cannot be my room. But that is my table, and that is my chair.',
@@ -492,7 +503,7 @@ export const nowSpots: Spot[] = [
       );
       turn.cue('no-answer');
       turn.cue('stone-falls');
-      turn.say(
+      turn.tell(
         'I cry out. It is only a stone, out of the wall, over by the garden door.',
         'The door is not in the wall either. It is lying on the floor. Who has done this? When?',
       );
@@ -528,12 +539,12 @@ function unlock(turn: StudyTurn): void {
   turn.set({ cabinetMet: true, cabinetOpen: true, pressure: 4 });
   turn.drop('key');
   turn.cue('unlock');
-  turn.say(
-    'It turns as if it had been oiled yesterday.',
+  turn.say('It turns as if it had been oiled yesterday.');
+  turn.tell(
     'Boards. And two props, shod with iron at both ends. On the back wall, in chalk: PROPS IN HERE WHEN DONE.',
   );
   turn.cue('creak');
-  turn.say('Behind me a screw drops on the flags and rolls. The middle bolt.');
+  turn.tell('Behind me a screw drops on the flags and rolls. The middle bolt.');
 }
 
 function brace(turn: StudyTurn): void {
@@ -541,8 +552,14 @@ function brace(turn: StudyTurn): void {
     turn.set({ floorMet: true });
     turn.cue('props-skid');
     turn.vary('skid', [
-      'I set a prop against the door, and its iron foot skates away from me over the flags. It wants something to stand against, and this floor is as smooth as a plate.',
-      'The prop skids again. There is nothing in this floor to hold it. The builders could have put something here, if anybody had let them.',
+      [
+        'I set a prop against the door, and its iron foot skates away from me over the flags.',
+        apart('It wants something to stand against, and this floor is as smooth as a plate.'),
+      ],
+      [
+        'The prop skids again. There is nothing in this floor to hold it.',
+        apart('The builders could have put something here, if anybody had let them.'),
+      ],
     ]);
     return;
   }
@@ -562,11 +579,11 @@ function prop(turn: StudyTurn): void {
   turn.cue('prop');
   turn.set({ braced: 3, pressure: 5 });
   turn.cue('scare');
-  turn.say('The second prop was already in. My hands had done it without me.');
+  turn.tell('The second prop was already in. My hands had done it without me.');
   turn.cue('long-push');
-  turn.say('It pushes. Not hard. Long, as you would lean on a gate and look at a field.', 'It holds.');
+  turn.tell('It pushes. Not hard. Long, as you would lean on a gate and look at a field.', 'It holds.');
   turn.cue('leaves');
-  turn.say(
+  turn.tell(
     'Something goes away over the lawn. It does not hurry.',
     'I should write this down while I still believe it.',
   );

@@ -139,6 +139,47 @@ describe('the first journey', () => {
   });
 });
 
+describe('what the player must not miss', () => {
+  const lines = (state: GameState<StudyFlags>, action: Action) =>
+    perform(study, state, action).effects.flatMap((e) => (e.type === 'say' ? [e.line] : []));
+  const bent = () => run(start.slice(0, -1));
+  const later = () => run(start);
+  const past = () => run([...start, ...toBefore]);
+
+  it('has a clue on paper at every step of the way', () => {
+    const clues: [GameState<StudyFlags>, Action, RegExp][] = [
+      [bent(), click('hands-now'), /starting/],
+      [run([back], bent()), click('armchair'), /catch on/],
+      [run([click('right-wall-later')], later()), click('fallen-stone'), /flame/],
+      [run([click('right-wall-later')], later()), click('fallen-door'), /nothing held it/],
+      [run([click('right-wall-later')], later()), click('hollow'), /in my own wall/],
+      [run([click('clock-later')], later()), click('pendulum-later'), /flame/],
+      [run([click('right-wall-before')], past()), click('gap'), /narrower than a flag/],
+      [run([click('niche-far')], past()), click('niche'), /PROPS IN HERE/],
+    ];
+    for (const [state, action, clue] of clues)
+      expect(
+        lines(state, action)
+          .filter((l) => l.apart)
+          .map((l) => l.text)
+          .join(' '),
+      ).toMatch(clue);
+  });
+
+  it('keeps the paper rare enough to stand out', () => {
+    let clicks = 0;
+    let papers = 0;
+    for (const state of [bent(), run([back], bent()), past(), run([click('right-wall-before')], past())])
+      for (const spot of hotspotsFor(study, state)) {
+        const said = lines(state, click(spot.id));
+        if (said.length === 0 || spot.kind === 'go') continue;
+        clicks++;
+        if (said.some((l) => l.apart)) papers++;
+      }
+    expect(papers / clicks).toBeLessThan(1 / 3);
+  });
+});
+
 describe('every order of actions', () => {
   let result: ReturnType<typeof explore<StudyFlags>>;
   beforeAll(() => {

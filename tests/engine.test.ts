@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { apart } from '../src/engine/core/apart';
 import { explore } from '../src/engine/core/explore';
 import { hintEntries } from '../src/engine/core/hints';
 import { hotspotsFor, newGame, perform, talkOptions } from '../src/engine/core/rules';
@@ -60,6 +61,28 @@ describe('rules', () => {
       return result.effects.find((e) => e.type === 'say')?.line.text;
     });
     expect(lines).toEqual(['Shut.', lines[1], lines[1]]);
+  });
+
+  it('marks what matters, so that it is not taken for one more reply', () => {
+    const lamp = room.hotspots.find((h) => h.id === 'lamp');
+    if (!lamp) throw new Error('No lamp');
+    const spoken = {
+      ...room,
+      hotspots: [
+        {
+          ...lamp,
+          click: (turn: Parameters<typeof lamp.click>[0]) => {
+            turn.vary('lamp', [['Dust.', apart('It is warm.')]]);
+            turn.tell('Somebody was here.');
+          },
+        },
+      ],
+    };
+    expect(perform(spoken, newGame(room).state, click('lamp')).effects).toEqual([
+      { type: 'say', line: { text: 'Dust.' } },
+      { type: 'say', line: { text: 'It is warm.', apart: true } },
+      { type: 'say', line: { text: 'Somebody was here.', apart: true } },
+    ]);
   });
 
   it('says why an item cannot be used now', () => {

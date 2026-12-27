@@ -1,4 +1,16 @@
-import type { Action, Effect, Flags, GameDef, GameState, HotspotDef, Line, TalkOption, Turn } from './types';
+import { apart } from './apart';
+import type {
+  Action,
+  Effect,
+  Flags,
+  GameDef,
+  GameState,
+  HotspotDef,
+  Line,
+  Reply,
+  TalkOption,
+  Turn,
+} from './types';
 
 export interface Result<F extends Flags> {
   state: GameState<F>;
@@ -224,11 +236,15 @@ class TurnRunner<F extends Flags> implements Turn<F> {
     }
   }
 
-  vary(id: string, lines: string[]): void {
+  tell(...lines: string[]): void {
+    this.say(...lines.map(apart));
+  }
+
+  vary(id: string, replies: Reply[]): void {
     const count = this.current.counts[id] ?? 0;
-    const line = lines[Math.min(count, lines.length - 1)];
+    const reply = replies[Math.min(count, replies.length - 1)];
     this.current.counts[id] = count + 1;
-    if (line !== undefined) this.say(line);
+    if (reply !== undefined) this.say(...(Array.isArray(reply) ? reply : [reply]));
   }
 
   cue(name: string): void {

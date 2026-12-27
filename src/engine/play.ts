@@ -6,13 +6,13 @@ import type { Action, Effect, Flags, GameDef, GameState, Line } from './core/typ
 import { Captions, SAME_CLICK } from './view/captions';
 import { Cursor } from './view/cursor';
 import { el } from './view/dom';
-import { HotspotLayer } from './view/hotspots';
+import { boundsOf, HotspotLayer } from './view/hotspots';
 import { carriedItems, InventoryBar } from './view/inventory-bar';
 import { Panels } from './view/panel';
 import { createPictureGame, type Look, type Picture, type PictureScene } from './view/picture';
 import { settingsForm } from './view/settings-form';
 import { SoundDesk, type SoundFile } from './view/sound-desk';
-import { fitStage } from './view/stage-size';
+import { fitStage, STAGE_HEIGHT } from './view/stage-size';
 
 /** What a cue can use to put on its show. */
 export interface Stage<F extends Flags> {
@@ -79,6 +79,8 @@ export interface Presentation<F extends Flags> {
 export const OPEN_JOURNAL = 'journal';
 /** How long a cue plays before a click can skip it. The player may still be clicking through the text before it. */
 const CUE_BEGINS = 700;
+/** Milliseconds in which a line that matters can not be clicked away, so that nobody loses it before seeing it. */
+const SEEN = 900;
 /** How many times the cursor also says in words that a click moves the text on. */
 const TOLD = 5;
 /** An action with this name is offered as a button that leaves a close-up. */
@@ -131,6 +133,8 @@ class Player<F extends Flags> implements Running<F> {
   private moved = 0;
   private deaf = 0;
   private told = 0;
+  /** The moment before which the last line stays. */
+  private stays = 0;
   private started = false;
   private readonly said: Line[] = [];
 
@@ -209,8 +213,15 @@ class Player<F extends Flags> implements Running<F> {
   async act(action: Action): Promise<void> {
     if (this.busy || !this.started) return;
     this.captions.clear();
+    this.captions.high = 'hotspot' in action && this.liesLow(action.hotspot);
     const result = perform(this.def, this.state, action);
     await this.perform(result.state, result.effects);
+  }
+
+  /** Is the thing so low in the picture that a text at the bottom would cover what it is about? */
+  private liesLow(hotspot: string): boolean {
+    const area = hotspotsFor(this.def, this.state).find((h) => h.id === hotspot)?.area;
+    return area !== undefined && boundsOf(area).y > STAGE_HEIGHT * 0.6;
   }
 
   private async perform(state: GameState<F>, effects: Effect<F>[]): Promise<void> {
@@ -227,7 +238,7 @@ class Player<F extends Flags> implements Running<F> {
         else await this.playCue(effect.name);
       }
       // The second half of a double click must not reach the picture and wipe out the last line.
-      await pause(this.moved + SAME_CLICK - performance.now());
+      await pause(Math.max(this.moved + SAME_CLICK, this.stays) - performance.now());
     } finally {
       this.shown = state;
       this.setBusy(false);
@@ -258,6 +269,7 @@ class Player<F extends Flags> implements Running<F> {
     if (this.said.length > 60) this.said.shift();
     if (last) {
       this.captions.leave(line);
+      if (line.apart) this.stays = performance.now() + SEEN;
       return;
     }
     this.deaf = performance.now() + SAME_CLICK;

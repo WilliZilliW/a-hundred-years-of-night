@@ -105,6 +105,14 @@ Tags in brackets point to the source list at the end. **[book]** means the 1908 
 
 **R5. Do it, then show it, then tell it.** Let the player act out a story point if possible, show it if not, and explain it in text only as a last resort. [Nicholson]
 
+**R6. What matters does not look like a reply.** Replies to clicks come in one place and one form, and players learn to skim them. An event, a change of goal or a clue comes in a form of its own: a strip of the diary's paper, in the old man's hand. The rest of the reply stays in the box and comes first. Rules for the paper:
+- it carries one thing, in one or two short sentences, and says the clue, never the answer
+- it can not be clicked away before it has been seen
+- it never covers the thing it is about
+- it stays rare. If every reply is on paper, none of them stands out
+- no coloured key words: they give the answer away, and colour alone is not enough (A2)
+[ours], after Vili's own playing. That players overlook text which does not stand out from the rest is also what [Liu-attention] saw with eye tracking, without giving numbers
+
 ## Hints
 
 **H1. Asked for, free and always there.** Hints never interrupt. No currency, no waiting time, no score penalty. Thimbleweed Park tried a cooldown and considered a currency, and dropped both. [Thimbleweed-hints]
@@ -300,6 +308,7 @@ Read in December 2026, some through summaries. Check the original before quoting
 | Layers of Fear | Interview with Rafal Basaj, 2016: https://gamedeveloper.com/audio/terrifying-players-with-unstable-level-design-in-i-layers-of-fear-i- |
 | Darkness | Interview on *I Can't Escape: Darkness*, 2015: https://gamedeveloper.com/design/creating-player-paranoia-through-misdirection-in-i-i-can-t-escape-darkness-i- |
 | Jump scares | Lay, Grip and Morin, 2018: https://gamedeveloper.com/design/the-time-and-place-for-jump-scares-according-to-horror-devs |
+| Liu-attention | Yongcheng Liu on tutorials and selective attention, 2023 (read through a summary): https://www.gamedeveloper.com/design/why-do-players-turn-a-blind-eye-tutorial-design-and-selective-attention- |
 | GAG | Game Accessibility Guidelines: https://gameaccessibilityguidelines.com/full-list/ |
 | XAG-118 | Xbox guideline on photosensitivity: https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/118 |
 | WCAG-flash | https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html |

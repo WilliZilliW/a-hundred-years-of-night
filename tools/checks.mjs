@@ -106,6 +106,31 @@ const checks = {
     await game.until('!!document.querySelector(".hotspots.reveal")');
     await game.shot(`${folder}/check-reveal.png`);
   },
+  async 'what matters has a paper of its own'(game) {
+    await game.begin();
+    await game.settle();
+    await game.spot('right-wall', 'back', 'clock');
+    const line = () =>
+      game.run(`(() => { const l = document.querySelector('.captions .line'); const b = l.getBoundingClientRect();
+        return { on: !l.hidden, apart: l.classList.contains('apart'), text: l.innerText, top: b.top, bottom: b.bottom }; })()`);
+    await game.tap('.hotspots [data-id="hands-now"]');
+    await game.until('!document.querySelector(".captions .line").hidden');
+    assert.equal((await line()).apart, false, 'the reply to a click belongs in the box');
+    await game.sleep(400);
+    // Two hurried clicks: the first moves on, the second must not take the paper away.
+    await game.click(6, 300);
+    await game.sleep(500);
+    await game.click(6, 300);
+    await game.sleep(200);
+    const paper = await line();
+    assert.ok(paper.on && paper.apart && paper.text.includes('It only wants starting'), JSON.stringify(paper));
+    // A thing on the floor is not covered by the paper about it.
+    await game.settle();
+    await game.spot('pendulum', 'right-wall-later', 'fallen-stone');
+    const about = await line();
+    const stone = await game.run(`document.querySelector('[data-id="fallen-stone"]').getBoundingClientRect().top`);
+    assert.ok(about.apart && about.bottom < stone, JSON.stringify({ ...about, stone }));
+  },
   async 'a double click opens the diary and leaves it open'(game) {
     await game.begin();
     await game.settle();

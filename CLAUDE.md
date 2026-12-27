@@ -89,6 +89,7 @@ Horror
 Rooms and interface
 - Every room needs three versions, so keep rooms few and reuse them.
 - No pixel hunting: hotspots are generous, their name shows beside the cursor on hover (no frame), and one key shows them all.
+- Events and clues come on a strip of the diary's paper, replies to clicks in the dark box. The paper stays rare and never covers what it is about.
 - Nothing important is told by colour alone or sound alone. Never more than three flashes in a second, in any mode.
 
 ## Rights
