@@ -26,9 +26,9 @@ npm run dev
 
 `npm run playtest` plays the scene from start to finish in Chrome without a window, with a real mouse and with the keyboard only, and saves pictures to `screenshots/`. The dev server must be running. Set `CHROME` if Chrome is somewhere else than in its usual place on a Mac.
 
-`node tools/looks.mjs` photographs every view in all four looks.
+`node tools/looks.mjs` photographs every view in all three looks.
 
-`LOOKS=oil,charcoal node tools/flashes.mjs` films the scares and counts how often the picture flashes. The limit is three in a second. `LOOK=charcoal` in front of a playthrough chooses its look.
+`LOOKS=oil,photograph node tools/flashes.mjs` films the scares and counts how often the picture flashes. The limit is three in a second. `LOOK=photograph` in front of a playthrough chooses its look.
 
 `trials/quest-n-click/` is the same scene made with a ready-made tool, for comparison. It has its own [README](trials/quest-n-click/README.md).
 
@@ -45,7 +45,7 @@ blender -b --factory-startup --python art/study/icons.py -- art/cache/study/icon
 
 1. `jobs.py` lists every view, time and changing part.
 2. `render.py` renders each of them, with the light of every candle in a layer of its own.
-3. `paint.py` turns the renders into the painted set and the plain set, and writes `index.json`. The photograph, the charcoal drawing and the look without effects are made from the plain set while the game runs, in `src/game/study/looks.ts`.
+3. `paint.py` turns the renders into the painted set and the plain set, and writes `index.json`. The photograph and the look without effects are made from the plain set while the game runs, in `src/game/study/looks.ts`.
 4. `icons.py` renders the things that can be carried.
 
 `paint.py` takes names or patterns at the end, such as `'door-now*'`, to redo only some of them.

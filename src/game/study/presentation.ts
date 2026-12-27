@@ -3,7 +3,7 @@ import type { Look } from '../../engine/view/picture';
 import { StudyArt } from './art';
 import { createCues } from './cues';
 import { journal } from './journal';
-import { bareLook, charcoalLook, LightUniforms, oilLook, photographLook } from './looks';
+import { bareLook, LightUniforms, oilLook, photographLook } from './looks';
 import { Mood } from './mood';
 import { type Sight, sightOf } from './sight';
 import { loops, sounds } from './sounds';
@@ -32,12 +32,7 @@ export const presentation: Presentation<StudyFlags> = {
   ],
   startLabel: 'Open the diary',
   continueLabel: 'Go on reading',
-  arts: [
-    art(oilLook(light), painted),
-    art(photographLook(light), plain),
-    art(charcoalLook(light), plain),
-    art(bareLook(light), plain),
-  ],
+  arts: [art(oilLook(light), painted), art(photographLook(light), plain), art(bareLook(light), plain)],
   icons: { key: icon('key'), stop: icon('stop'), planks: icon('planks') },
   sounds,
   loops,

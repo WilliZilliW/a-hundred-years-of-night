@@ -19,10 +19,6 @@ html:root {
   filter: grayscale(1) sepia(0.35) contrast(1.15);
 }
 
-[data-look="charcoal"] .item img {
-  filter: grayscale(1) contrast(1.7) brightness(1.15);
-}
-
 html,
 body {
   margin: 0;

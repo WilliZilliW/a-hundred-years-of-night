@@ -5,7 +5,7 @@ import { explore } from '../src/engine/core/explore';
 import { hotspotsFor, newGame, perform } from '../src/engine/core/rules';
 import type { Action, GameState, HotspotDef } from '../src/engine/core/types';
 import { boundsOf } from '../src/engine/view/hotspots';
-import { DAY_PICTURE, type Index, partsOf, ROWS } from '../src/game/study/art';
+import { DAY_PICTURE, type Index, partsOf, rowsOf } from '../src/game/study/art';
 import { createCues } from '../src/game/study/cues';
 import layout from '../src/game/study/layout.json';
 import { Mood } from '../src/game/study/mood';
@@ -182,8 +182,8 @@ describe('every order of actions', () => {
     };
     for (const [key, { parts }] of Object.entries(index)) {
       const [view, time] = key.split('-') as [string, 'now' | 'before' | 'later'];
-      const rows = ROWS[time].filter((row) => row !== 'day');
       for (const set of ['plain', 'oil'] as const) {
+        const rows = rowsOf(set, time).filter((row) => row !== 'day');
         check(`${set}/${key}`, 1920, 1080 * (rows.length + (key === DAY_PICTURE ? 1 : 0)));
         for (const [part, values] of Object.entries(parts))
           for (const [value, boxes] of Object.entries(values ?? {})) {

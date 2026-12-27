@@ -3,7 +3,7 @@ import { openGame } from './browser.mjs';
 
 /**
  * Plays the scene from start to finish with a mouse and saves pictures on the way.
- * node tools/playthrough.mjs [folder for the pictures] [url]   LOOK=charcoal chooses a look
+ * node tools/playthrough.mjs [folder for the pictures] [url]   LOOK=photograph chooses a look
  */
 const folder = process.argv[2] ?? 'screenshots';
 const url = process.argv[3] ?? 'http://localhost:5173/';

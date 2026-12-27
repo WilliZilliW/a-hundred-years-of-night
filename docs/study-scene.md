@@ -238,6 +238,6 @@ Each step is its own commit, on the branch `study-scene`.
 
 ## Known risks
 
-- **Art quality.** A scripted Blender room can look clean and dead. The oil and charcoal looks come from filters and line rendering and may not be good enough for a game that sells on its pictures. The test is there to find out.
+- **Art quality.** A scripted Blender room can look clean and dead. The looks come from filters and may not be good enough for a game that sells on its pictures. The test is there to find out.
 - **The face.** Creatures are the hardest thing to model. It is seen for 0.3 seconds in the dark, which helps in the full mode but not in the softened one.
 - **Fairness, fear and length** are our own estimates.

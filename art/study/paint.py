@@ -1,11 +1,11 @@
-"""Turns renders into the pictures of the three looks.
+"""Turns renders into the pictures of the looks.
 
 python3.13 art/study/paint.py <cache> <out> [name or pattern...]      (the Python that comes with Blender)
 
 With --plain at the end, only the first set is made again.
 
 Two sets come out of one render:
-  plain/  the light of every source as it is, and a drawing (lines, strokes, accent) for charcoal
+  plain/  the light of every source as it is
   oil/    the same light, laid on with brush strokes, and the relief of the paint
 
 Every pass of a picture gets the same strokes in the same places. Only the colour of the paint
@@ -243,11 +243,11 @@ def paint(passes, guide, box, marks):
     return out, np.clip(0.5 + shade * 1.5, 0, 1)
 
 
-# Drawing
+# What must not be lost under the brush
 
 
 def accents(z):
-    """Rust, red lead and embers: what keeps its colour in a drawing."""
+    """Rust, red lead and embers: small, and seen by their colour."""
     return blur((z["accent"].astype(np.float32)[..., 0] > 0.5).astype(np.float32), 0.8)
 
 
@@ -258,46 +258,6 @@ def signs(z):
     marks = blur(smooth(marks, 0.55, 1.1), 0.5)
     # A hedge or a rug is full of them. That is a pattern, not a sign.
     return marks * (1 - smooth(blur(marks, 9), 0.3, 0.5))
-
-
-def drawing(z, light, box):
-    """Red: ink lines, and above two thirds signs. Green: the direction of the strokes. Blue: what keeps its colour."""
-    h, w = light.shape
-    normal = z["normal"].astype(np.float32)
-    depth = z["depth"].astype(np.float32)[..., 0]
-    colour = grey(z["colour"].astype(np.float32))
-    depth = np.minimum(depth, 30)
-    shifted = lambda x, dy, dx: np.roll(np.roll(x, dy, 0), dx, 1)
-    shade = blur(np.sqrt(np.maximum(colour, 0)), 0.6)
-    line = np.zeros((h, w), np.float32)
-    for dy, dx in ((0, 1), (1, 0), (1, 1), (1, -1)):
-        fold = 1 - np.clip((normal * shifted(normal, dy, dx)).sum(-1), -1, 1)
-        step = np.abs(shifted(depth, dy, dx) + shifted(depth, -dy, -dx) - 2 * depth) / depth
-        edge = np.maximum(smooth(fold, 0.12, 0.55) * 0.75, smooth(step, 0.012, 0.05))
-        tone = np.abs(shade - shifted(shade, dy, dx))
-        line = np.maximum(line, np.maximum(edge, smooth(tone, 0.07, 0.22) * 0.8))
-    line[0], line[-1], line[:, 0], line[:, -1] = 0, 0, 0, 0
-    # Nobody draws every hair of a rug. Where lines crowd together, only a few are left.
-    line *= 1 - 0.75 * smooth(blur(line, 7), 0.26, 0.5)
-    # Drawn twice by a hand that is not quite steady, harder in some places than in others.
-    yy, xx = np.mgrid[0:h, 0:w]
-    full = lambda s, seed: field(1080, 1920, s, seed)[box[1] : box[3], box[0] : box[2]]
-    drawn = np.zeros_like(line)
-    for seed, force, amount in ((11, 1.0, 1.1), (23, 0.55, 2.6)):
-        sy = np.clip(yy + np.round(full(70, seed) * amount + full(16, seed + 1) * 0.5).astype(int), 0, h - 1)
-        sx = np.clip(xx + np.round(full(70, seed + 2) * amount + full(16, seed + 3) * 0.5).astype(int), 0, w - 1)
-        press = np.clip(0.72 + 0.4 * full(48, seed + 4), 0.15, 1.1)
-        drawn = np.maximum(drawn, blur(line[sy, sx], 0.55) * 1.6 * press * force)
-    # Signs are clues. They are drawn with a steady hand, and the upper third of the scale is theirs,
-    # so that the look can tell them from outlines and always make them stand out.
-    drawn = np.maximum(np.clip(drawn, 0, 1) * 0.66, signs(z))
-    # Strokes follow the way each surface faces. Only their direction is stored, as an angle from -1
-    # to 3.5. The look draws the strokes themselves.
-    face = blur(normal, 1.5)
-    facing = 1.0 + 1.15 * face[..., 0] + 0.75 * face[..., 2] + 0.35 * face[..., 1] + full(260, 31) * 0.1
-    stroke = np.clip((facing + 1) / 4.5, 0, 1).astype(np.float32)
-    accent = accents(z)
-    return np.stack([np.clip(drawn, 0, 1), stroke, np.clip(accent, 0, 1)], -1)
 
 
 # Files
@@ -395,14 +355,13 @@ def make(cache, out, job, plain_only=False):
     result = {"name": job["name"], "sizes": {}}
     if "part" not in job:
         rows = [encode(p) for p in base_light]
-        extra = drawing(base, rows[0][..., 0], whole)
         nearness(base, out / "near" / f"{job['name']}.webp")
         day = []
         if (job["view"], time) == ("room", "now"):
             with np.load(cache / "room-now-day.npz") as z:
                 glow = np.minimum(np.nan_to_num(z["day"].astype(np.float32)) * GAIN[time]["room"] * 0.8, 40)
             day = [encode(base_light[0] + glow)]
-        result["sizes"]["plain"] = write([*rows, extra, *day], None, out / "plain" / f"{job['name']}.webp", 84)
+        result["sizes"]["plain"] = write([*rows, *day], None, out / "plain" / f"{job['name']}.webp", 84)
         if plain_only:
             return result
         guide = guide_of(base_light, time)
@@ -425,8 +384,7 @@ def make(cache, out, job, plain_only=False):
         p[cut] = p[cut] * (1 - edge) + q * edge
         joined.append(p)
     alpha = changed([encode(p[cut]) for p in base_light], [encode(p[cut]) for p in joined], edge[..., 0])
-    extra = drawing(part, new[0][..., 0], box)
-    result.update(shrink([encode(p[cut]) for p in joined] + [extra], alpha, box, out / "plain" / f"{job['name']}.webp", "plain"))
+    result.update(shrink([encode(p[cut]) for p in joined], alpha, box, out / "plain" / f"{job['name']}.webp", "plain"))
     if plain_only:
         return result
     painted, relief = paint(joined, guide_of(joined, time), box, np.maximum(signs(part), accents(part)))

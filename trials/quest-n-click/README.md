@@ -1,7 +1,7 @@
 # The study, made with Quest-n-Click
 
 A trial: the first scene of the game, made a second time with a ready-made tool,
-[quest'n'click](https://github.com/Quest-n-Click/quest-n-click) 4.8.0. The purpose is to compare it with our own engine.
+[quest'n'click](https://github.com/Quest-n-Click/quest-n-click) 4.8.0. The purpose was to compare it with our own engine. Our own version was better, so the game is not made with this.
 Same room, same texts, same rules, same sounds. The pictures are the oil painting from our own game.
 
 ## Run it
@@ -55,7 +55,7 @@ The tool's own `quest-n-click assets` is not used, because it shrinks the pictur
 
 ## What it cost
 
-- **Light.** The tool draws ready-made pictures. Candlelight, shadows and the pendulum are 24 pictures shown one after another, not calculated. In our own game they are calculated for every frame, and the four looks come from the same source. Here there is only one look, and a second one would double the pictures.
+- **Light.** The tool draws ready-made pictures. Candlelight, shadows and the pendulum are 24 pictures shown one after another, not calculated. In our own game they are calculated for every frame, and all the looks come from the same source. Here there is only one look, and a second one would double the pictures.
 - **Left out for the same reason:** the sunlight that dims as a cloud passes, the dust in the air, the steam.
 - **Size of the picture.** The tool keeps a panel under the room. In a window of 1440 by 900 the picture is about 1070 pixels wide. In our own game it fills the window.
 - **The diary.** The tool has no such thing. It is a list of choices that has been dressed up, and opening it again after a hint uses an entry of the tool that is not in its documentation, so an update may break it.

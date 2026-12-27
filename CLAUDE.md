@@ -40,7 +40,7 @@ Done when the room can be played start to finish in a desktop browser. Placehold
 
 ## Decisions
 
-- Tech: TypeScript + Phaser + Vite.
+- Tech: TypeScript + Phaser + Vite, with our own engine. The ready-made tool Quest-n-Click was tried with the same scene, and our own version was better (`trials/quest-n-click/`). ScummVM was considered and not used.
 - Developed in parallel with `the-wrong-tree`. Both games use the same base.
 - Test versions are on GitHub Pages, published with `npm run publish-pages`. The repository is public. Do not push other branches without asking Vili.
 - Keep the shared base (hotspots, inventory, dialogue, saves, hints) in `src/engine/`, with no game-specific content in it.
@@ -51,7 +51,7 @@ Done when the room can be played start to finish in a desktop browser. Placehold
 - Every scene is built in layers so it can have depth, light and ambient movement.
 - Art loads per chapter so the browser game still starts fast.
 - Art is made with AI, without new subscriptions or paid APIs. Use free tools only.
-- Style test first: make the first scene (the study) in three styles and compare them in the browser: dark oil painting, photorealistic like an old photograph, charcoal and ink with one accent colour. Engraving was considered and dropped.
+- Style test first: make the first scene (the study) in three styles and compare them in the browser: dark oil painting, photorealistic like an old photograph, charcoal and ink with one accent colour. A fourth without effects was added for comparison. Charcoal and engraving have been dropped.
 - After the choice, write a style guide with reference images and fixed prompts so characters and rooms stay consistent.
 - Make one finished-quality scene before producing the rest. It sets the bar for style and workload.
 
@@ -100,7 +100,7 @@ Rooms and interface
 
 ## Open questions
 
-- Final art style (chosen after the style test)
+- Final art style: oil painting, old photograph or no effect (`docs/style-test.md`)
 - How to stand apart from the 2026 Commodore 64 siege game based on the same book (see `docs/research.md`)
 - Whether the title is already used by another game
 - Where to publish the finished game (e.g. itch.io). Decided later. Until then the test versions are on GitHub Pages.

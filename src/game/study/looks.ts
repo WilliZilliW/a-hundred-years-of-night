@@ -2,7 +2,7 @@ import type { Look, UniformValue } from '../../engine/view/picture';
 import { depthOf, onWall, type Point3, placeBox, project, rangeOf } from './layout';
 import { type Mood, PASSES } from './mood';
 import type { State, Time } from './state';
-import { glassPlate, paintedCanvas, roughPaper, strokes } from './textures';
+import { glassPlate, paintedCanvas } from './textures';
 
 /**
  * GLSL that every look shares. `lit` is the light of the room at this moment, in linear values
@@ -26,7 +26,7 @@ const vec2 REACH = vec2(10.0, 5.0);
 vec2 seen(vec2 at) {
   vec2 e = min(at, 1.0 - at) * STAGE;
   float held = smoothstep(0.0, 60.0, min(e.x, e.y));
-  return at + uPan * REACH * texture2D(uPass7, at).r * held / STAGE;
+  return at + uPan * REACH * texture2D(uPass6, at).r * held / STAGE;
 }
 
 // The pendulum is part of the picture. Only the strip that it hangs in is pushed to and fro.
@@ -199,7 +199,7 @@ const MUGS: Point3[] = [
   [0.3, 1.12, 0.85],
 ];
 
-const passes = [...PASSES, 'extra', 'near'];
+const passes = [...PASSES, 'near'];
 
 /** The room as it was modelled: the light, the air, and nothing on top. */
 export function bareLook(light: LightUniforms): Look {
@@ -226,7 +226,7 @@ export function oilLook(light: LightUniforms): Look {
   return {
     id: 'oil',
     name: 'Oil painting',
-    passes,
+    passes: [...passes, 'relief'],
     extras: () => [paintedCanvas()],
     fragment: `${SHARED}
 uniform float uWhen;
@@ -247,7 +247,7 @@ vec3 look(vec2 at) {
   if (uWhen > 1.5) c = mix(vec3(grey(c)), c, 0.6) * vec3(0.96, 1.0, 0.97);
 
   // The ridges of the paint, the canvas under it, and the cracks of the years.
-  float relief = texture2D(uPass6, uv).r - 0.5;
+  float relief = texture2D(uPass7, uv).r - 0.5;
   vec4 cloth = texture2D(uExtra0, at * STAGE / 512.0);
   float crack = texture2D(uExtra0, at * STAGE / 760.0 + 0.37).g;
   c *= 1.0 + relief * 0.85 + (cloth.r - 0.5) * 0.2 * (1.0 - 0.6 * v);
@@ -307,109 +307,6 @@ vec3 look(vec2 at) {
   float stain = smoothstep(0.52, 0.75, marks.b + far * 0.9);
   tone = mix(tone, tone * vec3(0.86, 0.95, 1.04) + vec3(0.02, 0.026, 0.034), stain * 0.6 * (1.0 - v));
   return tone;
-}`,
-    uniforms: (seconds) => light.at(seconds),
-  };
-}
-
-/** Charcoal and ink on rough paper. Fire, rust and red lead are the only colour. */
-export function charcoalLook(light: LightUniforms): Look {
-  return {
-    id: 'charcoal',
-    name: 'Charcoal and ink',
-    passes,
-    extras: () => [roughPaper(), strokes()],
-    fragment: `${SHARED}
-uniform float uWhen;
-const vec3 RED = vec3(0.80, 0.20, 0.045);
-
-// One of twelve directions. Where the direction turns, strokes of both reach into each other.
-float stroke(vec2 at, float stored) {
-  vec2 p = at * STAGE;
-  float angle = stored * 4.5 - 1.0 + (cloud(p / 17.0) - 0.5) * 0.24;
-  float k = floor(angle / 0.2618 + 0.5);
-  float a = k * 0.2618;
-  p = vec2(p.x * cos(a) + p.y * sin(a), p.y * cos(a) - p.x * sin(a)) + k * vec2(37.0, 91.0);
-  p.y += 5.0 * sin(p.x / 90.0);
-  return texture2D(uExtra1, p / 1024.0).r;
-}
-
-// How much paper is left, from 0 to 1.
-float tone(vec3 light, float glow, vec2 at) {
-  bool night = uWhen > 0.5 && uWhen < 1.5;
-  float v = film(vec3(dot(light, vec3(0.36, 0.44, 0.2)) * (night ? 1.5 : 0.95) + glow * 0.9)).r;
-  // Charcoal has to keep some paper even at night, or there is nothing left to see.
-  if (night) v = mix(pow(v, 0.62), v, smoothstep(0.1, 0.6, v));
-  // It is laid on thicker towards the sides.
-  vec2 q = at - 0.5;
-  return v * (1.0 - (night ? 0.55 : 0.3) * smoothstep(0.12, 0.6, dot(q, q) * 1.5));
-}
-
-vec3 look(vec2 at) {
-  vec2 here = seen(at);
-  vec2 uv = swung(here);
-  vec4 paper = texture2D(uExtra0, at * STAGE / 512.0);
-  float tooth = paper.r;
-  // The drawing breathes: it is drawn again five times a second, never quite the same.
-  float moment = uCalm > 0.5 ? 0.0 : floor(uTime * 5.0);
-  vec2 again = (vec2(hash(vec2(moment, 5.0)), hash(vec2(moment, 7.0))) - 0.5) * 1.3 / STAGE;
-  vec3 drawing = texture2D(uPass6, uv + again).rgb;
-  drawing.g = stroke(here + again, drawing.g);
-  // Outlines have the lower two thirds of the scale, signs the rest.
-  float line = min(drawing.r / 0.66, 1.0) * (1.1 + 0.5 * tooth);
-  float sign = smoothstep(0.68, 0.86, drawing.r);
-
-  vec4 candles = flames(at);
-  float glow = candles.a;
-  float v = tone(air(uv, lit(uv)), glow, at);
-  float own = v;
-  if (line > 0.02) {
-    // A line is drawn against what lies around it, not against its own colour.
-    vec2 d = vec2(9.0) / STAGE;
-    vec2 e = vec2(d.x, -d.y);
-    vec3 near = (lit(uv + d) + lit(uv - d) + lit(uv + e) + lit(uv - e)) * 0.25;
-    v = mix(v, tone(near, glow, at), clamp(line * 1.5, 0.0, 1.0));
-  }
-  float dark = 1.0 - v;
-
-  // Tone first, rubbed in with the thumb. The strokes and the tooth of the paper only stir it.
-  float middle = 1.0 - abs(2.0 * dark - 1.0);
-  float laid = dark + (tooth - 0.5) * 0.26 + (0.5 - drawing.g) * (0.1 + 0.22 * middle);
-  float sheet = 0.93 - 0.05 * paper.g - 0.05 * paper.b;
-  float c = sheet * (1.0 - 0.95 * smoothstep(0.1, 1.02, laid));
-  // Ink where there is light to see it by, and scratched out again where there is none.
-  // Where something is drawn with a line, the strokes keep out of its way.
-  c = mix(c, sheet * (1.0 - 0.8 * smoothstep(0.1, 1.0, dark)), 0.7 * smoothstep(0.1, 0.5, line));
-  float chalk = smoothstep(0.64, 0.74, dark);
-  c *= 1.0 - 0.9 * clamp(line, 0.0, 1.0) * (1.0 - chalk);
-  c += 0.34 * min(line, 1.2) * chalk * (0.4 + 0.8 * tooth);
-  // Writing and masons' marks are clues: chalk on anything dark, ink on anything light.
-  c = mix(c, dark > 0.4 ? sheet * (0.72 + 0.2 * tooth) : 0.1, sign * 0.9);
-
-  vec3 colour = c * vec3(1.0, 0.965, 0.9);
-  float ember = smoothstep(1.1, 4.5, open(texture2D(uPass5, uv)).r * uFire);
-  float kept = max(drawing.b * (0.55 + 0.45 * own), ember);
-  colour = mix(colour, RED * (0.45 + 0.85 * max(own, ember)), kept * (0.55 + 0.45 * smoothstep(0.2, 0.6, tooth)));
-  if (uWhen > 0.5 && uWhen < 1.5) {
-    // Two points of light in the small window. They are what the night is about, so they are the
-    // brightest red on the sheet and a little larger than life.
-    float glint = 0.0;
-    for (int i = 0; i < 5; i++) {
-      vec2 o = i == 0 ? vec2(0.0) : i == 1 ? vec2(2.2, 0.0) : i == 2 ? vec2(-2.2, 0.0) : i == 3 ? vec2(0.0, 2.2) : vec2(0.0, -2.2);
-      vec3 l = lit(uv + o / STAGE);
-      glint = max(glint, smoothstep(0.12, 0.5, l.r) * smoothstep(0.08, 0.3, texture2D(uPass6, uv + o / STAGE).b));
-    }
-    colour = mix(colour, vec3(1.0, 0.36, 0.12), glint);
-  }
-  // Red chalk round the flames, rubbed out into the paper.
-  colour = mix(colour, colour * vec3(1.16, 0.62, 0.36) + vec3(0.15, 0.03, 0.0), clamp(glow * 2.1, 0.0, 0.85) * (0.55 + 0.45 * tooth));
-  float body = clamp(candles.r * 1.25, 0.0, 1.0);
-  colour = mix(colour, mix(RED * 1.25, vec3(1.0, 0.86, 0.62), smoothstep(0.35, 0.85, candles.g)), body);
-
-  // The drawing stops before the paper does.
-  vec2 e = min(at, 1.0 - at) * STAGE;
-  float edge = smoothstep(-4.0, 22.0, min(e.x, e.y) + (cloud(at * STAGE / 46.0) - 0.5) * 34.0 + (tooth - 0.5) * 16.0);
-  return mix(vec3(0.60, 0.545, 0.46) * (0.98 - 0.08 * paper.g), colour, edge);
 }`,
     uniforms: (seconds) => light.at(seconds),
   };

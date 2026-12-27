@@ -1,4 +1,4 @@
-/** Small surfaces that repeat without a seam: canvas, paper, and an old glass plate. All calculated. */
+/** Small surfaces that repeat without a seam: canvas, and an old glass plate. All calculated. */
 
 type Channel = (x: number, y: number) => number;
 
@@ -92,72 +92,6 @@ export function paintedCanvas(size = 512): HTMLCanvasElement {
     },
     uneven,
   );
-}
-
-/** Red: the tooth of rough paper. Green: large unevenness. Blue: fibres. */
-export function roughPaper(size = 512): HTMLCanvasElement {
-  // Uneven numbers of cells, so that their grids never line up with each other or with the screen.
-  const [fine, middle] = [noise(size, 227, 5), noise(size, 109, 6)];
-  const grain = noise(size, 389, 7);
-  const large = layered(size, 4, 5, 8);
-  const fibre = layered(size, 32, 3, 9);
-  return surface(
-    size,
-    (x, y) => {
-      const v = 0.45 * fine(x, y) + 0.35 * middle(x, y) + 0.2 * grain(x, y);
-      return Math.min(Math.max((v - 0.5) * 1.9 + 0.5, 0), 1);
-    },
-    large,
-    (x, y) => Math.max(0, 1 - Math.abs(fibre(x, y) - 0.5) * 40) * 0.5,
-  );
-}
-
-/** Strokes that run from left to right, spread evenly from 0 to 1, so that any share can be picked. */
-export function strokes(size = 1024): HTMLCanvasElement {
-  let field = lattice(size, 61);
-  // Thicker than one hair, then drawn out twice for a stroke that thins towards its ends.
-  field = slid(field, size, 1, 2);
-  for (const reach of [15, 24]) field = slid(field, size, reach, 1);
-  const order = Float32Array.from(field).sort();
-  const last = order.length - 1;
-  const place = (value: number) => {
-    let [low, high] = [0, last];
-    while (low < high) {
-      const middle = (low + high) >> 1;
-      if ((order[middle] ?? 0) < value) low = middle + 1;
-      else high = middle;
-    }
-    return low / last;
-  };
-  const even: Channel = (x, y) => place(field[y * size + x] ?? 0);
-  return surface(
-    size,
-    even,
-    () => 0,
-    () => 0,
-  );
-}
-
-/** The mean of everything within `across` and `down`, going round the edges. */
-function slid(from: Float32Array, size: number, across: number, down: number): Float32Array {
-  let field = from;
-  for (const [reach, step, line] of [
-    [across, 1, size],
-    [down, size, 1],
-  ] as const) {
-    const next = new Float32Array(field.length);
-    for (let row = 0; row < size; row++) {
-      const at = (i: number) => field[row * line + ((i + size) % size) * step] ?? 0;
-      let sum = 0;
-      for (let i = -reach; i <= reach; i++) sum += at(i);
-      for (let i = 0; i < size; i++) {
-        next[row * line + i * step] = sum / (2 * reach + 1);
-        sum += at(i + reach + 1) - at(i - reach);
-      }
-    }
-    field = next;
-  }
-  return field;
 }
 
 /** Red: silver grain. Green: dust and scratches. Blue: stains. */

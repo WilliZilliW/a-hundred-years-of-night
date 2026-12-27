@@ -20,7 +20,7 @@ scenes['door-almost'] = { flags: ALMOST, place: { view: 'door' } };
 scenes['room-almost'] = { flags: ALMOST, place: { view: 'room' } };
 
 const names = wantedScenes ? wantedScenes.split(',') : Object.keys(scenes);
-const looks = wantedLooks ? wantedLooks.split(',') : ['oil', 'photograph', 'charcoal', 'bare'];
+const looks = wantedLooks ? wantedLooks.split(',') : ['oil', 'photograph', 'bare'];
 const jobs = looks.map(async (look) => {
   for (const name of names) {
     const game = await openGame(url, { ...scenes[name], look });

@@ -12,12 +12,18 @@ export type Index = Record<
   { parts: Record<string, Record<string, Partial<Record<ArtSet, Box | null>>> | null> }
 >;
 
-/** The rows in each file, from the top. The room at night has one more, for the days that run past. */
-export const ROWS: Record<Time, string[]> = {
-  now: ['still', 'a', 'a2', 'b', 'b2', 'fire', 'extra', 'day'],
-  before: ['still', 'a', 'extra'],
-  later: ['still', 'extra'],
+const LIGHTS: Record<Time, string[]> = {
+  now: ['still', 'a', 'a2', 'b', 'b2', 'fire'],
+  before: ['still', 'a'],
+  later: ['still'],
 };
+
+/** The rows in each file, from the top. The room at night has one more, for the days that run past. */
+export const rowsOf = (set: ArtSet, time: Time): string[] => [
+  ...LIGHTS[time],
+  ...(set === 'oil' ? ['relief'] : []),
+  ...(time === 'now' ? ['day'] : []),
+];
 
 /** The only picture that has the row `day`. The clock runs away in this view. */
 export const DAY_PICTURE = 'room-now';
@@ -90,7 +96,7 @@ export class StudyArt {
 
   paint(sight: Sight): Picture {
     const key = `${sight.view}-${sight.time}`;
-    const rows = ROWS[sight.time];
+    const rows = rowsOf(this.set, sight.time);
     const layers: { image: HTMLImageElement; box: Box }[] = [];
     const base = this.images.get(key);
     if (base) layers.push({ image: base, box: [0, 0, 1920, 1080] });

@@ -50,7 +50,7 @@ def setup(lights, samples, scale, region, crop=False):
     layer.use_pass_normal = layer.use_pass_z = layer.use_pass_diffuse_color = True
     layer.use_pass_material_index = True
     layer.cycles.denoising_store_passes = True
-    # Things that keep their colour when everything else is drawn in charcoal.
+    # Small things that are known by their colour. The painting must not brush them away.
     for m in bpy.data.materials:
         m.pass_index = 1 if m.name.split(".")[0] in ("rust", "primer", "stain", "point", "eye-glint") else 0
     for g in lights:
