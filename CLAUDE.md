@@ -67,11 +67,12 @@ Done when the room can be played start to finish in a desktop browser. Placehold
 
 - Use the original English text. Comics and other adaptations have their own rights.
 - Write all game text from scratch.
-- Check details against the original before relying on them. This plan was written without consulting the text.
+- The complete source text is in `docs/source/`. Read `docs/research.md` before designing scenes, puzzles or art, and check details against the text.
+- `docs/` is background material. Never ship it with the game.
 
 ## Open questions
 
 - Final art style (chosen after the style test)
-- Whether games based on the book already exist
+- How to stand apart from the 2026 Commodore 64 siege game based on the same book (see `docs/research.md`)
 - Whether the title is already used by another game
 - Where to publish (e.g. itch.io or GitHub Pages)
