@@ -238,7 +238,7 @@ button {
    top, in larger leaning letters over a soft shadow without any border. */
 .captions .line.apart {
   position: absolute;
-  top: calc(24 * var(--u));
+  top: calc(76 * var(--u));
   left: 50%;
   isolation: isolate;
   width: max-content;
@@ -261,7 +261,7 @@ button {
 .captions .line.apart::before {
   content: "";
   position: absolute;
-  inset: -1.6em -3em -1.1em;
+  inset: -1.3em -3em;
   z-index: -1;
   background: radial-gradient(closest-side, rgb(8 6 4 / 74%) 25%, rgb(8 6 4 / 48%) 60%, transparent);
 }

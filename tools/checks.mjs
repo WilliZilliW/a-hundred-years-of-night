@@ -124,7 +124,7 @@ const checks = {
     await game.sleep(600);
     const event = await line();
     assert.ok(event.on && event.box !== reply.box, JSON.stringify({ reply, event }));
-    assert.ok(event.covers < 0.13, `The text covers ${event.covers} of the height`);
+    assert.ok(event.covers < 0.17, `The text reaches ${event.covers} of the height`);
   },
   async 'a double click opens the diary and leaves it open'(game) {
     await game.begin();
