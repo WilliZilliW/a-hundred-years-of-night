@@ -254,16 +254,17 @@ vec3 look(vec2 at) {
 /** What both painted looks share: the room in oil colours, the ridges of the paint and the canvas under it. */
 const PAINTED = `${SHARED}
 uniform float uWhen;
-vec3 oil(vec2 at, vec2 uv) {
+// brown: how much the oil has yellowed, 1 for an old painting, 0 for one that is still wet.
+vec3 oil(vec2 at, vec2 uv, float brown) {
   vec3 c = air(uv, lit(uv));
   vec4 candles = flames(at);
   c += candles.rgb * 2.6 + candles.a * vec3(1.0, 0.5, 0.16) * 0.8;
   c = film(held(c));
   // Brown ground shines through where the paint is thin.
-  vec3 ground = vec3(0.078, 0.047, 0.027);
+  vec3 ground = vec3(0.078, 0.047, 0.027) * (0.3 + 0.7 * brown);
   c = c * (1.0 - ground) + ground * (1.0 - smoothstep(0.0, 0.5, grey(c)));
   // Shadows go to umber, lights to a warm yellow, as old oil does.
-  return mix(c, c * vec3(1.06, 0.97, 0.82), 0.75);
+  return mix(c, c * vec3(1.06, 0.97, 0.82), 0.75 * brown);
 }
 
 vec3 ridges(vec3 c, vec2 at, vec2 uv, float v) {
@@ -286,9 +287,9 @@ export function oilLook(light: LightUniforms): Look {
     fragment: `${PAINTED}
 vec3 look(vec2 at) {
   vec2 uv = seen(at);
-  vec3 c = oil(at, uv);
+  vec3 c = oil(at, uv, 1.0);
   float v = grey(c);
-  if (uWhen > 1.5) c = mix(vec3(grey(c)), c, 0.6) * vec3(0.96, 1.0, 0.97);
+  if (uWhen > 1.5) c = mix(vec3(v), c, 0.6) * vec3(0.96, 1.0, 0.97);
   c = ridges(c, at, uv, v);
   // The cracks of the years, and the dirt.
   float crack = texture2D(uExtra0, at * STAGE / 760.0 + 0.37).g;
@@ -301,8 +302,8 @@ vec3 look(vec2 at) {
 }
 
 /**
- * The same painting in three ages. Before it is not finished: canvas, drawing and first washes show at its edges.
- * Now it is whole. A hundred years later it is faded and cracked, and its edges flake.
+ * The same painting in three ages, told quietly. Before it has just been painted: clean colours and a wet shine
+ * on the ridges. Now it is dry and whole. A hundred years later fine cracks run through it.
  */
 export function ageingLook(light: LightUniforms): Look {
   return {
@@ -311,52 +312,36 @@ export function ageingLook(light: LightUniforms): Look {
     passes: [...passes, 'relief', ...AGE_ROWS],
     extras: () => [paintedCanvas()],
     fragment: `${PAINTED}
-vec3 unfinished(vec3 c, float v, vec2 at, vec2 uv) {
-  float cover = texture2D(uPass9, uv).r;
-  float drawn = texture2D(uPass10, uv).r;
-  float lift = texture2D(uPass11, uv).r - 0.5;
-  float weave = texture2D(uExtra0, at * STAGE / 512.0).r - 0.5;
-  float stain = texture2D(uExtra0, at * 1.1 + 0.2).b;
-  // The canvas has been primed with a warm ground. Nothing of the room is lit here yet.
-  vec3 cloth = vec3(0.60, 0.515, 0.395) * (0.9 + 0.2 * stain) * (1.0 + weave * 0.34);
-  // The first brown wash only says where it is dark.
-  float wash = smoothstep(0.02, 0.5, cover);
-  vec3 dark = mix(vec3(0.34, 0.21, 0.12), vec3(0.98, 0.95, 0.9), smoothstep(0.06, 0.62, v + weave * 0.08));
-  vec3 under = cloth * mix(vec3(1.0), dark, wash * 0.92);
-  under = mix(under, vec3(0.15, 0.105, 0.08), clamp(drawn * (0.78 + weave * 0.7), 0.0, 1.0));
-  float paint = smoothstep(0.5, 0.96, cover);
-  under *= 1.0 + lift * 0.3 * wash;
-  return mix(under, c * (1.0 + lift * 0.35), paint);
+vec3 wet(vec3 c, vec2 at, vec2 uv) {
+  float v = grey(c);
+  // Nothing has sunk in or gone dull yet.
+  c = mix(vec3(v), c, 1.25) * 1.07;
+  c = mix(c, c * c * (3.0 - 2.0 * c), 0.3);
+  // The room where it was painted is mirrored in the wet paint, and moves a little when the head does.
+  float shine = smoothstep(0.35, 0.75, cloud(at * vec2(2.6, 1.9) + uPan * 0.35 + 7.0));
+  float ridge = texture2D(uPass8, uv).r - 0.5;
+  float glint = smoothstep(0.05, 0.2, ridge) * (0.3 + 0.7 * shine);
+  c += glint * (0.05 + 0.24 * v) * vec3(0.95, 0.98, 1.0);
+  return c + shine * 0.03;
 }
 
-vec3 aged(vec3 c, vec2 at) {
-  float left = texture2D(uPass9, at).r;
-  float crack = texture2D(uPass10, at).r;
-  float lift = texture2D(uPass11, at).r - 0.5;
-  float weave = texture2D(uExtra0, at * STAGE / 512.0).r - 0.5;
-  // The varnish has gone brown, more in some places than in others.
-  float varnish = 0.35 + 0.65 * smoothstep(0.1, 0.9, 0.7 * cloud(at * vec2(3.2, 2.1) + 4.0) + 0.3 * cloud(at * vec2(8.0, 5.0)));
-  // The colours have gone first, and the blacks are chalky. Only the red earth holds, and rust is painted with it.
-  float red = smoothstep(0.42, 0.62, (c.r - c.b) / max(c.r, 0.02)) * smoothstep(0.03, 0.08, c.r);
-  c = mix(vec3(grey(c)), c, mix(0.42, 1.25, red)) * mix(0.92, 1.12, red) + vec3(0.052, 0.047, 0.038);
-  c *= mix(vec3(1.02, 1.0, 0.95), vec3(0.93, 0.80, 0.57), varnish);
-  c *= 1.0 + lift * 0.9;
-  c += max(lift, 0.0) * 0.12 * vec3(1.0, 0.96, 0.86) * (0.3 + grey(c));
-  c = mix(c, c * 0.25 + vec3(0.012, 0.010, 0.008), crack * 0.8);
-  // Where the paint is gone: the chalk ground, and here and there the bare cloth.
-  float bare = smoothstep(0.42, 0.8, 0.7 * cloud(at * vec2(21.0, 12.0)) + 0.3 * cloud(at * vec2(47.0, 26.0)) + weave * 0.4);
-  vec3 ground = mix(vec3(0.49, 0.445, 0.36), vec3(0.37, 0.31, 0.225), bare) * (1.0 + weave * (0.24 + 0.4 * bare));
-  ground *= (1.0 + lift * 0.7) * (1.0 - 0.72 * crack);
-  return mix(ground, c, left);
+vec3 cracked(vec3 c, vec2 at) {
+  float crack = texture2D(uPass9, at).r;
+  float lift = texture2D(uPass10, at).r - 0.5;
+  c *= 1.0 + lift * 0.65;
+  return mix(c, c * 0.25, crack * 0.85);
 }
 
 vec3 look(vec2 at) {
   vec2 uv = seen(at);
-  vec3 c = oil(at, uv);
+  bool fresh = uWhen < 0.5;
+  vec3 c = oil(at, uv, fresh ? 0.12 : 1.0);
   float v = grey(c);
-  if (uWhen > 1.5) return aged(ridges(c, at, uv, v), at) * corners(at);
+  if (uWhen > 1.5) c = mix(vec3(v), c, 0.6) * vec3(0.96, 1.0, 0.97);
   c = ridges(c, at, uv, v);
-  if (uWhen < 0.5) c = unfinished(c, v, at, uv);
+  if (fresh) c = wet(c, at, uv);
+  else c *= 0.95 + 0.1 * texture2D(uExtra0, at * 1.3).b;
+  if (uWhen > 1.5) c = cracked(c, at);
   return c * corners(at);
 }`,
     uniforms: (seconds) => light.at(seconds),

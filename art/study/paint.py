@@ -129,9 +129,8 @@ LAYERS = [
 ]
 
 
-def strokes(guide, box, wanted=None):
-    """Decides where every stroke goes. `wanted` may leave some out: it gets the number of the layer and a
-    picture of random numbers, and says where that brush is used. Returns a map of stroke numbers and the relief, at twice the size."""
+def strokes(guide, box):
+    """Decides where every stroke goes. Returns a map of stroke numbers and the relief, at twice the size."""
     global BRUSHES
     if BRUSHES is None:
         BRUSHES = [brush(np.random.default_rng(100 + i)) for i in range(12)]
@@ -169,9 +168,6 @@ def strokes(guide, box, wanted=None):
         ok = (cy > y0 - reach) & (cy < y1 + reach) & (cx > x0 - reach) & (cx < x1 + reach) & (cy < 1080 + r) & (cx < 1920 + r)
         if detail is not None:
             ok &= detail[iy, ix] > need * (0.6 + 0.8 * chance)
-        if wanted is not None:
-            luck = np.random.default_rng(2000 + n).random(guide.shape, np.float32)
-            ok &= np.broadcast_to(wanted(n, luck), guide.shape)[iy, ix]
         ok = ok.ravel()[order]
         for k in order[ok]:
             i, j = divmod(int(k), columns)

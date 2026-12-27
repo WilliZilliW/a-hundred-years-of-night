@@ -1,15 +1,14 @@
-"""How the painting has aged: what is not painted yet in the past, and what is gone in the future.
+"""The cracks that a hundred years make in the painting.
 
-python3.13 -I art/study/age.py <cache> <out> [name...]      (the Python that comes with Blender)
+python3.13 -I art/study/age.py <out> [view...]      (the Python that comes with Blender)
 
-The oil pictures of `paint.py` stay as they are. This makes one map for each view and time, and the
-look puts the two together while the game runs. Three rows below each other:
-  cover   before: up to a half the first brown wash, above that the paint. Later: the paint that is left
-  lines   before: the drawing on the canvas. Later: the cracks, and the shadow that the paint throws into a hole
-  relief  the height of the paint, lit from the upper left
+The oil pictures of `paint.py` stay as they are. This makes one map for each view, and the look lays it over
+the future while the game runs. Two rows below each other:
+  cracks  how dark the crack is
+  lift    the edges that curl up beside it, lit from the upper left
 
-`now` has no map. Tonight the painting is finished and whole, so the only crack anybody can see then
-is the one in the plaster, which is a clue.
+The past and tonight have no map. The only crack anybody can see tonight is the one in the plaster, which is
+a clue.
 """
 
 import concurrent.futures
@@ -20,25 +19,11 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from paint import blur, encode, field, film, grey, guide_of, half_size, light, load, signs, smooth, strokes, write
+from paint import blur, field, half_size, smooth, write
 
 W, H = 1920, 1080
 LAYOUT = json.loads((pathlib.Path(__file__).resolve().parents[2] / "src/game/study/layout.json").read_text())
 
-# What is painted even where it comes near the edge of the canvas. The play is there too.
-FINISHED = {
-    "room": ["gardenDoor", "keyWall", "sideWindow", "looseStone", "cabinet", "clock", "table"],
-    "door": ["gardenDoor", "keyWall", "stop", "looseStone", "sideWindow", "cabinet"],
-    "cabinet": ["cabinet", "looseStone"],
-    "clock": ["dial", "pendulum"],
-}
-# What the player must be able to read a hundred years on. No paint falls off here.
-KEPT = {
-    "room": ["gardenDoor", "keyWall", "cabinet", "clock", "fallenStone"],
-    "door": ["markedStone", "fallenStone", "stop", "sideWindow"],
-    "cabinet": ["cabinet"],
-    "clock": ["dial", "pendulum"],
-}
 # The marks and the writing among them. Hardly any crack runs through these.
 CLUES = {
     "room": ["dial", "markedStone"],
@@ -98,95 +83,6 @@ def lit_from_above(height):
     return half_size(dx * 0.7 + dy * 0.9)
 
 
-# Before: not finished yet
-
-
-def outlines(z):
-    """The drawing under the paint: folds, edges and changes of tone, by a hand that is not quite steady."""
-    normal = z["normal"].astype(np.float32)
-    depth = np.minimum(z["depth"].astype(np.float32)[..., 0], 30)
-    shade = blur(np.sqrt(np.maximum(grey(z["colour"].astype(np.float32)), 0)), 0.6)
-    shifted = lambda x, dy, dx: np.roll(np.roll(x, dy, 0), dx, 1)
-    line = np.zeros((H, W), np.float32)
-    for dy, dx in ((0, 1), (1, 0), (1, 1), (1, -1)):
-        fold = 1 - np.clip((normal * shifted(normal, dy, dx)).sum(-1), -1, 1)
-        step = np.abs(shifted(depth, dy, dx) + shifted(depth, -dy, -dx) - 2 * depth) / depth
-        tone = np.abs(shade - shifted(shade, dy, dx))
-        line = np.maximum(line, np.maximum(smooth(fold, 0.12, 0.55) * 0.8, smooth(step, 0.012, 0.05)))
-        line = np.maximum(line, smooth(tone, 0.08, 0.24) * 0.6)
-    line[:2], line[-2:], line[:, :2], line[:, -2:] = 0, 0, 0, 0
-    # Nobody draws every stone of a floor.
-    line *= 1 - 0.8 * smooth(blur(line, 7), 0.24, 0.48)
-    yy, xx = np.mgrid[0:H, 0:W]
-    drawn = np.zeros_like(line)
-    for seed, force, amount in ((11, 1.0, 1.0), (23, 0.5, 3.0)):
-        sy = np.clip(yy + np.round(field(H, W, 70, seed) * amount + field(H, W, 16, seed + 1) * 0.5).astype(int), 0, H - 1)
-        sx = np.clip(xx + np.round(field(H, W, 70, seed + 2) * amount + field(H, W, 16, seed + 3) * 0.5).astype(int), 0, W - 1)
-        press = np.clip(0.75 + 0.35 * field(H, W, 48, seed + 4), 0.2, 1.1)
-        drawn = np.maximum(drawn, blur(line[sy, sx], 0.6) * 1.7 * press * force)
-    return np.clip(drawn, 0, 1)
-
-
-def ruled(view):
-    """The lines that a painter rules first and never means to be seen: every edge, drawn past its corner."""
-    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
-    out = np.zeros((H, W), np.float32)
-    rng = np.random.default_rng(4)
-    camera = LAYOUT["cameras"][view]
-
-    def rule(a, b, past, force):
-        nonlocal out
-        (ax, ay), (bx, by) = a, b
-        long = np.hypot(bx - ax, by - ay)
-        if long < 30 or long > 6000:
-            return
-        ux, uy = (bx - ax) / long, (by - ay) / long
-        along = (x - ax) * ux + (y - ay) * uy
-        off = np.abs(-(x - ax) * uy + (y - ay) * ux)
-        ends = smooth(along, -past, -past * 0.4) * (1 - smooth(along, long + past * 0.4, long + past))
-        out = np.maximum(out, np.clip(1.25 - off, 0, 1) * ends * force)
-
-    for name, p in LAYOUT["onWall"].items():
-        if name in ("bolts", "markedStone", "stop", "looseStone", "fallenStone", "spareProps", "doorFloor", "dial", "pendulum", "keyWall", "innerStop"):
-            continue
-        flat = [q for q in corners(name)]
-        front = flat[4:] if abs(p["d"][1]) >= abs(p["d"][0]) else flat[4:]
-        # Corners behind the camera have no place in the picture.
-        (cx, cy, _), (fx, fy) = camera["position"], camera["facing"]
-        if any((q[0] - cx) * fx + (q[1] - cy) * fy < 0.4 for q in front):
-            continue
-        a, b, c, d = [project(view, q) for q in front]
-        for s, e in ((a, b), (c, d), (a, c), (b, d)):
-            rule(s, e, rng.uniform(40, 130), rng.uniform(0.45, 0.7))
-    rule((0, camera["horizon"]), (W, camera["horizon"]), 0.1, 0.4)
-    return blur(out, 0.4) * np.clip(0.8 + 0.3 * field(H, W, 60, 91), 0.3, 1)
-
-
-def unfinished(cache, view):
-    job = {"name": f"{view}-before", "view": view, "time": "before"}
-    z = load(cache, job)
-    guide = guide_of(light(z, job), "before")
-    # The room is painted. Only towards the edges of the canvas the work was left for later.
-    rough = 34 * field(H, W, 110, 51) + 16 * field(H, W, 34, 53)
-    margin = smooth(from_edge() + rough, -10, 175)
-    done = np.maximum(margin, 0.95 * (1 - smooth(away(view, FINISHED[view]) + 0.5 * rough, 0, 70)))
-    ids, height, _, _ = strokes(guide, [0, 0, W, H], lambda n, chance: done > [0.4, 0.46, 0.52, 0.57, 0.6][n] + 0.2 * (chance - 0.5))
-    full = np.repeat(np.repeat(smooth(done, 0.6, 0.85), 2, 0), 2, 1)
-    # At the end of a stroke the brush is nearly dry, and the canvas shows between the hairs.
-    thin = smooth(height, 0.28, 0.62)
-    paint = np.where(ids > 0, np.maximum(thin * 0.95, full), 0)
-    first, flow, _, _ = strokes(guide, [0, 0, W, H], lambda n, chance: (n == 0) & (done > 0.12 + 0.34 * (chance - 0.5)))
-    wash = blur(np.where(first > 0, 0.45 + 0.55 * smooth(flow, 0.15, 0.7), 0).astype(np.float32), 1.6)
-    cover = half_size(np.maximum(wash * 0.5, np.where(paint > 0.02, 0.5 + 0.5 * paint, 0)))
-    lines = np.maximum(outlines(z), ruled(view) * (1 - 0.6 * smooth(done, 0.5, 0.8)))
-    lines = np.maximum(lines, signs(z))
-    relief = lit_from_above(np.where(ids > 0, height * (0.4 + 0.6 * thin), 0) + 0.12 * wash)
-    return [cover, np.clip(lines, 0, 1), np.clip(0.5 + relief * 1.6, 0, 1)]
-
-
-# Later: what a hundred years take
-
-
 def shards(cell, seed, bend):
     """Cuts the picture into cells of about that size, at twice the size. Returns the number of the cell and the
     distance to its border."""
@@ -213,55 +109,36 @@ def shards(cell, seed, bend):
     return number, (second - first) * cell * 0.5
 
 
-def aged(cache, view):
+def cracked(view):
     seed = {"room": 60, "door": 70, "cabinet": 80, "clock": 90}[view]
     twice = lambda x: np.repeat(np.repeat(x, 2, 0), 2, 1)
     f = lambda scale, n: field(H, W, scale, seed + n)
-    wide, wide_d = shards(118, seed + 100, 15)
-    small, small_d = shards(37, seed + 200, 6)
-    _, tiny_d = shards(15, seed + 300, 3)
-    # Paint cracks in patches: hardly at all here, like the bed of a dry lake there.
+    _, wide = shards(118, seed + 100, 15)
+    _, small = shards(37, seed + 200, 6)
     # Where the game is played it stays mostly whole. The age belongs to the edges of the canvas.
     outer = 1 - smooth(from_edge() + 30 * f(90, 13), 40, 330)
-    dry = smooth(f(230, 1) + 0.4 * f(80, 2), -0.5, 1.0) * (0.45 + 0.55 * outer)
-    widths = np.clip(0.8 + 0.35 * f(60, 3), 0.35, 1.5)
-    crack = lambda d, wide: np.clip(1.15 - d / twice(wide), 0, 1)
-    cracks = crack(wide_d, widths)
-    cracks = np.maximum(cracks, crack(small_d, widths * 0.75) * twice(smooth(dry, 0.25, 0.7)) * 0.85)
-    cracks = np.maximum(cracks, crack(tiny_d, widths * 0.55) * twice(smooth(dry, 0.78, 1.0)) * 0.6)
-    cracks *= twice(0.16 + 0.84 * smooth(away(view, CLUES[view]) + 10 * f(30, 12), 0, 60))
-    cracks *= twice(0.6 + 0.4 * outer)
-    # Pieces fall off only at the very edge of the canvas, where it was handled and nailed.
-    edge = 1 - smooth(from_edge() + 14 * f(60, 5), 8, 75)
-    worn = smooth(f(150, 10) + 0.5 * f(50, 11), -0.4, 1.3)
-    risk = 0.8 * edge * worn
-    risk *= smooth(away(view, KEPT[view]) + 14 * f(40, 6), 14, 90)
-    luck = np.random.default_rng(seed + 7).random(small.max() + 1).astype(np.float32)
-    lost = (luck[small] < twice(risk)).astype(np.float32)
-    # The edge of a hole follows the cracks, and crumbles a little.
-    crumbs = 0.46 + 0.16 * twice(f(7, 8)) + 0.12 * twice(f(3, 9))
-    gone = np.clip(blur((blur(lost, 1.8) > crumbs).astype(np.float32), 0.7), 0, 1)
-    # The paint is thick: it throws a shadow into the hole, down and to the right.
-    thrown = blur(np.roll(1 - gone, (7, 5), (0, 1)), 2.4) * gone
-    # The edges of every piece curl up, and the light catches them.
-    curl = np.exp(-small_d / 3.2) * twice(smooth(dry, 0.25, 0.7)) * 0.5 + np.exp(-wide_d / 5.0) * 0.6
-    height = curl * (1 - cracks) * (1 - gone) - 1.1 * gone - 0.5 * cracks
-    # Where a piece is gone there is no crack to see, but the shadow of the edge.
-    return [half_size(1 - gone), half_size(np.maximum(cracks * (1 - gone), thrown)), np.clip(0.5 + lit_from_above(height) * 0.8, 0, 1)]
+    # Paint cracks in patches: hardly at all here, like the bed of a dry lake there.
+    dry = smooth(f(230, 1) + 0.4 * f(80, 2), -0.5, 1.0) * (0.3 + 0.7 * outer)
+    widths = np.clip(0.7 + 0.3 * f(60, 3), 0.3, 1.25)
+    line = lambda d, width: np.clip(1.15 - d / twice(width), 0, 1)
+    cracks = np.maximum(line(wide, widths), line(small, widths * 0.75) * twice(smooth(dry, 0.25, 0.7)) * 0.85)
+    quiet = 0.1 + 0.9 * smooth(away(view, CLUES[view]) + 10 * f(30, 12), 0, 60)
+    cracks *= twice(quiet * (0.55 + 0.45 * outer) * np.clip(0.8 + 0.4 * f(120, 6), 0.2, 1))
+    curl = np.exp(-wide / 5.0) * 0.6 + np.exp(-small / 3.2) * twice(smooth(dry, 0.25, 0.7)) * 0.5
+    height = (curl * (1 - cracks) - 0.5 * cracks) * twice(quiet)
+    return [half_size(cracks), np.clip(0.5 + lit_from_above(height) * 0.8, 0, 1)]
 
 
-def make(cache, out, name):
-    view, time = name.split("-")
-    rows = unfinished(cache, view) if time == "before" else aged(cache, view)
-    size = write(rows, None, out / "age" / f"{name}.webp", 80)
-    return f"{name}: {size // 1000} kB, covered {float((rows[0] > 0.5).mean()):.2f}"
+def make(out, view):
+    size = write(cracked(view), None, out / "age" / f"{view}.webp", 80)
+    return f"{view}: {size // 1000} kB"
 
 
 def main():
-    cache, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-    names = sys.argv[3:] or [f"{view}-{time}" for time in ("before", "later") for view in FINISHED]
+    out = pathlib.Path(sys.argv[1])
+    views = sys.argv[2:] or list(CLUES)
     with concurrent.futures.ProcessPoolExecutor(4) as pool:
-        for line in pool.map(make, [cache] * len(names), [out] * len(names), names):
+        for line in pool.map(make, [out] * len(views), views):
             print(line, flush=True)
 
 

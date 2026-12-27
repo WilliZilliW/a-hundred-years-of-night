@@ -176,34 +176,31 @@ export class StudyArt {
   }
 }
 
-/** The rows in the maps that `art/study/age.py` makes, from the top. Tonight the painting is whole and needs none. */
-export const AGE_ROWS = ['cover', 'lines', 'lift'];
-export const AGED: Time[] = ['before', 'later'];
+/** The rows in the maps that `art/study/age.py` makes, from the top. Only the future has cracks. */
+export const AGE_ROWS = ['cracks', 'lift'];
 
-/** The painted pictures again, with maps of what is not painted yet and of what has fallen off. */
+/** The painted pictures again, with the cracks of a hundred years for the look to lay over them. */
 export class AgedArt {
   private readonly maps = new Map<string, HTMLImageElement>();
 
   constructor(private readonly pictures: StudyArt) {}
 
   async load(progress: (part: number) => void): Promise<void> {
-    await this.pictures.load((part) => progress(part * 0.9));
+    await this.pictures.load((part) => progress(part * 0.95));
     await Promise.all(
-      VIEWS.flatMap((view) => AGED.map((time) => `${view}-${time}`))
-        .filter((key) => !this.maps.has(key))
-        .map(async (key) => {
-          const image = new Image();
-          image.src = `${folder}/age/${key}.webp`;
-          await image.decode();
-          this.maps.set(key, image);
-        }),
+      VIEWS.filter((view) => !this.maps.has(view)).map(async (view) => {
+        const image = new Image();
+        image.src = `${folder}/age/${view}.webp`;
+        await image.decode();
+        this.maps.set(view, image);
+      }),
     );
     progress(1);
   }
 
   paint(sight: Sight): Picture {
     const picture = this.pictures.paint(sight);
-    const map = this.maps.get(`${sight.view}-${sight.time}`);
+    const map = sight.time === 'later' ? this.maps.get(sight.view) : undefined;
     if (map)
       for (const [row, pass] of AGE_ROWS.entries())
         picture.passes[pass] = [(ctx) => ctx.drawImage(map, 0, row * 1080, 1920, 1080, 0, 0, 1920, 1080)];
