@@ -1,0 +1,25 @@
+{
+  "name": "a-hundred-years-of-night-trial",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "config": {
+    "game": "quest-n-click"
+  },
+  "scripts": {
+    "dev": "quest-n-click dev",
+    "studio": "quest-n-click studio",
+    "assets": "node tools/layout.mjs && node tools/assets.mjs",
+    "check": "tsc --noEmit -p . && quest-n-click validate && quest-n-click lint",
+    "test": "vitest run",
+    "prove": "PROVE=1 vitest run game/tests/game.test.ts",
+    "build": "npm run assets && PYTHON=true quest-n-click build",
+    "preview": "quest-n-click preview"
+  },
+  "dependencies": {
+    "@quest-n-click/engine": "^4.8.0"
+  },
+  "devDependencies": {
+    "vitest": "^5.0.3"
+  }
+}

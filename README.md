@@ -23,6 +23,8 @@ npm run dev
 
 `LOOKS=oil,charcoal node tools/flashes.mjs` films the scares and counts how often the picture flashes. The limit is three in a second. `LOOK=charcoal` in front of a playthrough chooses its look.
 
+`trials/quest-n-click/` is the same scene made with a ready-made tool, for comparison. It has its own [README](trials/quest-n-click/README.md).
+
 ## Make the art
 
 The pictures in `public/art/` are made from one Blender model that is built by script. The game runs without any of this. Needs Blender 5.2 and `cwebp`.

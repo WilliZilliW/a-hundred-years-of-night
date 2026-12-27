@@ -1,0 +1,30 @@
+{
+  "licences": {
+    "allow": [
+      "Own work"
+    ]
+  },
+  "assets": [
+    {
+      "match": "img:*",
+      "source": "Made for this game: modelled and rendered in Blender by art/study/*.py, painted by art/study/paint.py, taken from the running game by trials/quest-n-click/tools/art.mjs and cut by tools/pack.py",
+      "author": "The makers of the game",
+      "licence": "Own work",
+      "status": "final"
+    },
+    {
+      "match": "music:*",
+      "source": "Made for this game: calculated by tools/sounds.py, joined by trials/quest-n-click/tools/assets.mjs",
+      "author": "The makers of the game",
+      "licence": "Own work",
+      "status": "final"
+    },
+    {
+      "match": "sfx:*",
+      "source": "Made for this game: calculated by tools/sounds.py",
+      "author": "The makers of the game",
+      "licence": "Own work",
+      "status": "final"
+    }
+  ]
+}
