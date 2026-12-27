@@ -89,6 +89,9 @@ def jobs(samples):
     for time, parts in CHANGES.items():
         for view in VIEWS:
             yield {"name": f"{view}-{time}", "view": view, "time": time, "samples": samples}
+            if (view, time) == ("room", "now"):
+                # The days that run past while the clock runs away. Only their light is used.
+                yield {"name": "room-now-day", "view": view, "time": time, "facts": {"sky": "day", "sideWindow": "dark"}, "samples": samples, "lights": ["day"]}
             for part, values in parts.items():
                 if part in HIDDEN[view]:
                     continue

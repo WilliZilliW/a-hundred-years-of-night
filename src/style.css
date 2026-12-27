@@ -1,3 +1,28 @@
+@import "@fontsource/im-fell-dw-pica/latin-400.css";
+@import "@fontsource/im-fell-dw-pica/latin-400-italic.css";
+@import "@fontsource/la-belle-aurore/latin-400.css";
+@import "@fontsource/nothing-you-could-do/latin-400.css";
+
+/* The printed text, the old man's hand, and the other hand in the margin. */
+html:root {
+  --font-text: "IM Fell DW Pica", Georgia, serif;
+  --font-hand: "La Belle Aurore", cursive;
+  --font-margin: "Nothing You Could Do", cursive;
+}
+
+/* What is carried looks like the rest of the picture. */
+[data-look="oil"] .item img {
+  filter: saturate(1.25) contrast(1.08);
+}
+
+[data-look="photograph"] .item img {
+  filter: grayscale(1) sepia(0.35) contrast(1.15);
+}
+
+[data-look="charcoal"] .item img {
+  filter: grayscale(1) contrast(1.7) brightness(1.15);
+}
+
 html,
 body {
   margin: 0;

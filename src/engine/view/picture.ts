@@ -22,7 +22,8 @@ export interface Look {
   passes: string[];
   /**
    * GLSL that defines `vec3 look(vec2 uv)`. Samplers `uPass0`, `uPass1` ... follow `passes`, then
-   * `uExtra0` ... follow `extras`. `uTime` and `uPan` are always there.
+   * `uExtra0` ... follow `extras`. `uTime` and `uPan` are always there,
+   * and `uCalm`, which is 1 when the player wants no movement that is not part of the story.
    */
   fragment: string;
   extras?: HTMLCanvasElement[] | (() => HTMLCanvasElement[]);
@@ -58,6 +59,7 @@ class Sheet {
           });
           set('uTime', screen.seconds);
           set('uPan', screen.pan);
+          set('uCalm', screen.calm ? 1 : 0);
           set('uShake', screen.shake);
           set('uOpacity', this.opacity);
           set('uDark', screen.darkness);
@@ -100,7 +102,8 @@ class Sheet {
 /** Shows pictures and fades between them. */
 export class PictureScene extends Phaser.Scene {
   seconds = 0;
-  /** Small sideways movement of the camera, in stage units. */
+  calm = false;
+  /** Where the head leans, from -1 to 1 across and down. A look decides how far that moves things. */
   pan: [number, number] = [0, 0];
   /** Moves the whole picture, in stage units. */
   shake: [number, number] = [0, 0];
@@ -234,6 +237,7 @@ precision mediump float;
 #endif
 varying vec2 outTexCoord;
 uniform float uTime;
+uniform float uCalm;
 uniform float uOpacity;
 uniform float uDark;
 uniform vec2 uPan;

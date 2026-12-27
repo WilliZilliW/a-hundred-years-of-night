@@ -2,7 +2,7 @@
 
 blender -b --factory-startup --python art/study/render.py -- <folder> <job.json>
 
-A job is a list of {name, time, view, facts, region?}. The result is one .npz for each: the linear
+A job is a list of {name, time, view, facts, region?, lights?}. The result is one .npz for each: the linear
 light of every source, and what the drawing needs (normals, depth, colour).
 """
 
@@ -17,10 +17,10 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import room  # noqa: E402
 
-GROUPS = {"now": ["still", "a", "a2", "b", "b2", "fire", "day"], "before": ["still", "a"], "later": ["still"]}
+GROUPS = {"now": ["still", "a", "a2", "b", "b2", "fire"], "before": ["still", "a"], "later": ["still"]}
 
 
-def setup(time, samples, scale, region, crop=False):
+def setup(lights, samples, scale, region, crop=False):
     s = bpy.context.scene
     s.render.engine = "CYCLES"
     prefs = bpy.context.preferences.addons["cycles"].preferences
@@ -53,12 +53,12 @@ def setup(time, samples, scale, region, crop=False):
     # Things that keep their colour when everything else is drawn in charcoal.
     for m in bpy.data.materials:
         m.pass_index = 1 if m.name.split(".")[0] in ("rust", "primer", "stain", "point", "eye-glint") else 0
-    for g in GROUPS[time]:
+    for g in lights:
         layer.lightgroups.add(name=g)
     return s, layer
 
 
-def compose(s, layer, time, file):
+def compose(s, layer, lights, file):
     """Every light is cleaned of noise on its own, with the same guide."""
     tree = bpy.data.node_groups.new("clean", "CompositorNodeTree")
     s.compositing_node_group = tree
@@ -75,7 +75,7 @@ def compose(s, layer, time, file):
         out.file_output_items.new(kind, name)
         tree.links.new(socket, out.inputs[name])
 
-    for g in GROUPS[time]:
+    for g in lights:
         clean = tree.nodes.new("CompositorNodeDenoise")
         tree.links.new(source.outputs[f"Combined_{g}"], clean.inputs["Image"])
         tree.links.new(source.outputs["Denoising Albedo"], clean.inputs["Albedo"])
@@ -125,8 +125,9 @@ def main():
             built = key
         ready = clock.time()
         room.camera(job["view"])
-        s, layer = setup(job["time"], job.get("samples", 256), job.get("scale", 100), job.get("region"), job.get("crop", False))
-        compose(s, layer, job["time"], folder / (job["name"] + "-raw"))
+        lights = job.get("lights", GROUPS[job["time"]])
+        s, layer = setup(lights, job.get("samples", 256), job.get("scale", 100), job.get("region"), job.get("crop", False))
+        compose(s, layer, lights, folder / (job["name"] + "-raw"))
         bpy.ops.render.render(write_still=False)
         np.savez(folder / (job["name"] + ".npz"), **read(folder, job["name"] + "-raw"))
         built = None  # The passes and nodes are made for one picture only.

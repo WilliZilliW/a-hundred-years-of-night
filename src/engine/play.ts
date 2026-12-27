@@ -406,6 +406,7 @@ class Player<F extends Flags> implements Running<F> {
     root.classList.toggle('system-cursor', settings.systemCursor);
     this.captions.soundsOn = settings.captions;
     this.sound.apply(settings);
+    this.picture.calm = settings.stillCamera;
     if (settings.stillCamera) this.picture.panTo(0, 0);
   }
 
@@ -432,6 +433,7 @@ class Player<F extends Flags> implements Running<F> {
     }
     this.art = art;
     this.picture.setLook(art.look);
+    this.stage.dataset.look = art.look.id;
     this.lookButton.setAttribute('aria-label', `Look: ${art.look.name} (L)`);
     this.lookButton.textContent = art.look.name;
     if (this.started) await this.picture.show(art.paint(this.shown), 0);
@@ -441,13 +443,26 @@ class Player<F extends Flags> implements Running<F> {
     if (this.busy || this.show.arts.length < 2) return;
     const next = this.show.arts[(this.show.arts.indexOf(this.art) + 1) % this.show.arts.length] as Art<F>;
     this.setBusy(true);
-    await this.picture.darken(1, 150);
-    await this.useArt(next);
     try {
-      this.store.setItem(`${this.def.id}.look`, next.look.id);
-    } catch {}
-    await this.picture.darken(0, 250);
-    this.setBusy(false);
+      // The old look stays until the new one is here, so that a slow line never leaves the dark.
+      if (!this.loaded.has(next)) {
+        await next.load((part) => {
+          this.lookButton.textContent = `${next.look.name} ${Math.round(part * 100)} %`;
+        });
+        this.loaded.add(next);
+      }
+      await this.picture.darken(1, 150);
+      await this.useArt(next);
+      try {
+        this.store.setItem(`${this.def.id}.look`, next.look.id);
+      } catch {}
+      await this.picture.darken(0, 250);
+    } catch (error) {
+      console.error(error);
+      this.lookButton.textContent = `${next.look.name}: could not be loaded`;
+    } finally {
+      this.setBusy(false);
+    }
   }
 
   // Pages

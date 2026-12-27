@@ -5,7 +5,7 @@ import random
 
 import bpy
 from kit import (
-    HEIGHT, Frame, Style, brass, cloth, glow, iron, mesh, pane, place, plain, plaster, rough, rusty, stone, wood,
+    HEIGHT, Frame, Style, brass, cloth, glow, iron, mesh, pane, place, plain, plaster, rough, rusty, stone, sunlit, wood,
 )
 from mathutils import Vector, noise
 
@@ -33,11 +33,13 @@ def wall(frame, name, openings, mat, u, z=(0, HEIGHT), step=0.05, bow=0.007, gon
     for line in zs:
         for uu in us:
             zz = line
-            near = min([1.0] + [max(o[0] - uu, uu - o[1], o[2] - zz, zz - o[3], 0) / 0.12 for o in openings])
+            away = min([1.0] + [max(o[0] - uu, uu - o[1], o[2] - zz, zz - o[3], 0) for o in openings])
+            near = min(away / 0.12, 1)
             if gone and all(abs(uu - e) > 1e-6 for o in openings for e in o[:2]) and all(abs(zz - e) > 1e-6 for o in openings for e in o[2:]):
                 uu, zz = uu + rough((uu * 31, zz * 31, 1), step * 0.7), zz + rough((uu * 31, zz * 31, 5), step * 0.7)
             d = rough((uu * 1.3, zz * 1.3, len(name)), bow * 1.6) + rough((uu * 5, zz * 5, 3), bow * 0.5)
-            verts.append(frame.local(uu, d * near, zz))
+            # The lining of an opening lies right behind the plaster and must not come through it.
+            verts.append(frame.local(uu, max(d * near, -0.001) if away < 0.16 else d, zz))
     row = len(us)
     for j in range(len(zs) - 1):
         for i in range(row - 1):
@@ -194,7 +196,7 @@ def lattice(frame, name, rect, d, glass, w=0.13, h=0.19, gone=0.0, seed=3):
         frame.beam(name + "-lead", (a[0], d + 0.004, a[1]), (b[0], d + 0.004, b[1]), 0.007, 0.007, lead, 0.001)
 
 
-def end_window(time, blind):
+def end_window(time, blind, day=False):
     u, _, z = place("endWindow")
     o = (*u, *z)
     side = {"before": plaster("before"), "now": wood("dark"), "later": plaster("later")}[time]
@@ -203,7 +205,7 @@ def end_window(time, blind):
     w = (u[1] - u[0]) / 3
     for i in range(3):
         a, b = u[0] + i * w, u[0] + (i + 1) * w
-        glass = {"before": None, "now": pane("night"), "later": pane("dirty")}[time]
+        glass = {"before": None, "now": None if day else pane("night"), "later": pane("dirty")}[time]
         lattice(BACK, f"light{i}", (a + 0.03, b - 0.03, z[0] + 0.03, z[1] - 0.03), -0.5, glass, gone=0.34 if time == "later" else 0, seed=3 + i)
         for x in (a, b - 0.03):
             BACK.box("mullion", (x, x + 0.03), (-0.53, -0.46), z, timber, 0.005)
@@ -225,17 +227,17 @@ def end_window(time, blind):
         BACK.box("casing", (x, x + 0.08), (-0.02, 0.028), (z[0], z[1] + 0.09), timber, 0.008)
     BACK.box("casing-top", (u[0] - 0.09, u[1] + 0.09), (-0.02, 0.034), (z[1], z[1] + 0.1), timber, 0.01)
     if time == "now":
-        roller(u, z, blind)
+        roller(u, z, blind, day)
     if time == "before":
         # Red lead, a brush across the pot. They stopped in the middle of the bars.
         BACK.lathe("paint-pot", (2.62, -0.2, z[0]), [(0.055, 0), (0.06, 0.12), (0.056, 0.12), (0.052, 0.09)], plain("tin", (0.3, 0.3, 0.3), 0.4, 0.8), 20)
         BACK.rod("brush", (2.55, -0.24, z[0] + 0.125), (2.75, -0.14, z[0] + 0.135), 0.009, wood("raw", "x"))
 
 
-def roller(u, z, blind):
+def roller(u, z, blind, day=False):
     """The blind. It hangs straight, and it is never quite where he left it."""
     bottom = z[0] + 0.03 + 0.16 * blind
-    linen = cloth("linen", (0.36, 0.27, 0.14), 300)
+    linen = (sunlit if day else cloth)("linen", (0.36, 0.27, 0.14), 300)
     grid = []
     for j in range(24):
         y = z[1] - 0.05 - (z[1] - 0.05 - bottom) * j / 23
@@ -260,13 +262,13 @@ def panel(frame, name, u, z, d, mat, turn=None, deep=0.012):
 BARS = (2.15, 2.4)
 
 
-def side_window(time, state):
+def side_window(time, state, day=False):
     u, _, z = place("sideWindow")
     o = (*u, *z)
     side = plaster({"before": "before", "now": "now", "later": "later"}[time])
     reveal(RIGHT, "slit", o, side, 0.38)
     timber = {"before": wood("raw"), "now": wood("dark"), "later": wood("rotten")}[time]
-    glass = {"before": None, "now": pane("night"), "later": pane("dirty")}[time]
+    glass = {"before": None, "now": None if day else pane("night"), "later": pane("dirty")}[time]
     broken = state in ("broken", "dirtyBroken")
     rect = (u[0] + 0.02, u[1] - 0.02, z[0] + 0.02, z[1] - 0.02)
     middle = (u[0] + u[1]) / 2
@@ -424,7 +426,7 @@ def cabinet(time, state):
     timber = {"before": wood("raw"), "now": wood("oak"), "later": wood("rotten")}[time]
     inside = stone("wall") if time != "now" else plaster("niche") if False else stone("wall")
     # The niche: rough stone behind, so that chalk can be written on it.
-    BACK.box("niche-back", (u[0] - 0.02, u[1] + 0.02), (-0.46, -0.4), (z[0] - 0.05, z[1] + 0.05), plain("bare", (0.2, 0.17, 0.13), 0.95, 0, 0.3) if time == "before" else plain("limewash", (0.15, 0.13, 0.1) if time == "now" else (0.17, 0.17, 0.16), 0.95), 0)
+    BACK.box("niche-back", (u[0] - 0.02, u[1] + 0.02), (-0.46, -0.4), (z[0] - 0.05, z[1] + 0.05), plain("bare", (0.2, 0.17, 0.13), 0.95, 0, 0.1) if time == "before" else plain("limewash", (0.15, 0.13, 0.1) if time == "now" else (0.17, 0.17, 0.16), 0.95), 0)
     reveal(BACK, "niche", o, inside, 0.42)
     if time != "before":
         w = 0.07
@@ -628,8 +630,12 @@ def key_wall(time, state):
             RIGHT.box("pulled", (1.5, 1.83), (0.16, 0.42), (0.004, 0.25), block, 0.01, turn=(0.3, "Z", (1.66, 0.3, 0)), rough=0.003, seed=3)
             if state == "packet":
                 paper = plain("paper", (0.72, 0.66, 0.5), 0.9, 0, 0.12)
-                RIGHT.box("packet", (1.59, 1.77), (-0.16, -0.06), (z[0] + 0.008, z[0] + 0.045), paper, 0.012, turn=(0.15, "Z", (1.67, -0.1, 0)), rough=0.006)
-                RIGHT.rod("string", (1.68, -0.165, z[0] + 0.03), (1.665, -0.052, z[0] + 0.03), 0.045 / 2.3, plain("twine", (0.4, 0.28, 0.14), 1.0), 10)
+                # It leans on the back of the hollow, as the key in it still will when the paper is gone.
+                a, b = 0.62, z[0] + 0.004
+                foot, head = (1.705, -0.17, b + 0.03), (1.705 - 0.17 * math.sin(a), -0.205, b + 0.03 + 0.17 * math.cos(a))
+                RIGHT.beam("packet", foot, head, 0.036, 0.075, paper, 0.012)
+                at = lambda t: tuple(foot[k] + (head[k] - foot[k]) * t for k in range(3))
+                RIGHT.beam("string", at(0.44), at(0.475), 0.039, 0.078, plain("twine", (0.4, 0.28, 0.14), 1.0), 0.012)
         return
     if time == "now":
         if state == "crack":
@@ -643,26 +649,24 @@ def key_wall(time, state):
     RIGHT.box("fallen-stone", (1.53, 1.85), (0.31, 0.54), (0.0, 0.23), stone("dressed"), 0.012, turn=(0.25, "Z", (1.69, 0.42, 0)), rough=0.006)
     flame_mark(RIGHT, 1.745, 0.572, 0.12, 0.07, math.radians(-14.3))
     floor_z = z[0] + 0.006
+    # The key leans on the back of the hollow, so that anyone who looks in sees what it is. What it
+    # leaves behind has its shape: a print in rust, or a clean one in the dust.
+    size, turn = 0.14, 0.62
+    middle = floor_z + size * 0.5 * math.cos(turn) + 0.004
     if state == "key":
-        key(RIGHT, (1.67, -0.1, floor_z + 0.008), rusty(), 0.11, 0.5)
+        key(RIGHT, (1.665, -0.217, middle), rusty(), size, turn, 0.25)
     if state == "stain":
-        flat_patch(RIGHT, (1.67, -0.1, floor_z), (0.09, 0.05), plain("stain", (0.32, 0.07, 0.02), 1.0, 0, 0.4), 12)
-        crumbs(RIGHT, (1.6, 1.75), (-0.15, -0.05), floor_z, 26, 0.004, 14, rusty())
+        key(RIGHT, (1.665, -0.2425, middle), plain("stain", (0.13, 0.024, 0.008), 1.0, 0, 0.3), size, turn, 0)
+        crumbs(RIGHT, (1.6, 1.76), (-0.235, -0.17), floor_z, 90, 0.0016, 14, plain("stain", (0.13, 0.024, 0.008), 1.0, 0, 0.3))
     if state == "hollow":
-        key(RIGHT, (1.67, -0.1, floor_z - 0.0025), plain("clean-patch", (0.6, 0.58, 0.52), 0.8, 0, 0.05), 0.11, 0.5)
+        key(RIGHT, (1.665, -0.2425, middle), plain("clean-patch", (0.46, 0.44, 0.39), 1.0, 0, 0.12), size, turn, 0)
 
 
 def hollow(frame, u, z, mat):
     """The place behind a stone that has been taken out."""
     t, deep = 0.1, 0.3
-    frame.box("hollow-back", (u[0] - t, u[1] + t), (-deep - 0.05, -0.24), (z[0] - t, z[1] + t), mat, 0, rough=0.004)
+    frame.box("hollow-back", (u[0] - t, u[1] + t), (-deep - 0.05, -0.24), (z[0] - t, z[1] + t), mat, 0)
     frame.box("hollow-floor", (u[0] - 0.02, u[1] + 0.02), (-deep, -0.012), (z[0] - t, z[0] + 0.004), mat, 0.006)
-
-
-def flat_patch(frame, at, size, mat, seed):
-    rng = random.Random(seed)
-    ring = [frame.local(at[0] + math.cos(a) * size[0] * rng.uniform(0.7, 1.15), at[1] + math.sin(a) * size[1] * rng.uniform(0.7, 1.15), at[2] + 0.0015) for a in [i * math.tau / 26 for i in range(26)]]
-    return mesh("patch", ring, [tuple(range(26))], mat, frame.matrix)
 
 
 def crack(points, seed):
@@ -700,18 +704,30 @@ def flame_mark(frame, u, d, z, size, turn=0.0):
     frame.beam("mark", p, q, 0.005, 0.006, dark, 0)
 
 
-def key(frame, at, mat, length, turn):
-    """An old cabinet key, lying flat."""
-    x, d, z = at
+def key(frame, at, mat, length, turn, lean=None):
+    """An old cabinet key. It lies flat, or stands on its bit with the bow leaning back."""
     co, si = math.cos(turn), math.sin(turn)
-    p = lambda a, b: (x + a * co - b * si, d + a * si + b * co, z)
-    frame.rod("key-shaft", p(-length * 0.25, 0), p(length * 0.5, 0), 0.004, mat, 8)
-    ring = [p(-length * 0.4 + math.cos(t) * 0.017, math.sin(t) * 0.02) for t in [i * math.tau / 48 for i in range(49)]]
-    for a, b in zip(ring, ring[1:]):
-        frame.rod("key-bow", a, b, 0.0035, mat, 6)
+    along, across, up = (co, si, 0), (-si, co, 0), (0, 0, 1)
+    if lean is not None:
+        cl, sl = math.cos(lean), math.sin(lean)
+        along, across, up = (si, co * sl, -co * cl), (co, -si * sl, si * cl), (0, cl, sl)
+    p = lambda a, b, c=0: tuple(at[k] + a * along[k] + b * across[k] + c * up[k] for k in range(3))
+    size = length / 0.11
+    frame.rod("key-shaft", p(-length * 0.25, 0), p(length * 0.5, 0), 0.004 * size, mat, 8)
+    # The bow is one round ring.
+    n, m = 40, 10
+    verts = []
+    for i in range(n):
+        t = i * math.tau / n
+        for j in range(m):
+            q = j * math.tau / m
+            out = 0.0035 * math.cos(q)
+            verts.append(frame.local(*p(-length * 0.4 + math.cos(t) * (0.017 + out) * size, math.sin(t) * (0.02 + out) * size, 0.0035 * size * math.sin(q))))
+    faces = [(i * m + j, (i + 1) % n * m + j, (i + 1) % n * m + (j + 1) % m, i * m + (j + 1) % m) for i in range(n) for j in range(m)]
+    mesh("key-bow", verts, faces, mat, frame.matrix, smooth=True)
     for a, w in ((0.44, 0.02), (0.36, 0.015)):
-        q, r = p(length * a, 0), p(length * a, w)
-        frame.beam("key-bit", q, r, 0.007, 0.004, mat, 0)
+        q, r = p(length * a, 0), p(length * a, w * size)
+        frame.beam("key-bit", q, r, 0.007 * size, 0.004 * size, mat, 0)
 
 
 def stop(name, frame, mat, worn=True):

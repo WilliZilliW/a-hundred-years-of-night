@@ -7,12 +7,15 @@
     "dev": "vite",
     "build": "npm run check && vite build",
     "preview": "vite preview",
-    "check": "tsc --noEmit && biome check . && vitest run",
-    "test": "vitest run",
+    "check": "tsc --noEmit && biome check . && npm test",
+    "test": "vitest run --dir tests",
     "format": "biome check --write .",
     "playtest": "node tools/playthrough.mjs & node tools/checks.mjs; wait"
   },
   "dependencies": {
+    "@fontsource/im-fell-dw-pica": "^6.0.0",
+    "@fontsource/la-belle-aurore": "^6.0.0",
+    "@fontsource/nothing-you-could-do": "^6.0.0",
     "phaser": "^4.3.0"
   },
   "devDependencies": {

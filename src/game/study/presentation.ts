@@ -1,20 +1,27 @@
-import type { Presentation } from '../../engine/play';
+import type { Art, Presentation } from '../../engine/play';
+import type { Look } from '../../engine/view/picture';
+import { StudyArt } from './art';
 import { createCues } from './cues';
 import { journal } from './journal';
-import { LightUniforms, placeholderLook } from './looks';
+import { bareLook, charcoalLook, LightUniforms, oilLook, photographLook } from './looks';
 import { Mood } from './mood';
-import { placeholder } from './placeholder';
 import { type Sight, sightOf } from './sight';
 import { loops, sounds } from './sounds';
 import type { StudyFlags } from './state';
 
-const icon = (shapes: string) =>
-  `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="#e6dcc8" stroke-width="4" stroke-linejoin="round">${shapes}</svg>`,
-  )}`;
+const icon = (id: string) => `${import.meta.env.BASE_URL}art/study/icons/${id}.webp`;
 
 const mood = new Mood();
 const light = new LightUniforms(mood);
+
+// All but the painting are made from the same files.
+const [painted, plain] = [new StudyArt('oil'), new StudyArt('plain')];
+
+const art = (look: Look, pictures: StudyArt): Art<StudyFlags> => ({
+  look,
+  load: (progress) => pictures.load(progress),
+  paint: (state, changes) => pictures.paint({ ...sightOf(state), ...(changes as Partial<Sight>) }),
+});
 
 export const presentation: Presentation<StudyFlags> = {
   title: 'A Hundred Years of Night',
@@ -26,17 +33,12 @@ export const presentation: Presentation<StudyFlags> = {
   startLabel: 'Open the diary',
   continueLabel: 'Go on reading',
   arts: [
-    {
-      look: placeholderLook(light),
-      load: async () => {},
-      paint: (state, changes) => placeholder({ ...sightOf(state), ...(changes as Partial<Sight>) }),
-    },
+    art(oilLook(light), painted),
+    art(photographLook(light), plain),
+    art(charcoalLook(light), plain),
+    art(bareLook(light), plain),
   ],
-  icons: {
-    key: icon('<circle cx="20" cy="24" r="10"/><path d="M28 30l24 22M44 45l6-7M37 39l5-6"/>'),
-    stop: icon('<path d="M8 28l16-10 32 8v18L40 52 8 44zM8 28l32 8v16M40 36l16-10"/>'),
-    planks: icon('<path d="M8 50L44 8l8 6-36 42zM24 56L56 20M10 28l36 26 6-6"/>'),
-  },
+  icons: { key: icon('key'), stop: icon('stop'), planks: icon('planks') },
   sounds,
   loops,
   cues: createCues(mood),

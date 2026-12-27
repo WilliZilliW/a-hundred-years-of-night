@@ -1,11 +1,16 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
+import pictures from '../public/art/study/index.json';
 import { explore } from '../src/engine/core/explore';
 import { hotspotsFor, newGame, perform } from '../src/engine/core/rules';
 import type { Action, GameState, HotspotDef } from '../src/engine/core/types';
 import { boundsOf } from '../src/engine/view/hotspots';
+import { DAY_PICTURE, type Index, partsOf, ROWS } from '../src/game/study/art';
 import { createCues } from '../src/game/study/cues';
+import layout from '../src/game/study/layout.json';
 import { Mood } from '../src/game/study/mood';
 import { study } from '../src/game/study/rules';
+import { type Sight, sightOf } from '../src/game/study/sight';
 import { START, type StudyFlags } from '../src/game/study/state';
 
 const click = (hotspot: string): Action => ({ type: 'click', hotspot });
@@ -30,6 +35,21 @@ const finish = [
   click('second-prop'),
   write,
 ];
+
+/** Width and height from the first bytes of a WebP file, in each of its three forms. */
+function sizeOf(file: string): [number, number] {
+  const b = readFileSync(file);
+  const kind = b.toString('latin1', 12, 16);
+  if (kind === 'VP8X') return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
+  if (kind === 'VP8L') {
+    const bits = b.readUInt32LE(21);
+    return [(bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1];
+  }
+  return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+}
+
+const index = pictures as unknown as Index;
+const art = 'public/art/study';
 
 /** The inventory and the buttons lie on top of the picture. */
 const HUD = [
@@ -128,12 +148,69 @@ describe('every order of actions', () => {
     expect([...problems]).toEqual([]);
   });
 
+  it('has a picture for everything that can be seen, in every look', () => {
+    const missing = new Set<string>();
+    const check = (sight: Sight) => {
+      const key = `${sight.view}-${sight.time}`;
+      const pictured = layout.pictured[sight.time] as Record<string, unknown>;
+      for (const [part, value] of partsOf(sight)) {
+        if (value === String(pictured[part]) || index[key]?.parts[part] === null) continue;
+        const boxes = index[key]?.parts[part]?.[value];
+        for (const set of ['plain', 'oil'] as const)
+          if (
+            boxes?.[set] === undefined ||
+            (boxes[set] && !existsSync(`${art}/${set}/${key}-${part}-${value}.webp`))
+          )
+            missing.add(`${set}/${key}-${part}-${value}`);
+      }
+    };
+    for (const state of result.visited) {
+      const sight = sightOf(state);
+      check(sight);
+      // Only ever seen for a moment, when something comes to the window.
+      if (sight.time === 'now')
+        for (const sideWindow of ['dark', 'near', 'face', 'broken'] as const) check({ ...sight, sideWindow });
+    }
+    expect([...missing]).toEqual([]);
+  });
+
+  it('has pictures of the size that the list says', () => {
+    const wrong: string[] = [];
+    const check = (file: string, width: number, height: number) => {
+      const [w, h] = sizeOf(`${art}/${file}.webp`);
+      if (w !== width || h !== height) wrong.push(`${file}: ${w} x ${h}, not ${width} x ${height}`);
+    };
+    for (const [key, { parts }] of Object.entries(index)) {
+      const [view, time] = key.split('-') as [string, 'now' | 'before' | 'later'];
+      const rows = ROWS[time].filter((row) => row !== 'day');
+      for (const set of ['plain', 'oil'] as const) {
+        check(`${set}/${key}`, 1920, 1080 * (rows.length + (key === DAY_PICTURE ? 1 : 0)));
+        for (const [part, values] of Object.entries(parts))
+          for (const [value, boxes] of Object.entries(values ?? {})) {
+            const box = boxes[set];
+            if (box) check(`${set}/${view}-${time}-${part}-${value}`, box[2], box[3] * rows.length);
+          }
+      }
+    }
+    expect(Object.keys(index)).toHaveLength(12);
+    expect(wrong).toEqual([]);
+  });
+
   it('never lets the door give in before the player has looked at it', () => {
     expect(wrong((s) => s.flags.pressure >= 1 === s.flags.bent)).toEqual([]);
   });
 });
 
 describe('the light', () => {
+  it('lets the days run past in the view that has a picture of them', () => {
+    const { state } = newGame(study);
+    const stopped = run([click('right-wall'), back, click('clock')], state);
+    const { effects } = perform(study, stopped, click('pendulum'));
+    const cue = effects.findIndex((e) => e.type === 'cue' && e.name === 'clock-runs');
+    const shown = effects.slice(0, cue).findLast((e) => e.type === 'show');
+    expect(shown?.type === 'show' && `${shown.state.view}-${shown.state.variant}`).toBe(DAY_PICTURE);
+  });
+
   it('starts the browser tests from the same flags as the game', async () => {
     const { START: copy } = await import('../tools/browser.mjs' as string);
     expect(copy).toEqual(START);

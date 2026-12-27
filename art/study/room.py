@@ -22,8 +22,9 @@ def build(time, **facts):
     walls(time, see)
     shell.floor(PATCH if time == "before" and see["floor"] == "mortar" else None)
     shell.ceiling(time)
-    shell.end_window(time, see.get("blind", 0))
-    shell.side_window(time, see["sideWindow"])
+    day = see.get("sky") == "day"
+    shell.end_window(time, see.get("blind", 0), day)
+    shell.side_window(time, see["sideWindow"], day)
     shell.cabinet(time, see["cabinet"])
     shell.garden_door(time, see["door"], see["floor"])
     shell.key_wall(time, see["wall"])
@@ -48,7 +49,7 @@ def build(time, **facts):
         things.rubble()
     if see["sideWindow"] == "face":
         things.face()
-    light(time)
+    light(time, day)
 
 
 def walls(time, see):
@@ -120,8 +121,10 @@ def world(colour, strength):
     w.lightgroup = "still"
 
 
-def light(time):
-    if time == "now":
+def light(time, day):
+    if day:
+        passing_day()
+    elif time == "now":
         night()
     elif time == "before":
         noon()
@@ -144,10 +147,21 @@ def night():
     lamp("embers", "AREA", at, 60, (1.0, 0.2, 0.035), "fire", turn=facing(at, LEFT.world(2.55, 1.6, 0.5)), shape="RECTANGLE", size=0.42, size_y=0.16)
     # Just enough cold light to see where the walls are when the candles sink.
     lamp("night", "AREA", (0, 0.4, 2.85), 26, (0.42, 0.55, 0.8), "still", turn=(0, 0, 0), shape="RECTANGLE", size=4, size_y=3)
-    at = BACK.world(2.2, -1.1, 1.8)
-    lamp("day", "AREA", at, 260, (0.72, 0.84, 1.0), "day", turn=facing(at, BACK.world(2.2, 2, 1.3)), shape="RECTANGLE", size=1.7, size_y=1.8)
-    e = BACK.box("day-sky", (1.0, 3.4), (-1.3, -1.25), (0.5, 2.8), glow("day-sky", (0.72, 0.84, 1.0), 3.0), 0)
+
+
+def passing_day():
+    """One of the days that run past while the clock runs away. The sun is in the garden, outside both windows."""
+    world((0.02, 0.03, 0.05), 0.0)
+    at = BACK.world(0.9, -5.0, 4.6)
+    lamp("sun", "AREA", at, 5200, (1.0, 0.86, 0.64), "day", turn=facing(at, BACK.world(2.2, 0, 1.55)), shape="DISK", size=0.22)
+    e = BACK.box("day-sky", (-1.0, 5.4), (-1.8, -1.75), (0.3, 3.4), glow("day-sky", (0.72, 0.84, 1.0), 1.6), 0)
     e.lightgroup = "day"
+    e.visible_shadow = False
+    at = RIGHT.world(1.6, -4.0, 3.4)
+    lamp("sun-beside", "AREA", at, 2600, (1.0, 0.86, 0.64), "day", turn=facing(at, RIGHT.world(2.28, 0, 1.5)), shape="DISK", size=0.22)
+    e = RIGHT.box("day-sky-beside", (1.2, 3.4), (-1.3, -1.25), (0.5, 2.8), glow("day-sky", (0.72, 0.84, 1.0), 1.6), 0)
+    e.lightgroup = "day"
+    e.visible_shadow = False
 
 
 def noon():

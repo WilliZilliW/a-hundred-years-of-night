@@ -28,7 +28,7 @@ INNER DOOR|                                             |
    stop   +---------------- camera ---------------------+ (small, barred)
 ```
 
-**As built.** The side walls are splayed outwards like a stage set, so that the garden door, the wall and the small window can all be seen and clicked from one place. The house is round in the book (chapter 2), so a room without right angles belongs there. The bookshelf stands between the clock and the window, and the pier-glass hangs over the hearth. All measurements are in `src/game/study/layout.json`, which the hotspots, the placeholder pictures and the Blender model share.
+**As built.** The side walls are splayed outwards like a stage set, so that the garden door, the wall and the small window can all be seen and clicked from one place. The house is round in the book (chapter 2), so a room without right angles belongs there. The bookshelf stands between the clock and the window, and the pier-glass hangs over the hearth. All measurements are in `src/game/study/layout.json`, which the hotspots and the Blender model share. The art is described in `docs/style-test.md`.
 
 There are four pictures in each time: the whole room, the corner by the garden door, the cabinet and the clock.
 
@@ -160,8 +160,8 @@ Planks and stone together: boards across the door, then two props. Three clicks,
 
 | Cause | Now | Later |
 |---|---|---|
-| Key taken (Before) | Hairline crack in the plaster that has "always" been there | The hollow is empty. A key-shaped clean patch |
-| Rusted key touched (Later) | - | A red stain in the hollow until the key is taken |
+| Key taken (Before) | Hairline crack in the plaster that has "always" been there | The hollow is empty. A key-shaped clean patch on its back |
+| Rusted key touched (Later) | - | A red stain in the shape of the key until the key is taken |
 | Stone stop set (Before) | A worn stone behind the door. New text for floor and door | The same stone under dust |
 | Cabinet opened (Now) | Door open, planks inside | Its door hangs open instead of lying shut |
 | Planks taken (Now) | Empty cabinet, chalk still readable | No iron shoes in the rubble |
@@ -227,9 +227,9 @@ Each step is its own commit, on the branch `study-scene`.
 2. `src/engine/`: scenes with states, hotspots, inventory, dialogue and captions, saves with version number, hints, settings. A tiny test room with neutral content proves it knows nothing about this game. A check fails the build if the engine imports from the game.
 3. The scene with simple drawn placeholders. All rules in plain TypeScript, separate from Phaser, so a test can run every order of actions as the model above did. Then played by hand in the browser.
 4. Candlelight, moving shadows, sound made by our own scripts, the softer mode, a measured flash check.
-5. One Blender model of the room, built by script, rendered in three styles. The same model gives every state and every time in the same frame.
+5. One Blender model of the room, built by script, rendered in three styles, and without any style for comparison. The same model gives every state and every time in the same frame. What came of it is in `docs/style-test.md`.
 
-**External material:** none is needed so far except npm packages and one handwriting font. Everything else is made by script. Whatever is added gets a line in `CREDITS.md` with source and licence before it is used.
+**External material:** none is needed so far except npm packages, three of which are fonts. Everything else is made by script. Whatever is added gets a line in `CREDITS.md` with source and licence before it is used.
 
 ## Where this bends our own rules
 

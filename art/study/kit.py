@@ -256,6 +256,22 @@ def cloth(name, colour, weave=220.0, rough=0.95):
 
 
 @material
+def sunlit(name, colour, weave=220.0):
+    """Cloth with the sun behind it. Half of the light goes through."""
+    mat = cloth(name, colour, weave)
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    out = next(n for n in nodes if n.type == "OUTPUT_MATERIAL")
+    front = out.inputs["Surface"].links[0].from_socket
+    through, both = nodes.new("ShaderNodeBsdfTranslucent"), nodes.new("ShaderNodeMixShader")
+    through.inputs["Color"].default_value = (0.8, 0.62, 0.36, 1)
+    both.inputs["Fac"].default_value = 0.6
+    links.new(front, both.inputs[1])
+    links.new(through.outputs[0], both.inputs[2])
+    links.new(both.outputs[0], out.inputs["Surface"])
+    return mat
+
+
+@material
 def glow(name, colour, strength):
     n = Nodes(name)
     e = n.node("ShaderNodeEmission", {"Color": colour, "Strength": strength})

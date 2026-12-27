@@ -50,7 +50,7 @@ export const ALMOST = {
 
 const KEYS = { Enter: 13, Escape: 27, Tab: 9, h: 72, j: 74, l: 76 };
 
-export async function openGame(url, { width = 1920, height = 1080, settings = {}, flags, place = {} } = {}) {
+export async function openGame(url, { width = 1920, height = 1080, settings = {}, flags, place = {}, look } = {}) {
   const profile = mkdtempSync(join(tmpdir(), 'night-'));
   const chrome = spawn(
     CHROME,
@@ -163,6 +163,7 @@ export async function openGame(url, { width = 1920, height = 1080, settings = {}
     sleep,
     until,
     click,
+    point: (x, y) => mouse('mouseMoved', x, y),
     problems,
     heard,
     state: async () => JSON.parse(await run('JSON.stringify(window.running.state)')),
@@ -245,15 +246,18 @@ export async function openGame(url, { width = 1920, height = 1080, settings = {}
       const gone = new Promise((done) => chrome.once('exit', done));
       chrome.kill();
       await gone;
+      // A helper of the browser may outlive it and would keep this program waiting.
+      chrome.stderr.destroy();
       rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     },
   };
 
   await send('Page.navigate', { url });
   await sleep(300);
-  if (Object.keys(settings).length > 0 || flags) {
+  if (Object.keys(settings).length > 0 || flags || look) {
     const store = (key, value) => run(`localStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(JSON.stringify(value))})`);
     await store('hundred-years.settings', settings);
+    if (look) await run(`localStorage.setItem('hundred-years.look', ${JSON.stringify(look)})`);
     if (flags) {
       const { items = [], ...at } = place;
       const state = { view: 'room', variant: 'now', items, talk: null, counts: {}, hints: {}, ...at, flags: { ...START, ...flags } };

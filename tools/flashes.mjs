@@ -21,6 +21,8 @@ const scenes = {
   candles: { flags: { bent: true, pressure: 1 }, place: { view: 'room' } },
 };
 const looks = (process.env.LOOKS ?? '').split(',');
+/** `SCENES=clock-runs` measures only some of them. */
+const wanted = process.env.SCENES?.split(',') ?? Object.keys(scenes);
 
 function luminance(frame, work, i) {
   const file = join(work, `${i}.jpg`);
@@ -30,10 +32,9 @@ function luminance(frame, work, i) {
 
 async function measure(name, soft, look) {
   const scene = scenes[name];
-  const game = await openGame(url, { ...scene, settings: { soft } });
+  const game = await openGame(url, { ...scene, settings: { soft }, look });
   const work = mkdtempSync(join(tmpdir(), 'night-film-'));
   try {
-    if (look) await game.run(`localStorage.setItem('hundred-years.look', ${JSON.stringify(look)})`).then(() => game.reload());
     await game.until('!!document.querySelector(".title-screen .main:not(:disabled)")');
     await game.begin();
     await game.sleep(700);
@@ -98,7 +99,7 @@ async function measure(name, soft, look) {
 }
 
 for (const look of looks) {
-  const jobs = Object.keys(scenes).flatMap((name) => (name === 'candles' ? [[name, false]] : [[name, false], [name, true]]));
+  const jobs = wanted.flatMap((name) => (name === 'candles' ? [[name, false]] : [[name, false], [name, true]]));
   console.log((await Promise.all(jobs.map(([name, soft]) => measure(name, soft, look)))).join('\n'));
 }
 

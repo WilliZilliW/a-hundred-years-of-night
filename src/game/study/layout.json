@@ -1,5 +1,5 @@
 {
-  "note": "Metres. x is right, y is away from the camera, z is up. The game, the placeholder pictures and the Blender model all read this file. `pictured` is what the whole pictures show. Everything else is a part drawn over them. On a wall, u runs along it from left to right as seen from inside, d is the distance from it into the room.",
+  "note": "Metres. x is right, y is away from the camera, z is up. The game and the Blender model both read this file. `pictured` is what the whole pictures show. Everything else is a part drawn over them. On a wall, u runs along it from left to right as seen from inside, d is the distance from it into the room.",
   "height": 3.1,
   "walls": {
     "back": { "origin": [-2.2, 5.6], "along": [1, 0], "length": 4.4 },

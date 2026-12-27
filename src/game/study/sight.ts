@@ -3,7 +3,7 @@ import type { State, Time } from './state';
 
 /**
  * What can be seen, as plain facts. Every kind of art draws from these and never from the rules, so
- * the placeholder, the three styles and the consequence table can not drift apart.
+ * the three styles and the consequence table can not drift apart.
  */
 export interface Sight {
   view: ViewId;

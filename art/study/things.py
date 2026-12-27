@@ -614,8 +614,8 @@ def builders(looseStone):
 def mortar(patch):
     """A bed of wet mortar where the last flag should go, with the marks of the trowel."""
     u0, u1, d0, d1 = patch
-    wet = plain("wet-mortar", (0.075, 0.074, 0.068), 0.6, 0, 0.12)
-    grid = [[(u0 + (u1 - u0) * i / 40, d0 + (d1 - d0) * j / 26, -0.03 + 0.006 * math.sin(i * 0.42 + 0.8 * math.sin(j * 0.35)) + rough((i * 0.3, j * 0.3, 2), 0.009)) for i in range(41)] for j in range(27)]
+    wet = plain("wet-mortar", (0.085, 0.082, 0.074), 1.0, 0, 0.2)
+    grid = [[(u0 + (u1 - u0) * i / 80, d0 + (d1 - d0) * j / 52, -0.026 + 0.004 * abs(math.sin(math.hypot(i / 80 - 0.1, j / 52 + 0.5) * 34)) ** 0.6 + rough((i * 0.2, j * 0.2, 2), 0.004)) for i in range(81)] for j in range(53)]
     RIGHT.sheet("mortar-bed", grid, wet)
     x, y = u1 - 0.1, d1 - 0.08
     RIGHT.sheet("trowel", [[(x - 0.12, y - 0.055, 0.0), (x - 0.12, y + 0.055, 0.0)], [(x + 0.06, y - 0.004, 0.0), (x + 0.06, y + 0.004, 0.0)]], plain("steel", (0.35, 0.35, 0.35), 0.25, 0.9), 0.002)
