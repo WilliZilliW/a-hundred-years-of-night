@@ -221,19 +221,20 @@ def aged(cache, view):
     small, small_d = shards(37, seed + 200, 6)
     _, tiny_d = shards(15, seed + 300, 3)
     # Paint cracks in patches: hardly at all here, like the bed of a dry lake there.
-    dry = smooth(f(230, 1) + 0.4 * f(80, 2), -0.5, 1.0)
+    # Where the game is played it stays mostly whole. The age belongs to the edges of the canvas.
+    outer = 1 - smooth(from_edge() + 30 * f(90, 13), 40, 330)
+    dry = smooth(f(230, 1) + 0.4 * f(80, 2), -0.5, 1.0) * (0.45 + 0.55 * outer)
     widths = np.clip(0.8 + 0.35 * f(60, 3), 0.35, 1.5)
     crack = lambda d, wide: np.clip(1.15 - d / twice(wide), 0, 1)
     cracks = crack(wide_d, widths)
     cracks = np.maximum(cracks, crack(small_d, widths * 0.75) * twice(smooth(dry, 0.25, 0.7)) * 0.85)
     cracks = np.maximum(cracks, crack(tiny_d, widths * 0.55) * twice(smooth(dry, 0.78, 1.0)) * 0.6)
     cracks *= twice(0.16 + 0.84 * smooth(away(view, CLUES[view]) + 10 * f(30, 12), 0, 60))
-    # Whole pieces fall off, first at the edges of the canvas, below, and where it was damp.
-    edge = 1 - smooth(from_edge(), 0, 150)
-    low = smooth(np.mgrid[0:H, 0:W][0].astype(np.float32), 760, 1080)
-    damp = smooth(f(170, 4) + 0.5 * f(60, 5), 0.85, 1.9)
+    cracks *= twice(0.6 + 0.4 * outer)
+    # Pieces fall off only at the very edge of the canvas, where it was handled and nailed.
+    edge = 1 - smooth(from_edge() + 14 * f(60, 5), 8, 75)
     worn = smooth(f(150, 10) + 0.5 * f(50, 11), -0.4, 1.3)
-    risk = 0.75 * edge * worn + 0.22 * low * worn + 0.8 * damp + 0.004
+    risk = 0.8 * edge * worn
     risk *= smooth(away(view, KEPT[view]) + 14 * f(40, 6), 14, 90)
     luck = np.random.default_rng(seed + 7).random(small.max() + 1).astype(np.float32)
     lost = (luck[small] < twice(risk)).astype(np.float32)

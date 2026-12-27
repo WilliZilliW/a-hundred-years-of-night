@@ -23,9 +23,9 @@ Judged after playing the whole scene through in every look.
 
 - *Before* it is not finished. The door, the wall with the marked stone, the niche and the clock are painted. Further out there is only a brown wash, then the drawing with its ruled lines, then bare canvas.
 - *Now* it is whole. No crack runs through the paint, so the crack in the plaster, which is a clue, is the only one.
-- *A hundred years later* the colours have faded, the varnish is brown, and the paint has cracked and fallen off in pieces.
+- *A hundred years later* the colours have faded, the varnish is brown, and fine cracks run through the paint. Pieces have fallen off only at the edges of the canvas. The first version flaked all over, and Vili found that it got in the way of the play.
 
-No look tells the three times apart as clearly, even in a small picture. The unfinished canvas also solves what was weakest in the oil painting: the empty walls at noon. No paint falls off a clue, and hardly any crack runs through a mark or a sign. The risk is that the picture speaks louder than the room: the future is so worn that the ruin itself has less to say. Every new view needs a list of what was painted first and what must stay readable.
+No look tells the three times apart as clearly, even in a small picture. The unfinished canvas also solves what was weakest in the oil painting: the empty walls at noon. No paint falls off a clue, and hardly any crack runs through a mark or a sign. The damage must stay quieter than the ruin itself. Every new view needs a list of what was painted first and what must stay readable.
 
 **Old photograph.** Fits the age of the story best and hides the model best of all. The cheapest to extend, because it is made while the game runs. It gives up colour, so the three times differ less from each other: noon and the grey future are told apart only by the damage. The corners of the night are so dark that things there have to be found by hovering or with `H`.
 
@@ -33,7 +33,7 @@ No look tells the three times apart as clearly, even in a small picture. The unf
 
 | | Oil painting | Ageing painting | Old photograph | No effect |
 |---|---|---|---|---|
-| Pictures to download before the start | 16.5 MB | 19.4 MB | 8.8 MB | 8.8 MB |
+| Pictures to download before the start | 16.5 MB | 18.9 MB | 8.8 MB | 8.8 MB |
 | Time to draw a frame, 1920 x 1080 | 17 ms | 17 ms | 17 ms | 17 ms |
 | Flashes in a second, at most (limit 3) | 1.5 | 1 | 1.5 | 1.5 |
 | Clues readable without help | good | good | good, dark corners | best |
