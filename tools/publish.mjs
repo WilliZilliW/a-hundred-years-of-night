@@ -4,6 +4,9 @@
  *     node tools/publish.mjs             builds, checks and publishes
  *     node tools/publish.mjs <folder>    only builds and checks, into <folder>/a-hundred-years-of-night
  *
+ * What is published is always the branch `main`, exactly as it is committed. A trial into a folder can be made from
+ * any branch.
+ *
  * Only the finished files are published, in a branch of their own that is replaced every time. The sources and the
  * documents do not go with them, and the author is GitHub's anonymous address of the account.
  */
@@ -20,6 +23,14 @@ const BRANCH = 'gh-pages';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const only = process.argv[2];
+const source = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+
+if (!only) {
+  const branch = source('branch', '--show-current');
+  if (branch !== 'main') throw new Error(`Test versions are published from main, and this is ${branch || 'no branch'}`);
+  const changed = source('status', '--porcelain');
+  if (changed) throw new Error(`Commit these first, so that main is what gets published:\n${changed}`);
+}
 
 const build = spawnSync('npm', ['run', 'build'], { cwd: root, encoding: 'utf8' });
 if (build.status !== 0) throw new Error(`Not built:\n${(build.stdout + build.stderr).slice(-3000)}`);
@@ -44,12 +55,12 @@ console.log(`${files.length} files, ${size.toFixed(0)} MB`);
 
 if (!only) {
   const git = (...args) => execFileSync('git', args, { cwd: site, encoding: 'utf8' });
-  const from = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+  const from = source('rev-parse', '--short', 'HEAD');
   git('init', '-q', '-b', BRANCH);
   git('config', 'user.name', AUTHOR[0]);
   git('config', 'user.email', AUTHOR[1]);
   git('add', '-A');
-  git('commit', '-q', '-m', `The game as of ${from}`);
+  git('commit', '-q', '-m', `The game as of main ${from}`);
   git('push', '-q', '--force', `git@github.com:${REPOSITORY}.git`, BRANCH);
   rmSync(work, { recursive: true, force: true });
   const [owner] = REPOSITORY.toLowerCase().split('/');
