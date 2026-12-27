@@ -1,6 +1,6 @@
 # Source research: A Hundred Years of Night
 
-Notes from the 1908 text in `docs/source/`. Chapters 1-16 and 23-27 were read in full; the cosmic journey in 17-22 was only sampled.
+Notes from the 1908 text in `docs/source/`. All 27 chapters have been read. Numbers like (l. 3243) are line numbers in the source file.
 Ideas marked **Idea** are ours, not the book's.
 
 ## Files
@@ -22,6 +22,34 @@ In chapter 15 the old man hears a sound like a clock running down. The sun start
 - in the dust where his chair stood lies a body. It is his own
 
 This is our time mechanic, our art brief for the "after" version of each room, and the best scare in the book.
+
+## What the book says about our rules
+
+Vili asked for these four questions to be answered from the book.
+
+| Question | The book's answer | Where |
+|---|---|---|
+| Can things come back from the future? | No. He travels without a body and returns to a study where nothing has changed. Only what he has seen comes with him. **One exception:** the dog, which fell to dust in the future when he touched it, is dust in the present too. | l. 3193, 3422, 4500, 4520 |
+| Do things age where they are left? | Yes, exactly where they stood. The clock weights lie under the clock, the shelf falls by its wall, the body lies where the chair was. | l. 3243, 3249, 3405 |
+| Where does time change? | It always begins in the study, usually in his chair, but the whole house ages at once, up to the roof. | l. 556, 2884, 3010, 3916, 4498 |
+| Can he fail or die? | He fails and wakes up. When his own hands have almost opened the door he faints, comes round about two hours later and bolts it again. In the future he is already dead and goes on watching. The real end comes once, in the middle of a word. | l. 3419, 4846, 5004 |
+
+**The clock is a gauge, not the engine.** The first sound comes from high above the house, like a clock running down. Only then does the study clock race. It stops, and time goes on faster without it (l. 3013-3018, 3064). This supports a late chapter where time moves although the player has not touched the clock.
+
+**Order of decay.** Within about a century: candles, the dog, thick dust, rusted fender, clock chains, bookshelf, cupboard. Much later: all furniture, woodwork and plaster, then window glass and mortar. Stone lasts longest, and the house lasts far longer than it should (l. 3035-3452). Iron rusts away, brass only turns green. This is the base for the consequence table.
+
+**The house has a building history we can use:**
+- it had stood empty for more than eighty years when he bought it (l. 522)
+- a stranger rode to the house, and three months later returned with a woman and donkeys carrying their goods (l. 5138-5146). The book does not say what happened in between
+- the study door is newer and weaker than the others (l. 1539), so at some point somebody opened that wall
+
+**Not in the book, so entirely ours:** travel to the past, winding the clock, carrying things between times, a key in a wall, knocking on the glass.
+
+**Two conflicts with our plan:**
+- The study windows are barred. In the book the planks go to the weak garden door, never to a window (l. 1545, 1554-1558, 1698-1707). The windows are where faces look in.
+- The house disappears into the ground within the old man's lifetime (l. 5160). Nobody could stand in that room a hundred years later. Yet the vision shows it standing for ages before it burns and falls (l. 3985-4006). What the future shows is therefore not what happens.
+
+Both are now decided in favour of the book: the planks go to the door, and the future is a vision.
 
 ## The story
 
@@ -70,7 +98,7 @@ Few rooms, each used again and again. That is what our art budget needs.
 
 ## Ideas for our version
 
-- **The study puzzle.** In the book the planks come from the basement, and the clock, cupboard and weak door are all in the study. Our first scene can use the real layout almost unchanged.
+- **The study puzzle.** In the book the planks go to the garden door and come from the basement, and the clock, cupboard and weak door are all in the study. Our first scene can use the real layout almost unchanged.
 - **The clock.** The player winds it to change time. It resists more every chapter. In the last one it runs by itself.
 - **The weights.** In the future they lie on the floor as two green cones. They could be the first clue that the clock has stopped being a clock.
 - **Damaged pages.** Missing diary pages are chapters the player must reconstruct. That gives a story reason for the handwriting twist.
