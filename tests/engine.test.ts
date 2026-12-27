@@ -7,6 +7,7 @@ import { hotspotsFor, newGame, perform, talkOptions } from '../src/engine/core/r
 import { type SaveStore, saveSlot } from '../src/engine/core/save';
 import { DEFAULT_SETTINGS, loadSettings, storeSettings } from '../src/engine/core/settings';
 import type { Action, GameState } from '../src/engine/core/types';
+import { readingTime } from '../src/engine/view/captions';
 import { type RoomFlags, room } from './room/room';
 
 function memory(): SaveStore & { data: Map<string, string> } {
@@ -213,5 +214,13 @@ describe('the engine knows nothing about the game', () => {
     for (const word of ['candle', 'garden', 'plank', 'pendulum', 'cabinet', 'hundred years', 'house']) {
       expect(text).not.toContain(word);
     }
+  });
+});
+
+describe('text that goes on by itself', () => {
+  it('leaves ample time to read', () => {
+    // Fifteen letters in a second is an ordinary speed for subtitles.
+    for (const text of ['No.', 'x'.repeat(60), 'x'.repeat(200)])
+      expect(readingTime(text)).toBeGreaterThan(1000 + (text.length / 15) * 960);
   });
 });

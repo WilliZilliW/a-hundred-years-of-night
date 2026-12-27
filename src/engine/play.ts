@@ -3,7 +3,7 @@ import { hotspotsFor, newGame, perform, possibleActions, talkOptions } from './c
 import { type SaveSlot, type SaveStore, saveSlot } from './core/save';
 import { loadSettings, type Settings, storeSettings } from './core/settings';
 import type { Action, Effect, Flags, GameDef, GameState, Line } from './core/types';
-import { Captions } from './view/captions';
+import { Captions, SAME_CLICK } from './view/captions';
 import { Cursor } from './view/cursor';
 import { el } from './view/dom';
 import { HotspotLayer } from './view/hotspots';
@@ -75,6 +75,10 @@ export interface Presentation<F extends Flags> {
 
 /** A cue with this name opens the journal. */
 export const OPEN_JOURNAL = 'journal';
+/** How long a cue plays before a click can skip it. The player may still be clicking through the text before it. */
+const CUE_BEGINS = 700;
+/** How many times the cursor also says in words that a click moves the text on. */
+const TOLD = 5;
 /** An action with this name is offered as a button that leaves a close-up. */
 export const BACK = 'back';
 
@@ -121,6 +125,10 @@ class Player<F extends Flags> implements Running<F> {
   private shown: GameState<F>;
   private skip?: () => void;
   private skipped = false;
+  /** When the player last moved something on, and the moment before which clicks do nothing. */
+  private moved = 0;
+  private deaf = 0;
+  private told = 0;
   private started = false;
   private readonly said: Line[] = [];
 
@@ -216,6 +224,8 @@ class Player<F extends Flags> implements Running<F> {
         else if (effect.type === 'say') await this.sayLine(effect.line, last && !state.talk);
         else await this.playCue(effect.name);
       }
+      // The second half of a double click must not reach the picture and wipe out the last line.
+      await pause(this.moved + SAME_CLICK - performance.now());
     } finally {
       this.shown = state;
       this.setBusy(false);
@@ -244,8 +254,14 @@ class Player<F extends Flags> implements Running<F> {
   private async sayLine(line: Line, last: boolean): Promise<void> {
     this.said.push(line);
     if (this.said.length > 60) this.said.shift();
-    if (last) this.captions.leave(line);
-    else await this.captions.say(line);
+    if (last) {
+      this.captions.leave(line);
+      return;
+    }
+    this.deaf = performance.now() + SAME_CLICK;
+    this.cursor.wait(this.told++ < TOLD ? 'Go on' : '');
+    await this.captions.say(line);
+    this.cursor.wait(undefined);
   }
 
   private async playCue(name: string): Promise<void> {
@@ -259,6 +275,7 @@ class Player<F extends Flags> implements Running<F> {
       return;
     }
     this.skipped = false;
+    this.deaf = performance.now() + CUE_BEGINS;
     this.captions.clear();
     const player = this;
     await cue({
@@ -291,6 +308,10 @@ class Player<F extends Flags> implements Running<F> {
 
   /** A click or a key while something is being shown. */
   private moveOn(): void {
+    const time = performance.now();
+    if (time < this.deaf) return;
+    this.moved = time;
+    this.deaf = time + SAME_CLICK;
     if (this.captions.advance()) return;
     this.skipped = true;
     this.skip?.();
@@ -382,7 +403,7 @@ class Player<F extends Flags> implements Running<F> {
     if (this.busy) {
       if (key === 'Enter' || key === ' ') {
         event.preventDefault();
-        this.moveOn();
+        if (!event.repeat) this.moveOn();
       }
       return;
     }
@@ -405,6 +426,8 @@ class Player<F extends Flags> implements Running<F> {
     root.classList.toggle('plain-text', settings.plainText);
     root.classList.toggle('system-cursor', settings.systemCursor);
     this.captions.soundsOn = settings.captions;
+    this.captions.auto = settings.autoText;
+    root.classList.toggle('still', settings.stillCamera);
     this.sound.apply(settings);
     this.picture.calm = settings.stillCamera;
     if (settings.stillCamera) this.picture.panTo(0, 0);
@@ -634,3 +657,6 @@ class Player<F extends Flags> implements Running<F> {
     });
   }
 }
+
+const pause = (ms: number): Promise<void> =>
+  ms > 0 ? new Promise((done) => window.setTimeout(done, ms)) : Promise.resolve();

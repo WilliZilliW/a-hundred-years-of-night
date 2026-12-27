@@ -6,6 +6,8 @@ export interface Settings {
   ambience: number;
   effects: number;
   captions: boolean;
+  /** Text goes on after time enough to read it, without a click. */
+  autoText: boolean;
   /** Replaces sudden sounds and pictures with slow ones. */
   soft: boolean;
   /** Turns off camera movement and shaking. */
@@ -21,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ambience: 0.8,
   effects: 0.9,
   captions: true,
+  autoText: true,
   soft: false,
   stillCamera: false,
   plainText: false,

@@ -7,7 +7,62 @@ const folder = process.argv[2] ?? 'screenshots';
 const url = process.argv[3] ?? 'http://localhost:5173/';
 mkdirSync(folder, { recursive: true });
 
+/** Writes down every text in the box and how long it was there, in milliseconds. */
+const watchText = (game) =>
+  game.run(`window.texts = []; (function look() {
+    const line = document.querySelector('.captions .line');
+    const text = line.hidden ? '' : line.querySelector('.text').textContent;
+    const now = performance.now();
+    if (texts.at(-1)?.text !== text) texts.push({ text, from: now, ms: 0, waits: !line.querySelector('.more').hidden });
+    texts.at(-1).ms = now - texts.at(-1).from;
+    requestAnimationFrame(look);
+  })()`);
+const textsSeen = async (game) =>
+  JSON.parse(await game.run('JSON.stringify(texts)')).filter((t) => t.text);
+const DOOR = ['All three bolts', 'It is bending', 'And the clock has stopped'];
+
 const checks = {
+  async 'text goes on without a click'(game) {
+    await game.begin();
+    await game.until('!running.busy', 40_000);
+    await game.tap('.hotspots [data-id="right-wall"]');
+    await watchText(game);
+    await game.sleep(1500);
+    await game.shot(`${folder}/check-text-waits.png`);
+    await game.until('!running.busy', 40_000);
+    const seen = (await textsSeen(game)).slice(-3);
+    assert.deepEqual(seen.map((t, i) => t.text.startsWith(DOOR[i])), [true, true, true]);
+    assert.deepEqual(seen.map((t) => t.waits), [true, true, false]);
+    for (const { text, ms } of seen.slice(0, 2)) assert.ok(ms > 1400 + 60 * text.length, `${ms} ms: ${text}`);
+    await game.sleep(500);
+    await game.tap('.captions .line');
+    assert.equal(await game.run('document.querySelector(".captions .line").hidden'), true);
+    assert.equal((await game.state()).view, 'door');
+  },
+  async 'text waits if the player wants that'(game) {
+    await game.begin();
+    await game.settle();
+    await game.tap('.hotspots [data-id="right-wall"]');
+    await game.sleep(9000);
+    const text = () => game.run('document.querySelector(".captions .line .text").textContent');
+    assert.ok((await text()).startsWith(DOOR[0]));
+    assert.equal(await game.run('running.busy'), true);
+    // The window is higher than the picture, so this is on the black bar.
+    await game.click(6, 6);
+    await game.until(`document.querySelector(".captions .line .text").textContent.startsWith("${DOOR[1]}")`);
+  },
+  async 'hurried clicks skip no text'(game) {
+    await game.begin();
+    await game.settle();
+    await watchText(game);
+    const [x, y] = await game.run(`(() => { const b = document.querySelector('[data-id="right-wall"]').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()`);
+    for (const end = Date.now() + 1500; Date.now() < end; await game.sleep(90)) await game.click(x, y);
+    await game.settle();
+    const seen = (await textsSeen(game)).filter((t) => DOOR.some((d) => t.text.startsWith(d)));
+    assert.equal(seen.length, 3);
+    for (const { text, ms } of seen.slice(0, 2)) assert.ok(ms > 300, `${ms} ms: ${text}`);
+    assert.ok(seen[1].from - seen[0].from > 1000, 'the door was not seen to bend');
+  },
   async 'keyboard only'(game) {
     await game.begin();
     await game.settle();
@@ -89,10 +144,13 @@ const checks = {
   },
 };
 
-const small = { width: 1024, height: 576, settings: { textSize: 1.5 } };
+const windows = {
+  'a small window with the largest text': { width: 1024, height: 576, settings: { textSize: 1.5 } },
+  'text waits if the player wants that': { width: 1200, height: 900, settings: { autoText: false } },
+};
 const results = await Promise.all(
   Object.entries(checks).map(async ([name, check]) => {
-    const game = await openGame(url, name.startsWith('a small') ? small : {});
+    const game = await openGame(url, windows[name] ?? {});
     try {
       await game.until('!!document.querySelector(".title-screen .main:not(:disabled)")');
       await check(game);

@@ -127,7 +127,7 @@ Tags in brackets point to the source list at the end. **[book]** means the 1908 
 
 **A3. Never by sound alone.** Every sound that carries meaning has a caption, including where it comes from. [GAG]
 
-**A4. Readable text.** Large by default, high contrast, resizable. Handwriting always has a plain-text view. The player sets the pace and can read everything again. [GAG]; the handwriting rule is [ours]
+**A4. Readable text.** Large by default, high contrast, resizable. Handwriting always has a plain-text view. The player sets the pace and can read everything again. [GAG] The game never stops to wait for a click without saying so: text that has more after it goes on by itself after ample time to read, a click anywhere is faster, a hurried second click does not skip a line, and a setting turns the timing off. The rules on handwriting and waiting are [ours]
 
 **A5. Settings before the first sound.** Content warnings, captions, volumes and the softer mode come up before anything else. Separate volumes for music, effects and speech. [GAG]; content warnings are [ours]
 

@@ -2,7 +2,7 @@ import type { Settings } from '../core/settings';
 import { el } from './dom';
 
 type Numeric = 'volume' | 'ambience' | 'effects';
-type Switch = 'captions' | 'soft' | 'stillCamera' | 'plainText' | 'systemCursor';
+type Switch = 'captions' | 'autoText' | 'soft' | 'stillCamera' | 'plainText' | 'systemCursor';
 
 /** The settings, used both on the opening screen and during the game. */
 export function settingsForm(settings: Settings, change: (changes: Partial<Settings>) => void): HTMLElement {
@@ -48,6 +48,7 @@ export function settingsForm(settings: Settings, change: (changes: Partial<Setti
     { class: 'settings' },
     toggle('soft', 'Gentler scares', 'Sudden sounds and pictures come slowly instead. Nothing is left out.'),
     toggle('captions', 'Describe sounds', 'Shows important sounds as text.'),
+    toggle('autoText', 'Text goes on by itself', 'After time enough to read it. A click anywhere is faster.'),
     toggle('stillCamera', 'Still picture', 'No camera movement, no shaking and no flickering grain.'),
     toggle('plainText', 'Plain letters', 'Handwriting is shown in an ordinary typeface.'),
     toggle('systemCursor', 'Normal cursor', 'Uses the cursor of your computer.'),

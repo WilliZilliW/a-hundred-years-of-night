@@ -1,15 +1,21 @@
 import type { Line } from '../core/types';
 import { el } from './dom';
 
+/** Milliseconds in which a second click still belongs to the first one, so that it does not skip what nobody has read. */
+export const SAME_CLICK = 350;
+
+/** Milliseconds that are enough to read a text without hurry, also for someone who reads a foreign language. */
+export const readingTime = (text: string): number => 1500 + 65 * text.length;
+
 /** Spoken lines, choices in a conversation and descriptions of sounds. */
 export class Captions {
   private readonly speaker = el('span', { class: 'speaker' });
   private readonly text = el('span', { class: 'text' });
-  private readonly more = el('span', { class: 'more', 'aria-hidden': 'true' }, '▾');
+  private readonly more = el('span', { class: 'more', 'aria-hidden': 'true' });
   private readonly options = el('div', { class: 'options' });
   private readonly line = el(
     'div',
-    { class: 'line', 'aria-live': 'polite', hidden: true },
+    { class: 'line', 'aria-live': 'polite', hidden: true, click: () => this.close() },
     this.speaker,
     this.text,
     this.more,
@@ -17,15 +23,20 @@ export class Captions {
   private readonly sound = el('div', { class: 'sound', 'aria-live': 'polite', hidden: true });
   readonly root = el('div', { class: 'captions' }, this.sound, this.line, this.options);
   private next?: () => void;
+  private readTimer = 0;
+  private since = 0;
   private soundTimer = 0;
   private soundSince = 0;
   soundsOn = true;
+  /** Moves on without a click when the text has had time to be read. */
+  auto = true;
 
-  /** Shows a line and waits until the player moves on. */
+  /** Shows a line and waits until the player moves on, or until it has had time to be read. */
   say(line: Line): Promise<void> {
     this.put(line, true);
     return new Promise((done) => {
       this.next = done;
+      this.goOnLater(line.text);
     });
   }
 
@@ -38,8 +49,12 @@ export class Captions {
   advance(): boolean {
     const next = this.next;
     this.next = undefined;
-    next?.();
-    return next !== undefined;
+    window.clearTimeout(this.readTimer);
+    if (!next) return false;
+    this.more.hidden = true;
+    this.line.classList.remove('waits');
+    next();
+    return true;
   }
 
   get waiting(): boolean {
@@ -72,11 +87,31 @@ export class Captions {
     }, ms);
   }
 
+  /** The last line has nothing after it. A click on it puts it away. */
+  private close(): void {
+    if (this.next || performance.now() - this.since < SAME_CLICK) return;
+    this.line.hidden = true;
+  }
+
+  private goOnLater(text: string): void {
+    if (!this.auto) return;
+    this.readTimer = window.setTimeout(() => {
+      // Nobody reads a page that is not on the screen.
+      if (document.hidden)
+        document.addEventListener('visibilitychange', () => this.next && this.goOnLater(text), {
+          once: true,
+        });
+      else this.advance();
+    }, readingTime(text));
+  }
+
   private put(line: Line, waits: boolean): void {
+    this.since = performance.now();
     this.speaker.textContent = line.speaker ?? '';
     this.speaker.hidden = !line.speaker;
     this.text.textContent = line.text;
     this.more.hidden = !waits;
+    this.line.classList.toggle('waits', waits);
     this.line.hidden = false;
   }
 }

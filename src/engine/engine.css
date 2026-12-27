@@ -49,6 +49,11 @@ html.system-cursor .cursor .shape {
   pointer-events: none;
 }
 
+/* Text moves on from a click anywhere, also on the black bars beside the picture. */
+.shield {
+  position: fixed;
+}
+
 [hidden] {
   display: none !important;
 }
@@ -220,8 +225,17 @@ button {
   max-width: calc(990 * var(--u));
   padding: 0.5em 1em;
   background: var(--veil);
+  border: 1px solid transparent;
   border-radius: calc(8 * var(--u));
   text-wrap: pretty;
+}
+
+.captions .line.waits {
+  border-color: rgb(240 192 112 / 60%);
+}
+
+.captions .line:not(.waits) {
+  pointer-events: auto;
 }
 
 .captions .sound {
@@ -239,8 +253,24 @@ button {
 }
 
 .captions .more {
-  margin-left: 0.5em;
-  color: var(--glow);
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-left: 0.6em;
+  vertical-align: -0.12em;
+  background:
+    center / contain no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23f0c070' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 7l10 9 10-9M6 16l10 9 10-9'/%3E%3C/svg%3E");
+}
+
+html:not(.still) .captions .more {
+  animation: go-on 1.4s ease-in-out infinite;
+}
+
+@keyframes go-on {
+  50% {
+    transform: translateY(0.18em);
+  }
 }
 
 .captions .options {
