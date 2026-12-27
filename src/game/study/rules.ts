@@ -1,4 +1,4 @@
-import type { Action, GameDef } from '../../engine/core/types';
+import type { Action, GameDef, GameState } from '../../engine/core/types';
 import { beforeSpots } from './before';
 import { clockSpots } from './clock';
 import { hints } from './hints';
@@ -14,7 +14,12 @@ const emptyHands = (turn: StudyTurn) =>
 
 export const study: GameDef<StudyFlags> = {
   id: 'hundred-years',
-  version: 1,
+  version: 2,
+  migrate: (saved) => {
+    // Version 1 did not have the moment in which he understands. Whoever had started the clock has it behind them.
+    const state = saved as GameState<StudyFlags>;
+    return { ...state, flags: { ...state.flags, understood: state.flags.ran } };
+  },
   start: () => ({ view: 'room', variant: 'now', flags: { ...START } }),
   opening: (turn) => {
     turn.say(

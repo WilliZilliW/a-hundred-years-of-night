@@ -481,14 +481,20 @@ export const nowSpots: Spot[] = [
       turn.cue('clock-runs');
       turn.set({ ran: true });
       turn.go({ variant: 'later' });
+      turn.cue('reel');
+      // He does not understand what he sees. That comes later, when the player has looked closer.
       turn.say(
-        'It has stopped again. So has everything else.',
-        'This is my room. That is my table. The dust on it is not a year\u2019s dust, nor ten years\u2019. I would call it a hundred.',
+        'No.',
+        'The candles were lit. My hand was on the pendulum. That was a moment ago. What is this?',
+        'It cannot be my room. But that is my table, and that is my chair.',
+        'I am asleep, then, or I have a fever. I bite my hand to wake myself. It hurts, and I am still standing here.',
+        'I shout for my sister. She was asleep upstairs. I shout until I have no breath left.',
       );
+      turn.cue('no-answer');
       turn.cue('stone-falls');
       turn.say(
-        'A stone has come out of the wall, over by the garden door.',
-        'The door is not in the wall either. It is lying on the floor.',
+        'I cry out. It is only a stone, out of the wall, over by the garden door.',
+        'The door is not in the wall either. It is lying on the floor. Who has done this? When?',
       );
     },
   }),

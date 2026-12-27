@@ -68,6 +68,8 @@ export interface Presentation<F extends Flags> {
   cues: Record<string, Cue<F>>;
   /** Called whenever a state is about to be shown. */
   follow?: (state: Readonly<GameState<F>>) => void;
+  /** How many milliseconds a new place takes to come out of the dark. Normally only a moment. */
+  arrival?: (from: Readonly<GameState<F>>, to: Readonly<GameState<F>>) => number | undefined;
   journal?: (state: Readonly<GameState<F>>) => JournalPage;
   hintsTitle: string;
   hintsIntro: string;
@@ -248,7 +250,7 @@ class Player<F extends Flags> implements Running<F> {
     await this.picture.darken(1, 140);
     this.show.follow?.(state);
     await this.picture.show(next, 0);
-    await this.picture.darken(0, 220);
+    await this.picture.darken(0, this.show.arrival?.(before, state) ?? 220);
   }
 
   private async sayLine(line: Line, last: boolean): Promise<void> {

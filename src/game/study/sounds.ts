@@ -9,6 +9,7 @@ const EFFECTS = [
   'clock-runs',
   'clock-forward',
   'clock-back',
+  'heart',
   'stone-falls',
   'rust',
   'creak',

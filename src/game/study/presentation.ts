@@ -7,7 +7,7 @@ import { bareLook, LightUniforms, oilLook, photographLook } from './looks';
 import { Mood } from './mood';
 import { type Sight, sightOf } from './sight';
 import { loops, sounds } from './sounds';
-import type { StudyFlags } from './state';
+import { lost, type StudyFlags } from './state';
 
 const icon = (id: string) => `${import.meta.env.BASE_URL}art/study/icons/${id}.webp`;
 
@@ -38,6 +38,8 @@ export const presentation: Presentation<StudyFlags> = {
   loops,
   cues: createCues(mood),
   follow: (state) => light.follow(state),
+  // The first sight of the empty house comes slowly out of the dark.
+  arrival: (from, to) => (from.variant === 'now' && lost(to) ? 2600 : undefined),
   journal,
   hintsTitle: 'In the margin',
   hintsIntro: 'Somebody has been writing here. The hand is not his. Ask, and there is a little more of it.',

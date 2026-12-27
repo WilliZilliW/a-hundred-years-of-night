@@ -78,9 +78,37 @@ export function createCues(mood: Mood): Record<string, C> {
       }
       await stage.picture.darken(1, stage.skipped ? 200 : 900);
       await stage.wait(900);
-      stage.sound.hush(1, 1);
     },
-    'stone-falls': heard('stone-falls', 'A stone drops on the floor', { wait: 1300, pan: 0.6, shake: 4 }),
+    /** The first sight of the empty house. Silence, then his own heart, and he nearly faints. */
+    reel: async (stage) => {
+      stage.sound.play('heart');
+      stage.describe('A heart beats, hard and fast. There is no other sound');
+      if (!stage.settings.stillCamera)
+        stage.picture.tween(6000, (t) => {
+          const sway = Math.sin(Math.PI * t);
+          stage.picture.shake = [Math.sin(t * 10) * 9 * sway, Math.cos(t * 7) * 5 * sway];
+        });
+      await stage.wait(900);
+      await stage.picture.darken(stage.skipped ? 0 : 0.55, 1000);
+      await stage.picture.darken(0, 1500);
+      stage.sound.hush(1, 7);
+    },
+    /** The moment he understands. The room goes quiet and dark round him, slowly. */
+    'sinks-in': async (stage) => {
+      stage.sound.hush(0, 1);
+      stage.describe('Every sound goes far away');
+      await stage.picture.darken(0.6, 1400);
+      await stage.wait(900);
+      await stage.picture.darken(0, 1800);
+      stage.sound.hush(1, 8);
+    },
+    'no-answer': async (stage) => {
+      stage.sound.hush(0, 0.4);
+      stage.describe('No answer');
+      await stage.wait(2400);
+      stage.sound.hush(1, 3);
+    },
+    'stone-falls': heard('stone-falls', 'A stone drops on the floor', { wait: 1300, pan: 0.6, shake: 8 }),
     rust: heard('rust', 'Rust, trickling', { wait: 700 }),
     'clock-to-before': change('clock-back', 'The clock whirrs backwards'),
     'clock-to-now': change('clock-forward', 'The clock whirrs'),

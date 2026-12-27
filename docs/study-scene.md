@@ -72,6 +72,10 @@ Nobody is ever seen in the past. The builders' tea is always still steaming.
 ## The clock
 
 1. **First time.** The clock stops the moment the door first bends, and the room goes quiet. The hands are stiff, but the pendulum can be set going. Then the clock runs away. The window flickers between day and night, slowly enough to be safe (A1), the candles go out together, and dust falls. The room stops a hundred years on.
+   - **It is the biggest thing that has ever happened to him**, and he does not understand it. The ruin comes slowly out of the dark, there is no sound but his heart, and he nearly faints. He denies it, takes it for a dream or a fever, bites his hand, and shouts for his sister. Nobody answers.
+   - **He understands it only when the player looks closer:** at the paper, the rusted key or the clock, whichever comes first. The way home goes by the clock, so nobody misses it. Only then does he say "a hundred years", and that everyone he knows must be dead.
+   - Until he has got home once, he is not dry about anything in that room. His usual humour comes back on later visits.
+   - The first return home and the first noon in the past have their own, shorter shock.
 2. **From then on** the hands move. The dial has three large marks, one for each time, one click each.
 3. **Rules the player learns:**
    - What he picks up comes with him, but never to a time earlier than the one he took it from. So nothing can exist twice.

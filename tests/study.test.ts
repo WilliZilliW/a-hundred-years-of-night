@@ -93,6 +93,52 @@ describe('the way through', () => {
   });
 });
 
+describe('the first journey', () => {
+  const said = (state: GameState<StudyFlags>, action: Action) =>
+    perform(study, state, action)
+      .effects.flatMap((e) => (e.type === 'say' ? [e.line.text] : []))
+      .join(' ');
+  const arrived = () => run(start);
+
+  it('does not let him understand at once', () => {
+    const stopped = run(start.slice(0, -1));
+    expect(said(stopped, click('pendulum'))).not.toMatch(/years/);
+    expect(arrived().flags.understood).toBe(false);
+  });
+
+  it('lets him understand at the first proof, once, whichever it is', () => {
+    const proofs = [
+      [click('table-later')],
+      [click('right-wall-later'), click('hollow')],
+      [click('clock-later')],
+    ];
+    for (const proof of proofs) {
+      const before = run(proof.slice(0, -1), arrived());
+      const last = proof.at(-1) as Action;
+      expect(said(before, last)).toMatch(/a hundred years went by/);
+      const after = run([last], before);
+      expect(after.flags.understood).toBe(true);
+      for (const other of ['table-later', 'clock-later'])
+        expect(said(after.view === 'room' ? after : run([back], after), click(other))).not.toMatch(/went by/);
+    }
+  });
+
+  it('gives him his dry humour back on the next visit', () => {
+    const chair = click('armchair-later');
+    expect(said(arrived(), chair)).not.toMatch(/offended/);
+    const again = run(
+      [click('clock-later'), click('mark-now'), click('clock'), click('mark-later')],
+      arrived(),
+    );
+    expect(said(again, chair)).toMatch(/offended/);
+  });
+
+  it('opens saves from before this moment existed', () => {
+    const { understood: _, ...flags } = arrived().flags;
+    expect(study.migrate?.({ ...arrived(), flags }, 1)?.flags).toEqual({ ...flags, understood: true });
+  });
+});
+
 describe('every order of actions', () => {
   let result: ReturnType<typeof explore<StudyFlags>>;
   beforeAll(() => {
@@ -113,6 +159,10 @@ describe('every order of actions', () => {
   });
 
   const wrong = (rule: (s: GameState<StudyFlags>) => boolean) => result.visited.filter((s) => !rule(s));
+
+  it('never lets him leave the first ruin without understanding it', () => {
+    expect(wrong((s) => !s.flags.ran || s.variant === 'later' || s.flags.understood)).toEqual([]);
+  });
 
   it('shows the later time before the time of the builders', () => {
     expect(wrong((s) => !s.flags.sawBefore || s.flags.ran)).toEqual([]);

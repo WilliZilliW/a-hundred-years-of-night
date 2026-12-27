@@ -1,10 +1,28 @@
 import type { HotspotDef } from '../../engine/core/types';
 import { areaOf } from './layout';
-import type { StudyFlags } from './state';
+import { lost, type StudyFlags, type StudyTurn } from './state';
 
 type Spot = HotspotDef<StudyFlags>;
 
 const later = (spot: Omit<Spot, 'variants'>): Spot => ({ ...spot, variants: ['later'] });
+
+/**
+ * He grasps what has happened, once, at the first thing that proves it: the paper, the key or the clock.
+ * The only way home goes by the clock, so nobody misses it.
+ */
+export function understand(turn: StudyTurn, proof: string): boolean {
+  if (!lost(turn.state) || turn.state.flags.understood) return false;
+  turn.set({ understood: true });
+  turn.say(proof);
+  turn.cue('sinks-in');
+  turn.say(
+    'Nobody has done this to my room. It has happened to it, the slow way, one grain of dust on another.',
+    'That is not the work of a night, nor of ten years. I think that it would take a hundred. I touched a clock, and a hundred years went by.',
+    'It is not possible. I say so aloud, twice. Nothing changes.',
+    'Then my sister is dead. Everybody I have ever known is dead. And there is candle wax on my sleeve, and it is still soft.',
+  );
+  return true;
+}
 
 /** A hundred years on. He can look and touch, and nothing there can be kept. */
 export const laterSpots: Spot[] = [
@@ -30,7 +48,10 @@ export const laterSpots: Spot[] = [
     area: areaOf('room', 'clock'),
     label: 'The clock',
     kind: 'go',
-    click: (turn) => turn.go({ view: 'clock' }),
+    click: (turn) => {
+      turn.go({ view: 'clock' });
+      understand(turn, 'The brass has gone green. I wound this clock tonight, and the brass was bright.');
+    },
   }),
   later({
     id: 'window-later',
@@ -52,7 +73,9 @@ export const laterSpots: Spot[] = [
     kind: 'look',
     click: (turn) =>
       turn.say(
-        'It leans in its frame. Beyond it there is a passage, and no stairs. I do not call this time.',
+        lost(turn.state)
+          ? 'It leans in its frame. Beyond it there is a passage, and no stairs. She was up there. I do not call again.'
+          : 'It leans in its frame. Beyond it there is a passage, and no stairs. I do not call this time.',
       ),
   }),
   later({
@@ -81,7 +104,11 @@ export const laterSpots: Spot[] = [
     label: 'Pier-glass',
     kind: 'look',
     click: (turn) =>
-      turn.say('The silver has gone. It shows me the wall behind it, and not a great deal of myself.'),
+      turn.say(
+        lost(turn.state)
+          ? 'The silver has gone. I look for my face in it, and I cannot be sure that I find one. My hands I can see. They are shaking.'
+          : 'The silver has gone. It shows me the wall behind it, and not a great deal of myself.',
+      ),
   }),
   later({
     id: 'shelf-later',
@@ -97,7 +124,12 @@ export const laterSpots: Spot[] = [
     area: areaOf('room', 'armchair'),
     label: 'Armchair',
     kind: 'look',
-    click: (turn) => turn.say('Springs. I find that I am a little offended.'),
+    click: (turn) =>
+      turn.say(
+        lost(turn.state)
+          ? 'I sat in it this evening. Springs. I must not sit down now. I do not think that I should get up again.'
+          : 'Springs. I find that I am a little offended.',
+      ),
   }),
   later({
     id: 'table-later',
@@ -105,11 +137,17 @@ export const laterSpots: Spot[] = [
     area: areaOf('room', 'table'),
     label: 'Heap of paper',
     kind: 'look',
-    click: (turn) =>
+    click: (turn) => {
+      const first = understand(
+        turn,
+        'My diary was here. This is paper gone as soft as felt, and it comes apart when I breathe on it. I wrote in it tonight.',
+      );
+      if (first) return;
       turn.vary('paper', [
         'Paper gone as soft as felt. It comes apart when I breathe on it.',
         'There is one line I can still make out. It is on my own paper, and it is not in my hand.',
-      ]),
+      ]);
+    },
   }),
 
   // By the door
@@ -189,10 +227,9 @@ export const laterSpots: Spot[] = [
       else {
         turn.set({ rust: true });
         turn.cue('rust');
-        turn.say(
-          'A cabinet key. I close my fingers on it, and there is nothing in them but red dust.',
-          'A hundred years too late. All that time it was in my own wall.',
-        );
+        const key = 'A cabinet key. I close my fingers on it, and there is nothing in them but red dust.';
+        if (!understand(turn, key)) turn.say(key);
+        turn.say('A hundred years too late. All that time it was in my own wall.');
       }
     },
   }),

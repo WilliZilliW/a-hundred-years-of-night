@@ -21,11 +21,15 @@ export function journal({ flags, variant }: State): JournalPage {
   ];
   if (flags.bent)
     paragraphs.push('Ten past two. The door is bending inwards. The clock stopped as it began.');
-  if (flags.ran)
+  if (flags.ran && !flags.understood)
+    paragraphs.push(
+      'The clock ran on. I do not know what has happened. This is my room, and it is a ruin, and nobody answers.',
+    );
+  else if (flags.ran)
     paragraphs.push(
       flags.sawBefore
         ? 'The clock goes to three marks. A ring: a hundred years from now. A flame: tonight. A stone on a stone: the summer the builders were here.'
-        : 'The clock ran on, and I stood in this room a hundred years from now. The garden door was lying on the floor. There are two marks on the dial besides that one.',
+        : 'The clock ran on, and I stood in this room a hundred years from now, and shouted for my sister. Nobody came. The garden door was lying on the floor. There are two marks on the dial besides that one.',
     );
   if (flags.ran && flags.keyStone !== 'empty' && !flags.cabinetOpen)
     paragraphs.push('A key, in the wall beside the door, behind a stone with a flame cut in it.');

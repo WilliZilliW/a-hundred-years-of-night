@@ -7,6 +7,8 @@ export type StudyFlags = {
   bent: boolean;
   /** The clock has run ahead for the first time. Its hands can be moved from then on. */
   ran: boolean;
+  /** He has grasped that the ruined room is his own, a hundred years on. */
+  understood: boolean;
   /** He has been in the time of the builders. */
   sawBefore: boolean;
   /** He has come back from the time of the builders at least once. */
@@ -41,6 +43,7 @@ export type StudyTurn = Turn<StudyFlags>;
 export const START: StudyFlags = {
   bent: false,
   ran: false,
+  understood: false,
   sawBefore: false,
   returned: false,
   pressure: 0,
@@ -63,6 +66,11 @@ export const START: StudyFlags = {
 export function presence({ variant, flags }: State): boolean {
   if (variant !== 'now') return false;
   return (flags.bent && !flags.ran) || (flags.planks !== 'inside' && flags.braced < 3);
+}
+
+/** He is in the empty house for the first time, and has not been anywhere else yet. He does not know that he can get home. */
+export function lost({ variant, flags }: State): boolean {
+  return variant === 'later' && flags.blind === 0 && !flags.sawBefore;
 }
 
 export function pressureFor(flags: StudyFlags): StudyFlags['pressure'] {

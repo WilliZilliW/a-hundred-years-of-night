@@ -13,6 +13,7 @@ const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/M
 export const START = {
   bent: false,
   ran: false,
+  understood: false,
   sawBefore: false,
   returned: false,
   pressure: 0,
@@ -35,6 +36,7 @@ export const START = {
 export const ALMOST = {
   bent: true,
   ran: true,
+  understood: true,
   sawBefore: true,
   returned: true,
   pressure: 4,

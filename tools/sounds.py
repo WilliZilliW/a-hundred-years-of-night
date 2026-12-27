@@ -323,6 +323,28 @@ def clock_change(rng, up):
     return room(out, rng, 0.9, 0.3)
 
 
+def heart(rng):
+    """His own heart from the inside. It races, and slows down a little, and he breathes as if he had been running."""
+    length = 9.0
+    t = seconds(0.4)
+    out = np.zeros(int(length * RATE))
+    at, gap = 0.05, 0.46
+    while at < length - 0.8:
+        gain = 1 - 0.75 * (at / length) ** 1.5
+        for delay, pitch, size in ((0, 52, 1.0), (0.17, 66, 0.6)):
+            # The overtones carry it on small loudspeakers.
+            beat = np.sin(2 * np.pi * pitch * t * (1 + 0.5 * np.exp(-t * 40)))
+            beat = np.tanh(2.2 * beat) * np.exp(-t / 0.07) * np.minimum(t / 0.006, 1)
+            put(out, beat, at + delay, gain * size)
+        at += gap * rng.uniform(0.98, 1.02)
+        gap += 0.018
+    out = band(out, 30, 420)
+    for i in range(5):
+        x = band(noise(0.75, rng), 500, 2100, 1.5) * np.sin(np.pi * seconds(0.75) / 0.75) ** 2
+        put(out, x, 0.9 + i * 1.45, 0.05 * (1 - i * 0.12))
+    return room(out, rng, 0.3, 0.05, 900)[:, : int(length * RATE)]
+
+
 def stone_falls(rng):
     out = np.zeros(int(2.4 * RATE))
     put(out, scrape(rng, 0.35, 300, 2600, 120), 0, 0.12)
@@ -618,6 +640,7 @@ SOUNDS = {
     "long-push": (long_push, -5, 39),
     "leaves": (leaves, -11, 40),
     "pen": (pen, -20, 41),
+    "heart": (heart, -7, 42),
 }
 
 

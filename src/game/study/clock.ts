@@ -1,6 +1,6 @@
 import type { HotspotDef } from '../../engine/core/types';
 import { areaOf, layout, onWall, project } from './layout';
-import { pressureFor, type State, type StudyFlags, type StudyTurn, type Time } from './state';
+import { lost, pressureFor, type State, type StudyFlags, type StudyTurn, type Time } from './state';
 
 /** Where the three marks sit on the dial: angle in degrees, clockwise from the top. */
 export const MARKS: Record<Time, { angle: number; label: string; known: string }> = {
@@ -58,6 +58,10 @@ export const clockSpots: HotspotDef<StudyFlags>[] = [
           'They have put a sheet over it to keep the lime out. It is going, under there. Nobody has wound it.',
           'I asked the builders about it once, by letter. They wrote back that it had been in the room when they came.',
         ]);
+      else if (lost(turn.state))
+        turn.say(
+          'Still ticking. I hold on to the case until the floor keeps still. The hands will move now, and one of the marks is a flame, like a candle\u2019s. Let it go both ways.',
+        );
       else if (variant === 'later')
         turn.vary('clock-later', [
           'The chains have gone. The weights are two green cones on the floor of the case. It is still ticking.',
@@ -98,8 +102,9 @@ function goBefore(turn: StudyTurn): void {
   turn.go({ variant: 'before', view: 'room' });
   if (first)
     turn.say(
-      'Daylight. Lime, and sawn wood, and rooks somewhere.',
-      'This is the summer the builders were in. The garden door has not been hung yet. They have gone out to their dinner, and I have the room to myself.',
+      'Daylight. In the middle of the night, daylight. Lime, and sawn wood, and rooks somewhere.',
+      'I know that smell. This is the summer the builders were in. That was eleven years ago, and their tea is still hot.',
+      'I stand quite still, as if I might frighten it off. The garden door has not been hung yet. They have gone out to their dinner, and I have the room to myself.',
     );
   else turn.vary('arrive-before', ['Noon again. The same noon.']);
 }
@@ -117,7 +122,7 @@ function goLater(turn: StudyTurn): void {
 
 function comeBack(turn: StudyTurn, from: Time): void {
   const first = from === 'before' && !turn.state.flags.returned;
-  const firstEver = !turn.state.flags.sawBefore;
+  const firstHome = turn.state.flags.blind === 0;
   const old = turn.state.flags.pressure;
   turn.set({
     returned: turn.state.flags.returned || from === 'before',
@@ -127,8 +132,14 @@ function comeBack(turn: StudyTurn, from: Time): void {
   const pressure = pressureFor(turn.state.flags);
   turn.set({ pressure });
   turn.go({ variant: 'now', view: 'room' });
+  if (firstHome)
+    turn.say(
+      'Candles. I hold my hand to the flame until it hurts, to be sure of it.',
+      'A board creaks upstairs. My sister, turning over in her sleep. I stand and listen until I can trust my own breath.',
+      'I look for the dust on my sleeves, and there is none. I could call it a dream. I should very much like to.',
+    );
   if (pressure > old && pressure === 2) {
-    turn.say('Tonight. By my watch I have been gone for no time at all.');
+    turn.say('By my watch I have been gone for no time at all.');
     turn.cue('creak');
     turn.say('The top bolt has bent since I last looked.');
   } else if (pressure > old && pressure === 3) {
@@ -137,9 +148,9 @@ function comeBack(turn: StudyTurn, from: Time): void {
     turn.say(
       'There is a gap down the edge of the garden door. Cold air comes through it, and stops, and comes again.',
     );
-  } else if (firstEver)
+  } else if (firstHome)
     turn.say(
-      'Tonight. The same candles, the same door, leaning. By my watch I have been gone for no time at all.',
+      'By my watch I have been gone for no time at all. The door is leaning, but it is still in the wall. It has not got in yet.',
     );
   else turn.vary('arrive-now', ['Tonight. The candles have not burnt down by a hair.', 'Tonight, still.']);
 }
