@@ -301,8 +301,8 @@ vec3 look(vec2 at) {
 }
 
 /**
- * The same painting in three ages. Before it is not finished: canvas, drawing and first washes show round what
- * the painter cared for. Now it is whole. A hundred years later it is faded, cracked and flaking.
+ * The same painting in three ages. Before it is not finished: canvas, drawing and first washes show at its edges.
+ * Now it is whole. A hundred years later it is faded and cracked, and its edges flake.
  */
 export function ageingLook(light: LightUniforms): Look {
   return {

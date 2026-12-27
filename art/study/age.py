@@ -25,12 +25,12 @@ from paint import blur, encode, field, film, grey, guide_of, half_size, light, l
 W, H = 1920, 1080
 LAYOUT = json.loads((pathlib.Path(__file__).resolve().parents[2] / "src/game/study/layout.json").read_text())
 
-# What the painter began with, and how far from it the brush went on, in pixels. The rest was to be done later.
+# What is painted even where it comes near the edge of the canvas. The play is there too.
 FINISHED = {
-    "room": {"gardenDoor": 210, "keyWall": 210, "looseStone": 110, "cabinet": 130, "clock": 100, "table": 60},
-    "door": {"gardenDoor": 200, "keyWall": 260, "stop": 160, "looseStone": 120},
-    "cabinet": {"cabinet": 280},
-    "clock": {"dial": 330, "pendulum": 260},
+    "room": ["gardenDoor", "keyWall", "sideWindow", "looseStone", "cabinet", "clock", "table"],
+    "door": ["gardenDoor", "keyWall", "stop", "looseStone", "sideWindow", "cabinet"],
+    "cabinet": ["cabinet", "looseStone"],
+    "clock": ["dial", "pendulum"],
 }
 # What the player must be able to read a hundred years on. No paint falls off here.
 KEPT = {
@@ -166,10 +166,10 @@ def unfinished(cache, view):
     job = {"name": f"{view}-before", "view": view, "time": "before"}
     z = load(cache, job)
     guide = guide_of(light(z, job), "before")
-    # The work goes out from what the painter cared for, and stops well inside the canvas.
-    reach = np.max([1 - smooth(away(view, [name]), 0, 2 * far) for name, far in FINISHED[view].items()], 0)
-    margin = smooth(from_edge() + 40 * field(H, W, 90, 51), 20, 170)
-    done = reach * (0.35 + 0.65 * margin) + (0.14 * field(H, W, 130, 52) + 0.05 * field(H, W, 30, 53)) * smooth(1 - reach, 0.02, 0.3)
+    # The room is painted. Only towards the edges of the canvas the work was left for later.
+    rough = 34 * field(H, W, 110, 51) + 16 * field(H, W, 34, 53)
+    margin = smooth(from_edge() + rough, -10, 175)
+    done = np.maximum(margin, 0.95 * (1 - smooth(away(view, FINISHED[view]) + 0.5 * rough, 0, 70)))
     ids, height, _, _ = strokes(guide, [0, 0, W, H], lambda n, chance: done > [0.4, 0.46, 0.52, 0.57, 0.6][n] + 0.2 * (chance - 0.5))
     full = np.repeat(np.repeat(smooth(done, 0.6, 0.85), 2, 0), 2, 1)
     # At the end of a stroke the brush is nearly dry, and the canvas shows between the hairs.
