@@ -1,7 +1,7 @@
-"""Makes every sound of the study from nothing but arithmetic. No recordings are used.
+"""Makes every sound of the game from nothing but arithmetic. No recordings are used.
 
 Run with the Python that comes with Blender, because it has numpy:
-  /Applications/Blender.app/Contents/Resources/5.2/python/bin/python3.13 -I tools/sounds.py
+  /Applications/Blender.app/Contents/Resources/5.2/python/bin/python3.13 -I tools/sounds.py [folder] [name ...]
 
 Writes public/sounds/*.ogg (Opus) and *.m4a (AAC, for browsers without Opus).
 """
@@ -599,6 +599,250 @@ def pen(rng):
     return room(out, rng, 0.35, 0.1)
 
 
+def behind(x, rng, high=420, wet=0.5):
+    """The same sound from another floor: only the low part comes through, and mostly by way of the walls."""
+    return room(band(x, 40, high), rng, 1.1, wet, 700)
+
+
+def bolt(rng, out, at, gain=1.0, length=0.32):
+    put(out, scrape(rng, length, 500, 4200, 110), at, 0.3 * gain)
+    put(out, iron(rng, 1.25, 0.6, 0.09), at + length, 0.7 * gain)
+    put(out, knock(rng, 1.7, 1.0), at + length, 1.0 * gain)
+
+
+def page(rng):
+    out = np.zeros(int(1.3 * RATE))
+    t = seconds(0.62)
+    sweep = band(noise(0.62, rng), 700, 6500) * np.sin(np.pi * t / 0.62) ** 1.5
+    put(out, sweep, 0.05, 0.12)
+    put(out, grains(rng, 0.6, 120, 1500, 8000, 0.002), 0.08, 0.6)
+    put(out, band(noise(0.2, rng), 180, 1400) * np.exp(-seconds(0.2) / 0.03), 0.66, 0.35)
+    return room(out, rng, 0.35, 0.12)
+
+
+def steps_below(rng):
+    """Somebody light goes past the door and down stone steps, and would sooner not be heard."""
+    out = np.zeros(int(5.0 * RATE))
+    at = 0.15
+    for i in range(10):
+        gain = 0.85 * (1 - 0.075 * i)
+        put(out, step(rng, 0.62, True), at, gain)
+        put(out, band(noise(0.25, rng), 900, 3600) * np.hanning(int(0.25 * RATE)), at + 0.1, 0.012 * gain)
+        at += 0.36 if i < 4 else 0.44
+    return room(out, rng, 1.2, 0.5, 1500)
+
+
+def bolts_below(rng):
+    out = np.zeros(int(3.6 * RATE))
+    bolt(rng, out, 0.1, 1.0)
+    bolt(rng, out, 1.9, 0.9, 0.4)
+    return behind(out, rng, 620)
+
+
+def door_soft(rng):
+    out = np.zeros(int(2.0 * RATE))
+    put(out, creak(rng, 0.7, (22, 38), 1.2, 0.3), 0, 0.22)
+    put(out, knock(rng, 1.5, 0.6), 0.78, 0.5)
+    put(out, iron(rng, 0.8, 0.3, 0.04), 1.06, 0.35)
+    put(out, scrape(rng, 0.2, 500, 3000, 90), 1.3, 0.12)
+    put(out, knock(rng, 0.9, 0.9), 1.5, 0.4)
+    return room(out, rng, 0.8, 0.3)
+
+
+def bolts_home(rng):
+    out = np.zeros(int(2.0 * RATE))
+    bolt(rng, out, 0.02, 1.0, 0.2)
+    bolt(rng, out, 0.85, 1.0, 0.18)
+    return room(out, rng, 0.8, 0.28)
+
+
+def bar_turns(rng):
+    """Iron that is turned round in a stone hole. It bites, slips, and is held."""
+    out = np.zeros(int(3.4 * RATE))
+    for at, length, gain in ((0.0, 1.1, 1.0), (1.35, 0.75, 0.7)):
+        n = int(length * RATE)
+        slips = np.abs(smooth_random(length, 26, rng)) ** 2
+        grit = band(noise(length, rng), 260, 2300) * slips[:n] * np.sin(np.pi * seconds(length) / length) ** 0.6
+        put(out, modes(grit, np.array([310, 742, 1390, 2210]), [0.06, 0.05, 0.035, 0.02], [1, 0.8, 0.5, 0.3]), at, 0.02 * gain)
+        put(out, grit, at, 0.18 * gain)
+    put(out, stone(rng, 0.9), 2.25, 0.5)
+    return room(out, rng, 0.9, 0.35, 2100)
+
+
+def knuckles(rng):
+    out = np.zeros(int(1.2 * RATE))
+    for at, gain in ((0, 1), (0.24, 0.85), (0.5, 0.95)):
+        put(out, knock(rng, 1.15, 1.2), at, gain)
+    return room(out, rng, 0.7, 0.25)
+
+
+def bolt_back(rng):
+    out = np.zeros(int(2.8 * RATE))
+    bolt(rng, out, 0.05, 0.8, 0.3)
+    put(out, creak(rng, 1.1, (26, 58), 1.2), 0.9, 0.45)
+    put(out, step(rng, 0.62, True), 1.7, 0.4)
+    put(out, step(rng, 0.62, True), 2.1, 0.35)
+    return room(out, rng, 0.8, 0.28)
+
+
+def bar_drops(rng):
+    out = np.zeros(int(2.0 * RATE))
+    put(out, scrape(rng, 0.4, 250, 1700, 60), 0, 0.18)
+    for at, size, gain in ((0.62, 2.3, 1.0), (0.71, 2.0, 0.6)):
+        put(out, knock(rng, size, 0.9), at, gain)
+        put(out, iron(rng, 1.6, 0.8, 0.13), at + 0.004, 0.4 * gain)
+    return room(out, rng, 0.8, 0.28)
+
+
+def bar_lifts(rng):
+    """The bar goes up a little way without a sound, and is laid down as one lays down something that is lent."""
+    out = np.zeros(int(3.6 * RATE))
+    put(out, creak(rng, 0.9, (14, 24), 1.8, 0.3), 0.1, 0.5)
+    put(out, iron(rng, 1.6, 0.6, 0.1), 0.95, 0.12)
+    put(out, knock(rng, 2.3, 0.5), 2.5, 0.5)
+    put(out, iron(rng, 1.6, 0.6, 0.1), 2.51, 0.2)
+    return room(out, rng, 1.0, 0.35)
+
+
+def held_breath(rng):
+    """In, out, and then nothing at all for a while. Then somebody lets go."""
+    out = np.zeros(int(5.4 * RATE))
+    for at, length, low, high, gain in ((0, 1.0, 420, 1900, 0.8), (1.15, 1.0, 260, 1300, 1.0), (3.9, 1.3, 240, 1200, 1.2)):
+        x = band(noise(length, rng), low, high, 1.4) * np.sin(np.pi * seconds(length) / length) ** 1.6
+        put(out, x, at, gain)
+    return room(out, rng, 0.25, 0.08, 1400)
+
+
+def their_breath(rng):
+    """The same breath, a little slower than a man\'s, and it does not stop."""
+    out = np.zeros(int(7.0 * RATE))
+    for i, at in enumerate((0.1, 1.75, 3.5, 5.2)):
+        low, high = (230, 1050) if i % 2 else (340, 1450)
+        x = band(noise(1.45, rng), low, high, 1.4) * np.sin(np.pi * seconds(1.45) / 1.45) ** 1.3
+        flutter = 1 + 0.35 * smooth_random(1.45, 17, rng)
+        put(out, x * flutter, at, 0.7 + 0.12 * i)
+    return room(out, rng, 0.25, 0.08, 1200)
+
+
+def growl(rng):
+    length = 2.6
+    t = seconds(length)
+    pitch = 62 + 5 * smooth_random(length, 3, rng)
+    phase = 2 * np.pi * np.cumsum(pitch) / RATE
+    throat = sum(np.sin(k * phase + rng.uniform(0, 6)) / k for k in range(1, 16))
+    rough = 1 + 0.6 * smooth_random(length, 38, rng)
+    x = band(throat * rough, 70, 900) + band(noise(length, rng), 200, 900) * 0.25 * rough
+    return room(x * np.sin(np.pi * t / length) ** 0.7, rng, 0.6, 0.2, 1500)
+
+
+def asks(rng):
+    """Three dry syllables without a voice in them, close, and with no room round them."""
+    out = np.zeros(int(1.7 * RATE))
+    # Where the mouth is, as three resonances for each part, and how much hiss there is.
+    parts = (
+        (0.02, 0.17, (420, 1950, 2700), 0.9), (0.17, 0.12, (300, 4800, 6400), 0.45),
+        (0.33, 0.12, (420, 1950, 2700), 0.8), (0.47, 0.05, (3000, 4300, 5600), 0.8),
+        (0.58, 0.13, (300, 2250, 3000), 0.8), (0.69, 0.55, (330, 900, 2300), 1.0),
+    )
+    for at, length, formants, gain in parts:
+        breath_ = noise(length + 0.05, rng)
+        envelope = np.sin(np.pi * np.clip(seconds(length + 0.05) / (length + 0.05), 0, 1)) ** 0.8
+        x = sum(band(breath_, f * 0.88, f * 1.12, 1.6) * g for f, g in zip(formants, (1, 0.8, 0.45)))
+        put(out, x * envelope, at, gain)
+    return wide(*(out + 0.02 * band(noise(1.7, rng), 200, 900) * np.hanning(len(out)) for _ in range(2)))
+
+
+def strip_lead(rng):
+    out = np.zeros(int(1.9 * RATE))
+    for at in (0.0, 0.45, 0.95):
+        put(out, band(noise(0.4, rng), 500, 2600) * np.abs(smooth_random(0.4, 60, rng)) * np.hanning(int(0.4 * RATE)), at, 0.12)
+    for at in rng.uniform(0.2, 1.5, 7):
+        put(out, band(noise(0.12, rng), 3200, 9000) * np.exp(-seconds(0.12) / 0.016), at, 0.09)
+    return room(out, rng, 0.5, 0.18)
+
+
+def take_ladle(rng):
+    out = np.zeros(int(1.4 * RATE))
+    put(out, scrape(rng, 0.25, 700, 4000, 140), 0, 0.25)
+    put(out, iron(rng, 0.9, 1.1, 0.32), 0.26, 0.8)
+    return room(out, rng, 0.8, 0.3)
+
+
+def take_pencil(rng):
+    out = np.zeros(int(0.7 * RATE))
+    for at, gain in ((0, 1), (0.09, 0.5)):
+        put(out, knock(rng, 0.32, 1.5, 0.15), at, gain)
+    return room(out, rng, 0.4, 0.15)
+
+
+def melt(rng):
+    length = 3.6
+    t = seconds(length)
+    out = band(noise(length, rng), 900, 5200) * (0.1 + 0.06 * smooth_random(length, 9, rng)) * np.sin(np.pi * t / length) ** 0.7
+    put(out, iron(rng, 0.9, 0.9, 0.2), 0.05, 0.5)
+    for at in np.sort(rng.uniform(0.4, 3.0, 46)):
+        put(out, knock(rng, rng.uniform(0.16, 0.4), 1.5, 0.08), at, rng.uniform(0.05, 0.3))
+    return room(out, rng, 0.6, 0.2)
+
+
+def pour(rng):
+    length = 4.4
+    t = seconds(length)
+    hiss = band(noise(length, rng), 1600, 9000) * np.exp(-((t - 0.5) / 1.1) ** 2) * (0.6 + 0.4 * smooth_random(length, 14, rng))
+    spit = grains(rng, 2.6, 190, 1500, 9000, 0.004)
+    out = np.zeros(int(length * RATE))
+    put(out, hiss, 0, 0.2)
+    put(out, spit, 0.2, 0.6)
+    put(out, stone(rng, 0.5), 3.4, 0.35)
+    return room(out, rng, 0.8, 0.28)
+
+
+def pencil(rng):
+    out = np.zeros(int(3.0 * RATE))
+    at = 0.0
+    while at < 2.7:
+        length = rng.uniform(0.06, 0.18)
+        stroke = band(noise(length, rng), 700, 3600) * np.hanning(int(length * RATE)) ** 0.5
+        put(out, stroke, at, rng.uniform(0.4, 1))
+        put(out, knock(rng, 0.3, 1.3, 0.06), at, 0.12)
+        at += length + rng.choice([0.03, 0.06, 0.2])
+    return room(out, rng, 0.45, 0.15)
+
+
+def china(rng, length, size=1.0):
+    n = int(length * RATE)
+    hit = np.zeros(n)
+    hit[: int(0.0008 * RATE)] = 1
+    base = np.array([1480, 2510, 3890, 5350, 7100]) / size * rng.uniform(0.94, 1.06, 5)
+    return modes(hit, base, np.array([0.09, 0.07, 0.05, 0.03, 0.02]) * size, [1, 0.8, 0.7, 0.4, 0.3])
+
+
+def plate(rng):
+    """It slides, and there is just time to know what is coming."""
+    out = np.zeros(int(2.6 * RATE))
+    put(out, scrape(rng, 0.42, 900, 5200, 160), 0, 0.12)
+    put(out, stone(rng, 0.5), 0.72, 0.8)
+    for _ in range(26):
+        at = 0.72 + rng.exponential(0.09)
+        put(out, china(rng, 0.4, rng.uniform(0.5, 1.5)), at, rng.uniform(0.1, 0.8) * np.exp(-(at - 0.72) * 3))
+    for i in range(9):
+        put(out, china(rng, 0.25, 0.7), 1.15 + 0.5 * (1 - 0.72**i), 0.16 * 0.8**i)
+    return room(out, rng, 0.9, 0.3, 5200)
+
+
+def plate_soft(rng):
+    """It slides, tips over on the shelf and rattles round until it lies still."""
+    out = np.zeros(int(3.0 * RATE))
+    put(out, scrape(rng, 0.8, 900, 4200, 130), 0, 0.14)
+    at, gap = 0.95, 0.17
+    while gap > 0.02:
+        put(out, china(rng, 0.3, 1.4), at, 0.4 * gap / 0.17)
+        put(out, knock(rng, 0.7, 0.9, 0.12), at, 0.4 * gap / 0.17)
+        at += gap
+        gap *= 0.88
+    return room(out, rng, 0.8, 0.28)
+
+
 # name: (function, loudest peak in dB, seed)
 SOUNDS = {
     "clock-loop": (clock_tick, -14, 1),
@@ -641,6 +885,28 @@ SOUNDS = {
     "leaves": (leaves, -11, 40),
     "pen": (pen, -20, 41),
     "heart": (heart, -7, 42),
+    "page": (page, -16, 50),
+    "steps-below": (steps_below, -13, 51),
+    "bolts-below": (bolts_below, -10, 52),
+    "door-soft": (door_soft, -14, 53),
+    "bolts-home": (bolts_home, -6, 54),
+    "bar-turns": (bar_turns, -11, 55),
+    "knock": (knuckles, -10, 56),
+    "bolt-back": (bolt_back, -9, 57),
+    "bar-drops": (bar_drops, -6, 58),
+    "bar-lifts": (bar_lifts, -13, 59),
+    "held-breath": (held_breath, -15, 60),
+    "their-breath": (their_breath, -12, 61),
+    "growl": (growl, -13, 62),
+    "asks": (asks, -11, 63),
+    "strip-lead": (strip_lead, -14, 64),
+    "take-ladle": (take_ladle, -13, 65),
+    "take-pencil": (take_pencil, -17, 66),
+    "melt": (melt, -13, 67),
+    "pour": (pour, -10, 68),
+    "pencil": (pencil, -19, 69),
+    "plate": (plate, -4, 70),
+    "plate-soft": (plate_soft, -12, 71),
 }
 
 
@@ -672,5 +938,5 @@ def make(name):
 
 if __name__ == "__main__":
     with concurrent.futures.ProcessPoolExecutor(max_workers=6) as pool:
-        for line in pool.map(make, SOUNDS):
+        for line in pool.map(make, sys.argv[2:] or SOUNDS):
             print(line)
