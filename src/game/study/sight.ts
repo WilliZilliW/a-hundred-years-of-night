@@ -30,7 +30,10 @@ export interface Sight {
   blind: 0 | 1 | 2 | 3;
   rug: 'flat' | 'hollow';
   plate: boolean;
-  sideWindow: 'clean' | 'lights' | 'broken' | 'dirty' | 'dirtyBroken';
+  /** `dark`, `near` and `face` are only ever shown for a moment, by a cue. */
+  sideWindow: 'clean' | 'lights' | 'dark' | 'near' | 'face' | 'broken' | 'dirty' | 'dirtyBroken';
+  /** Daylight behind the blind, while the clock runs away. */
+  sky: 'night' | 'day';
 }
 
 export function sightOf(state: State): Sight {
@@ -45,6 +48,7 @@ export function sightOf(state: State): Sight {
     rug: 'flat',
     plate: false,
     looseStone: false,
+    sky: 'night',
   } as const;
 
   if (time === 'before')

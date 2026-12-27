@@ -1,7 +1,8 @@
-import type { Paint, Picture } from '../../engine/view/picture';
+import type { Picture } from '../../engine/view/picture';
 import { MARKS, markPoint } from './clock';
 import {
   type Corners,
+  depthOf,
   floorBox,
   layout,
   onWall,
@@ -15,6 +16,7 @@ import {
   type WallId,
   wallBox,
 } from './layout';
+import { PASSES, type Pass } from './mood';
 import type { Sight } from './sight';
 import type { Time } from './state';
 
@@ -54,6 +56,38 @@ class Pen {
         colour,
         shade,
       );
+  }
+
+  path(points: Point3[]): void {
+    const near = points.filter((p) => depthOf(this.view, p) > 0.1);
+    this.ctx.beginPath();
+    for (const p of near) this.ctx.lineTo(...project(this.view, p));
+    this.ctx.closePath();
+  }
+
+  /** A soft dark patch round all the points. */
+  shadow(points: Point3[]): void {
+    if (points.some((p) => depthOf(this.view, p) < 0.1)) return;
+    const flat = points.map((p) => project(this.view, p)).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const half = (list: Point2[]) => {
+      const kept: Point2[] = [];
+      for (const p of list) {
+        while (kept.length > 1) {
+          const [a, b] = [kept.at(-2) as Point2, kept.at(-1) as Point2];
+          if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
+          kept.pop();
+        }
+        kept.push(p);
+      }
+      return kept.slice(0, -1);
+    };
+    this.ctx.beginPath();
+    for (const p of [...half(flat), ...half(flat.reverse())]) this.ctx.lineTo(...p);
+    this.ctx.closePath();
+    this.ctx.filter = 'blur(6px)';
+    this.ctx.fillStyle = 'rgb(0 0 0 / 60%)';
+    this.ctx.fill();
+    this.ctx.filter = 'none';
   }
 
   flat(points: Point2[], colour: string, shade = 1): void {
@@ -120,12 +154,86 @@ class Pen {
   }
 }
 
+/** Where the light comes from in each pass. The candles have two places each, one for each way they lean. */
+const LIGHTS: Partial<Record<Pass, { from: Point3; tint: string; reach: number }>> = {
+  a: { from: [-0.51, 1.34, 1.16], tint: '#e8a558', reach: 900 },
+  a2: { from: [-0.45, 1.34, 1.16], tint: '#e8a558', reach: 900 },
+  b: { from: [0.45, 1.4, 1.12], tint: '#e8a558', reach: 900 },
+  b2: { from: [0.51, 1.4, 1.12], tint: '#e8a558', reach: 900 },
+  fire: { from: [-3.0, 3.4, 0.35], tint: '#d9642a', reach: 700 },
+};
+const CASTERS: PlaceId[] = [
+  'armchair',
+  'shelf',
+  'clock',
+  'diary',
+  'candleA',
+  'candleB',
+  'innerStop',
+  'mirror',
+];
+
 export function placeholder(sight: Sight): Picture {
-  const paint: Paint = (ctx) => draw(new Pen(ctx, sight.view), ctx, sight);
-  return { key: JSON.stringify(sight), passes: { picture: [paint] } };
+  const passes: Picture['passes'] = {};
+  for (const pass of PASSES) {
+    const light = LIGHTS[pass];
+    if (sight.time !== 'now' && pass !== 'still') continue;
+    passes[pass] = [
+      (ctx) => {
+        const pen = new Pen(ctx, sight.view);
+        draw(pen, ctx, sight, light?.from);
+        ctx.globalCompositeOperation = 'multiply';
+        if (light) {
+          const [x, y] = project(sight.view, light.from);
+          const near = sight.view === 'room';
+          const glow = ctx.createRadialGradient(
+            near ? x : 960,
+            near ? y : 540,
+            0,
+            near ? x : 960,
+            near ? y : 540,
+            light.reach * 1.6,
+          );
+          glow.addColorStop(0, light.tint);
+          glow.addColorStop(1, '#1a0f08');
+          ctx.fillStyle = glow;
+        } else
+          ctx.fillStyle = sight.time === 'now' ? (sight.sky === 'day' ? '#aab4bc' : '#2a3038') : '#ffffff';
+        ctx.fillRect(0, 0, 1920, 1080);
+      },
+    ];
+  }
+  return { key: JSON.stringify(sight), passes };
 }
 
-function draw(pen: Pen, ctx: CanvasRenderingContext2D, sight: Sight): void {
+/** Throws the shadow of every solid thing on a wall. */
+function shadows(pen: Pen, ctx: CanvasRenderingContext2D, wall: WallId, light: Point3): void {
+  const { length } = layout.walls[wall];
+  const origin = onWall(wall, 0, 0, 0);
+  const normal = onWall(wall, 0, 0, 1).map((v, i) => v - (origin[i] ?? 0)) as Point3;
+  const height = (p: Point3) => p.reduce((sum, v, i) => sum + (v - (origin[i] ?? 0)) * (normal[i] ?? 0), 0);
+  const from = height(light);
+  ctx.save();
+  pen.path([
+    onWall(wall, 0, 0, 0),
+    onWall(wall, length, 0, 0),
+    onWall(wall, length, layout.height, 0),
+    onWall(wall, 0, layout.height, 0),
+  ]);
+  ctx.clip();
+  for (const caster of CASTERS) {
+    const corners = placeBox(caster);
+    if (corners.some((c) => height(c) >= from - 0.02)) continue;
+    const cast = corners.map((c) => {
+      const t = from / (from - height(c));
+      return light.map((v, i) => v + ((c[i] ?? 0) - v) * t) as Point3;
+    });
+    pen.shadow(cast);
+  }
+  ctx.restore();
+}
+
+function draw(pen: Pen, ctx: CanvasRenderingContext2D, sight: Sight, light?: Point3): void {
   const { time, view } = sight;
   const c = COLOURS[time];
   const h = layout.height;
@@ -139,6 +247,7 @@ function draw(pen: Pen, ctx: CanvasRenderingContext2D, sight: Sight): void {
   pen.wallFace('left', [0, 4.6], [0, h], c.wall, 0, 0.9);
   pen.wallFace('back', [0, 4.4], [0, h], c.wall);
   pen.wallFace('right', [0, 4.6], [0, h], c.wall, 0, 0.93);
+  if (light) for (const wall of ['left', 'back', 'right'] as const) shadows(pen, ctx, wall, light);
 
   if (view !== 'door') drawEndWindow(pen, sight);
   drawCabinet(pen, sight);
@@ -374,11 +483,20 @@ function drawDoorWall(pen: Pen, { door, floor, wall, sideWindow, looseStone, tim
     'right',
     w.u,
     w.z,
-    { clean: '#cfe3ea', lights: '#050507', broken: '#050507', dirty: '#8c8c86', dirtyBroken: '#8c8c86' }[
-      sideWindow
-    ],
+    {
+      clean: '#cfe3ea',
+      lights: '#050507',
+      dark: '#050507',
+      near: '#050507',
+      face: '#2c2c2a',
+      broken: '#101216',
+      dirty: '#8c8c86',
+      dirtyBroken: '#8c8c86',
+    }[sideWindow],
   );
-  if (sideWindow === 'lights')
+  if (sideWindow === 'face')
+    pen.box(wallBox('right', { u: [2.14, 2.4], z: [1.3, 1.74], d: [-0.02, 0] }), '#c9c4b4');
+  if (sideWindow === 'lights' || sideWindow === 'near' || sideWindow === 'face')
     for (const x of [2.2, 2.31]) pen.wallFace('right', [x, x + 0.02], [1.52, 1.545], '#ffd890');
   for (const x of [2.18, 2.36]) pen.wallFace('right', [x, x + 0.018], w.z, '#1b1a18');
 }

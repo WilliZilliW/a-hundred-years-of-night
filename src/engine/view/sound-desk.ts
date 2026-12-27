@@ -90,6 +90,13 @@ export class SoundDesk {
     return delay + buffer.duration / rate;
   }
 
+  /** Makes all background sounds quieter for a while. 0 is silence, 1 is normal. */
+  hush(level: number, seconds: number): void {
+    if (!this.context || !this.buses) return;
+    const { ambience } = this.buses;
+    ambience.gain.setTargetAtTime(this.settings.ambience * level, this.context.currentTime, seconds / 3);
+  }
+
   /** Says which loops should be heard and how loud. All others fade out. */
   setLoops(wanted: Record<string, number>, seconds = 1.2): void {
     this.wantedLoops = wanted;

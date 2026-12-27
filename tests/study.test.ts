@@ -3,9 +3,10 @@ import { explore } from '../src/engine/core/explore';
 import { hotspotsFor, newGame, perform } from '../src/engine/core/rules';
 import type { Action, GameState, HotspotDef } from '../src/engine/core/types';
 import { boundsOf } from '../src/engine/view/hotspots';
-import { cues } from '../src/game/study/cues';
+import { createCues } from '../src/game/study/cues';
+import { Mood } from '../src/game/study/mood';
 import { study } from '../src/game/study/rules';
-import type { StudyFlags } from '../src/game/study/state';
+import { START, type StudyFlags } from '../src/game/study/state';
 
 const click = (hotspot: string): Action => ({ type: 'click', hotspot });
 const use = (item: string, hotspot: string): Action => ({ type: 'use', item, hotspot });
@@ -112,6 +113,7 @@ describe('every order of actions', () => {
   });
 
   it('has a sound and a show for every cue', () => {
+    const cues = createCues(new Mood());
     for (const name of result.cues) if (name !== 'journal') expect(cues).toHaveProperty(name);
   });
 
@@ -128,5 +130,37 @@ describe('every order of actions', () => {
 
   it('never lets the door give in before the player has looked at it', () => {
     expect(wrong((s) => s.flags.pressure >= 1 === s.flags.bent)).toEqual([]);
+  });
+});
+
+describe('the light', () => {
+  it('starts the browser tests from the same flags as the game', async () => {
+    const { START: copy } = await import('../tools/browser.mjs' as string);
+    expect(copy).toEqual(START);
+  });
+
+  it('sinks when something is there, and only then', () => {
+    const mood = new Mood();
+    const { state } = newGame(study);
+    const level = (s: GameState<StudyFlags>) => {
+      mood.follow(s);
+      let light = mood.light(0);
+      for (let t = 0; t < 8; t += 0.05) light = mood.light(t);
+      return light.a + light.a2;
+    };
+    expect(level(state)).toBeGreaterThan(0.85);
+    expect(level({ ...state, flags: { ...state.flags, bent: true } })).toBeLessThan(0.4);
+    expect(level({ ...state, flags: { ...state.flags, bent: true, ran: true } })).toBeGreaterThan(0.85);
+  });
+
+  it('never flickers enough to count as a flash', () => {
+    const mood = new Mood();
+    let [low, high] = [9, 0];
+    for (let t = 0; t < 120; t += 1 / 60) {
+      const light = mood.light(t);
+      const total = (light.a + light.a2 + light.b + light.b2) / 2;
+      if (t > 5) [low, high] = [Math.min(low, total), Math.max(high, total)];
+    }
+    expect(high - low).toBeLessThan(0.2);
   });
 });

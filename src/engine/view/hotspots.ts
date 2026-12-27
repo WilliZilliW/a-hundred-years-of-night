@@ -15,10 +15,12 @@ export class HotspotLayer {
     class: 'hotspots',
   }) as SVGSVGElement;
 
+  /** The hotspot a keyboard player was on, so that they do not lose their place. */
+  private place: string | null = null;
+
   constructor(private readonly events: HotspotEvents) {}
 
   render<F extends Flags>(hotspots: HotspotDef<F>[], state: Readonly<GameState<F>>): void {
-    const focused = document.activeElement?.getAttribute('data-id');
     this.events.point(undefined);
     this.root.replaceChildren(
       ...hotspots.map((h) => {
@@ -55,7 +57,7 @@ export class HotspotLayer {
         return shape;
       }),
     );
-    if (focused) this.root.querySelector<SVGElement>(`[data-id="${CSS.escape(focused)}"]`)?.focus();
+    if (this.place) this.root.querySelector<SVGElement>(`[data-id="${CSS.escape(this.place)}"]`)?.focus();
   }
 
   revealAll(on: boolean): void {
@@ -63,6 +65,12 @@ export class HotspotLayer {
   }
 
   setActive(on: boolean): void {
+    const focused = document.activeElement;
+    if (!on && focused instanceof SVGElement && this.root.contains(focused)) {
+      this.place = focused.matches(':focus-visible') ? focused.getAttribute('data-id') : null;
+      // Otherwise the hotspot would swallow the key that moves the text on.
+      focused.blur();
+    }
     this.root.toggleAttribute('inert', !on);
   }
 }

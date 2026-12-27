@@ -24,6 +24,19 @@ const checks = {
     await game.press('Enter');
     await game.settle();
     assert.equal((await game.state()).view, 'cabinet');
+    await reach('Cabinet door');
+    await game.press('Enter');
+    await game.until('!running.busy');
+    await game.press('Escape');
+    await game.until('running.state.view === "room" && !running.busy');
+    await reach('The garden door');
+    await game.press('Enter');
+    // Only the keyboard moves the text on here.
+    for (let i = 0; i < 60 && (await game.run('running.busy')); i++) {
+      await game.sleep(250);
+      await game.press('Enter');
+    }
+    assert.deepEqual([(await game.state()).view, (await game.state()).flags.bent], ['door', true]);
     await game.press('Escape');
     await game.settle();
     assert.equal((await game.state()).view, 'room');

@@ -9,9 +9,48 @@ import { join } from 'node:path';
  */
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
+/** The flags of a new game, so that a test can begin in the middle. Kept equal to state.ts by a test. */
+export const START = {
+  bent: false,
+  ran: false,
+  sawBefore: false,
+  returned: false,
+  pressure: 0,
+  restless: 0,
+  blind: 0,
+  keyStone: 'in',
+  rust: false,
+  stop: 'loose',
+  cabinetMet: false,
+  floorMet: false,
+  cabinetOpen: false,
+  planks: 'inside',
+  braced: 0,
+  bolts: 0,
+  alarm: 'none',
+  written: false,
+};
+
+/** Everything done except the last prop. */
+export const ALMOST = {
+  bent: true,
+  ran: true,
+  sawBefore: true,
+  returned: true,
+  pressure: 4,
+  keyStone: 'empty',
+  stop: 'set',
+  cabinetMet: true,
+  floorMet: true,
+  cabinetOpen: true,
+  planks: 'up',
+  braced: 2,
+  alarm: 'opened',
+};
+
 const KEYS = { Enter: 13, Escape: 27, Tab: 9, h: 72, j: 74, l: 76 };
 
-export async function openGame(url, { width = 1920, height = 1080, settings = {} } = {}) {
+export async function openGame(url, { width = 1920, height = 1080, settings = {}, flags, place = {} } = {}) {
   const profile = mkdtempSync(join(tmpdir(), 'night-'));
   const chrome = spawn(
     CHROME,
@@ -212,8 +251,14 @@ export async function openGame(url, { width = 1920, height = 1080, settings = {}
 
   await send('Page.navigate', { url });
   await sleep(300);
-  if (Object.keys(settings).length > 0) {
-    await run(`localStorage.setItem('hundred-years.settings', ${JSON.stringify(JSON.stringify(settings))})`);
+  if (Object.keys(settings).length > 0 || flags) {
+    const store = (key, value) => run(`localStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(JSON.stringify(value))})`);
+    await store('hundred-years.settings', settings);
+    if (flags) {
+      const { items = [], ...at } = place;
+      const state = { view: 'room', variant: 'now', items, talk: null, counts: {}, hints: {}, ...at, flags: { ...START, ...flags } };
+      await store('hundred-years.save.auto', { game: 'hundred-years', version: 1, state });
+    }
     await send('Page.reload');
     await sleep(300);
   }

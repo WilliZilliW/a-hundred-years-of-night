@@ -58,6 +58,7 @@ class Sheet {
           });
           set('uTime', screen.seconds);
           set('uPan', screen.pan);
+          set('uShake', screen.shake);
           set('uOpacity', this.opacity);
           set('uDark', screen.darkness);
           for (const [key, value] of Object.entries(look.uniforms(screen.seconds))) set(key, value);
@@ -101,6 +102,8 @@ export class PictureScene extends Phaser.Scene {
   seconds = 0;
   /** Small sideways movement of the camera, in stage units. */
   pan: [number, number] = [0, 0];
+  /** Moves the whole picture, in stage units. */
+  shake: [number, number] = [0, 0];
   /** 0 is normal, 1 is black. */
   darkness = 0;
   private wantedPan: [number, number] = [0, 0];
@@ -234,11 +237,12 @@ uniform float uTime;
 uniform float uOpacity;
 uniform float uDark;
 uniform vec2 uPan;
+uniform vec2 uShake;
 ${samplers.map((s) => `uniform sampler2D ${s};`).join('\n')}
 const vec2 STAGE = vec2(${STAGE_WIDTH}.0, ${STAGE_HEIGHT}.0);
 ${look.fragment}
 void main () {
-  vec3 colour = look(outTexCoord) * (1.0 - uDark);
+  vec3 colour = look(clamp(outTexCoord + uShake / STAGE, 0.0, 1.0)) * (1.0 - uDark);
   gl_FragColor = vec4(clamp(colour, 0.0, 1.0) * uOpacity, uOpacity);
 }
 `;

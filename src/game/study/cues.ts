@@ -1,89 +1,185 @@
 import type { Cue, Stage } from '../../engine/play';
+import type { Mood } from './mood';
+import type { SoundName } from './sounds';
 import type { StudyFlags } from './state';
 
 type S = Stage<StudyFlags>;
+type C = Cue<StudyFlags>;
 
-const sound =
-  (text: string, ms = 500): Cue<StudyFlags> =>
+interface Options {
+  /** How long the game waits before going on, in milliseconds. */
+  wait?: number;
+  pan?: number;
+  gain?: number;
+  shake?: number;
+}
+
+/** A sound, its description, and perhaps a small shake. */
+const heard =
+  (name: SoundName, text: string, { wait = 500, pan = 0, gain = 1, shake = 0 }: Options = {}): C =>
   async (stage) => {
+    stage.sound.play(name, { pan, gain });
     stage.describe(text);
-    await stage.wait(ms);
+    if (shake > 0) tremble(stage, shake, 450);
+    await stage.wait(wait);
   };
 
-async function shake(stage: S, strength: number, ms: number): Promise<void> {
+async function tremble(stage: S, strength: number, ms: number): Promise<void> {
   if (stage.settings.stillCamera || stage.settings.soft) return;
   await stage.picture.tween(ms, (t) => {
-    const fade = (1 - t) * strength;
-    stage.root.style.transform = `translate(${Math.sin(t * 40) * fade}px, ${Math.cos(t * 33) * fade}px)`;
-    if (t === 1) stage.root.style.transform = '';
+    const fade = (1 - t) ** 2 * strength;
+    stage.picture.shake = [Math.sin(t * 38) * fade, Math.cos(t * 31) * fade];
   });
 }
 
-/** A change of time after the first one. About a second, and a click shortens it. */
-const change =
-  (text: string): Cue<StudyFlags> =>
-  async (stage) => {
-    stage.describe(text);
-    await stage.picture.darken(0.85, 350);
-    await stage.wait(450);
+export function createCues(mood: Mood): Record<string, C> {
+  /** A change of time after the first one. About a second, and a click shortens it. */
+  const change =
+    (name: SoundName, text: string): C =>
+    async (stage) => {
+      stage.sound.play(name);
+      stage.describe(text);
+      await stage.picture.darken(0.9, 500);
+      await stage.wait(550);
+    };
+
+  /** The candles are the only thing that tells the truth, so their light moves first. */
+  const sink = async (stage: S, to: number, ms: number) => {
+    const { candles, fire } = mood;
+    await stage.picture.tween(ms, (t) => mood.drop(candles + (to - candles) * t, fire + (0.7 - fire) * t));
   };
 
-export const cues: Record<string, Cue<StudyFlags>> = {
-  latch: sound('The latch of the garden door lifts, and drops', 900),
-  bend: sound('No sound at all', 1200),
-  'clock-stops': sound('The ticking stops', 900),
-  'clock-runs': async (stage) => {
-    stage.describe('The clock ticks faster and faster, until it is one long sound');
-    for (let day = 0; day < 4 && !stage.skipped; day++) {
-      await stage.picture.darken(0.75, 450);
-      await stage.picture.darken(0.15, 450);
-    }
-    await stage.picture.darken(1, 500);
-    await stage.wait(700);
-  },
-  'stone-falls': sound('A stone drops on the floor', 700),
-  rust: sound('Rust, trickling', 500),
-  'clock-to-before': change('The clock whirrs backwards'),
-  'clock-to-now': change('The clock whirrs'),
-  'clock-to-later': change('The clock whirrs forwards'),
-  creak: sound('Wood creaks', 700),
-  'door-leans': sound('Wood creaks', 300),
-  'chair-slides': sound('Chair legs scrape over stone', 600),
-  blind: sound('The blind runs down', 400),
-  'wall-groans': sound('The wall groans. Dust falls', 600),
-  'lift-stone': sound('Stone scrapes on stone', 400),
-  'set-stone': sound('Stone settles into wet mortar', 600),
-  'pull-stone': sound('Stone scrapes on stone', 500),
-  'take-key': sound('Paper rustles', 400),
-  locked: sound('A lock that does not turn', 300),
-  unlock: sound('A lock turns', 700),
-  'take-planks': sound('Wood knocks on wood', 500),
-  'props-skid': sound('Iron skids over stone', 700),
-  boards: sound('Boards knock into place', 700),
-  prop: sound('Iron bites on stone', 600),
-  'bolts-drawn': sound('Three bolts are drawn', 900),
-  blackout: async (stage) => {
-    await stage.picture.darken(1, 60);
-    await stage.wait(1500);
-  },
-  wake: async (stage) => {
-    await stage.picture.darken(0, 1600);
-  },
-  steps: async (stage) => {
-    stage.describe('Steps come along the passage, and stop');
-    await stage.wait(1800);
-  },
-  'steps-away': sound('Steps go away up the stairs', 900),
-  'inner-door-opens': sound('The old door opens', 700),
-  scare: async (stage) => {
-    stage.describe('Glass breaks');
-    await shake(stage, 14, 500);
-    await stage.wait(900);
-  },
-  'long-push': async (stage) => {
-    stage.describe('The door groans, for a long time');
-    await stage.wait(1800);
-  },
-  leaves: sound('Heavy steps go away over grass', 1500),
-  write: sound('A pen scratches on paper', 900),
-};
+  return {
+    latch: heard('latch', 'The latch of the garden door lifts, and drops', { wait: 1100, pan: 0.5 }),
+    bend: async (stage) => {
+      stage.sound.hush(0.25, 1.5);
+      stage.sound.play('bend');
+      stage.describe('Every sound in the room sinks');
+      await Promise.all([sink(stage, 0.3, 1600), stage.repaint({ door: 'shut1' }, 1600)]);
+      await stage.wait(700);
+    },
+    'clock-stops': async (stage) => {
+      stage.sound.play('clock-stops', { pan: -0.4 });
+      stage.describe('The ticking stops');
+      await stage.wait(1500);
+      stage.sound.hush(1, 2);
+    },
+    'clock-runs': async (stage) => {
+      stage.sound.play('clock-runs', { pan: -0.2 });
+      stage.sound.hush(0, 3);
+      stage.describe('The clock ticks faster and faster, until it is one long sound');
+      // Day and night go by in slow waves, far below three changes in a second.
+      const waves = stage.settings.soft ? 1 : 4;
+      const half = stage.settings.soft ? 1800 : 520;
+      for (let i = 0; i < waves && !stage.skipped; i++) {
+        await stage.repaint({ sky: 'day' }, half);
+        mood.drop(0.8 - i * 0.25, 0.7 - i * 0.2);
+        await stage.repaint({ sky: 'night' }, half);
+      }
+      await stage.picture.darken(1, stage.skipped ? 200 : 900);
+      await stage.wait(900);
+      stage.sound.hush(1, 1);
+    },
+    'stone-falls': heard('stone-falls', 'A stone drops on the floor', { wait: 1300, pan: 0.6, shake: 4 }),
+    rust: heard('rust', 'Rust, trickling', { wait: 700 }),
+    'clock-to-before': change('clock-back', 'The clock whirrs backwards'),
+    'clock-to-now': change('clock-forward', 'The clock whirrs'),
+    'clock-to-later': change('clock-forward', 'The clock whirrs forwards'),
+    creak: heard('creak', 'Wood creaks, and gives', { wait: 1500, pan: 0.5, shake: 3 }),
+    'door-leans': heard('door-leans', 'Wood creaks', { wait: 500, gain: 0.7 }),
+    'chair-slides': heard('chair', 'Chair legs scrape over stone, there and back', { wait: 1500, pan: 0.4 }),
+    blind: heard('blind', 'The blind runs down', { wait: 700 }),
+    'wall-groans': heard('wall-groans', 'The wall groans. Dust falls', { wait: 1500, shake: 3 }),
+    'lift-stone': heard('stone-scrape', 'Stone scrapes on stone', { gain: 0.7 }),
+    'set-stone': heard('set-stone', 'Stone settles into wet mortar', { wait: 1100 }),
+    'pull-stone': heard('stone-scrape', 'Stone scrapes on stone', { wait: 800 }),
+    'take-key': heard('paper', 'Paper rustles', { wait: 700 }),
+    locked: heard('locked', 'A lock that does not turn', { wait: 400 }),
+    unlock: heard('unlock', 'A lock turns, and a door swings open', { wait: 1300 }),
+    'take-planks': async (stage) => {
+      stage.sound.play('take-planks');
+      stage.describe('Wood knocks on wood');
+      await sink(stage, 0.3, 1300);
+    },
+    'props-skid': heard('skid', 'Iron skids over stone, and wood falls', { wait: 1100 }),
+    boards: heard('boards', 'Three boards knock into place', { wait: 2000 }),
+    prop: heard('prop', 'Iron bites on stone', { wait: 1000, shake: 2 }),
+    'bolts-drawn': heard('bolts-drawn', 'Three bolts are drawn, one after another', { wait: 2300 }),
+    blackout: async (stage) => {
+      stage.sound.play('blackout');
+      stage.sound.hush(0, 0.1);
+      stage.describe('Silence');
+      await stage.picture.darken(1, stage.settings.soft ? 900 : 60);
+      await stage.wait(1800);
+    },
+    wake: async (stage) => {
+      stage.sound.hush(1, 3);
+      await stage.picture.darken(0, 1800);
+    },
+    steps: heard('steps', 'Steps come along the passage, and stop. A handle turns', {
+      wait: 5000,
+      pan: -0.6,
+    }),
+    'steps-away': heard('steps-away', 'Steps go away up the stairs', { wait: 1500, pan: -0.6 }),
+    'inner-door-opens': heard('inner-door', 'The old door opens', { wait: 1500, pan: -0.5 }),
+    scare: async (stage) => (stage.settings.soft ? scareSoftly(stage, mood) : scare(stage, mood)),
+    'long-push': async (stage) => {
+      stage.sound.play('long-push', { pan: 0.1 });
+      stage.describe('The door groans, for a long time');
+      if (!stage.settings.stillCamera)
+        stage.picture.tween(5000, (t) => {
+          const push = Math.sin(Math.PI * t) * 2.2;
+          stage.picture.shake = [Math.sin(t * 190) * push, Math.cos(t * 157) * push * 0.6];
+        });
+      await stage.wait(5200);
+    },
+    leaves: async (stage) => {
+      stage.sound.play('leaves', { pan: 0.3 });
+      stage.describe('Heavy steps go away over the grass');
+      stage.sound.hush(1, 4);
+      await stage.wait(3600);
+    },
+    write: async (stage) => {
+      stage.sound.play('pen');
+      stage.describe('A pen scratches on paper');
+      await stage.wait(2300);
+    },
+  };
+}
+
+/** The two lights in the window go out, twice. Then one blow, and it is over in a third of a second. */
+async function scare(stage: S, mood: Mood): Promise<void> {
+  stage.sound.hush(0.15, 0.6);
+  await stage.wait(900);
+  await stage.repaint({ sideWindow: 'dark' }, 60);
+  await stage.wait(130);
+  await stage.repaint({ sideWindow: 'lights' }, 60);
+  await stage.wait(1100);
+  await stage.repaint({ sideWindow: 'dark' }, 60);
+  await stage.wait(700);
+  stage.sound.play('scare', { pan: 0.35 });
+  stage.describe('A hand strikes the bars. Glass breaks');
+  mood.drop(0.22, 0.4);
+  stage.repaint({ sideWindow: 'face' }, 0);
+  tremble(stage, 16, 520);
+  await pause(330);
+  await stage.repaint({ sideWindow: 'broken' }, 90);
+  await stage.wait(1500);
+}
+
+/** The same thing without the blow: the lights come closer, and there is a face round them. */
+async function scareSoftly(stage: S, mood: Mood): Promise<void> {
+  stage.sound.hush(0.3, 2);
+  stage.sound.play('scare-soft', { pan: 0.35 });
+  stage.describe('A low sound. Something comes close to the window');
+  await stage.repaint({ sideWindow: 'near' }, 1500);
+  mood.drop(0.25, 0.5);
+  await stage.repaint({ sideWindow: 'face' }, 1700);
+  await stage.wait(600);
+  stage.describe('A pane cracks, and falls');
+  await stage.repaint({ sideWindow: 'broken' }, 1200);
+  await stage.wait(500);
+}
+
+/** A wait that can not be skipped, so that a hurried click does not eat the moment. */
+const pause = (ms: number) => new Promise((done) => window.setTimeout(done, ms));

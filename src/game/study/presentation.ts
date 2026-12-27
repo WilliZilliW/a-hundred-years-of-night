@@ -1,15 +1,20 @@
 import type { Presentation } from '../../engine/play';
-import { plainLook } from '../../engine/view/picture';
-import { cues } from './cues';
+import { createCues } from './cues';
 import { journal } from './journal';
+import { LightUniforms, placeholderLook } from './looks';
+import { Mood } from './mood';
 import { placeholder } from './placeholder';
-import { sightOf } from './sight';
+import { type Sight, sightOf } from './sight';
+import { loops, sounds } from './sounds';
 import type { StudyFlags } from './state';
 
 const icon = (shapes: string) =>
   `data:image/svg+xml,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="#e6dcc8" stroke-width="4" stroke-linejoin="round">${shapes}</svg>`,
   )}`;
+
+const mood = new Mood();
+const light = new LightUniforms(mood);
 
 export const presentation: Presentation<StudyFlags> = {
   title: 'A Hundred Years of Night',
@@ -22,9 +27,9 @@ export const presentation: Presentation<StudyFlags> = {
   continueLabel: 'Go on reading',
   arts: [
     {
-      look: { ...plainLook(), id: 'placeholder', name: 'Placeholder' },
+      look: placeholderLook(light),
       load: async () => {},
-      paint: (state) => placeholder(sightOf(state)),
+      paint: (state, changes) => placeholder({ ...sightOf(state), ...(changes as Partial<Sight>) }),
     },
   ],
   icons: {
@@ -32,9 +37,10 @@ export const presentation: Presentation<StudyFlags> = {
     stop: icon('<path d="M8 28l16-10 32 8v18L40 52 8 44zM8 28l32 8v16M40 36l16-10"/>'),
     planks: icon('<path d="M8 50L44 8l8 6-36 42zM24 56L56 20M10 28l36 26 6-6"/>'),
   },
-  sounds: {},
-  loops: () => ({}),
-  cues,
+  sounds,
+  loops,
+  cues: createCues(mood),
+  follow: (state) => light.follow(state),
   journal,
   hintsTitle: 'In the margin',
   hintsIntro: 'Somebody has been writing here. The hand is not his. Ask, and there is a little more of it.',

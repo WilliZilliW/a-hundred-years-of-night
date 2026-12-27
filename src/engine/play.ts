@@ -21,6 +21,11 @@ export interface Stage<F extends Flags> {
   settings: Readonly<Settings>;
   /** The state that is on the screen now. */
   state: Readonly<GameState<F>>;
+  /**
+   * Shows the current state with something changed only in the picture, for example a door that is
+   * open for a moment. The next real change of state forgets it.
+   */
+  repaint: (changes: Record<string, string | number>, ms: number) => Promise<void>;
   /** Describes a sound in words, if the player wants that. */
   describe: (text: string) => void;
   /** Waits, unless the player has clicked to skip. */
@@ -34,7 +39,7 @@ export type Cue<F extends Flags> = (stage: Stage<F>) => Promise<void> | void;
 export interface Art<F extends Flags> {
   look: Look;
   load: (progress: (part: number) => void) => Promise<void>;
-  paint: (state: Readonly<GameState<F>>) => Picture;
+  paint: (state: Readonly<GameState<F>>, changes?: Record<string, string | number>) => Picture;
 }
 
 export interface JournalPage {
@@ -61,6 +66,8 @@ export interface Presentation<F extends Flags> {
   /** Background sounds and their levels. */
   loops: (state: Readonly<GameState<F>>) => Record<string, number>;
   cues: Record<string, Cue<F>>;
+  /** Called whenever a state is about to be shown. */
+  follow?: (state: Readonly<GameState<F>>) => void;
   journal?: (state: Readonly<GameState<F>>) => JournalPage;
   hintsTitle: string;
   hintsIntro: string;
@@ -223,11 +230,13 @@ class Player<F extends Flags> implements Running<F> {
     this.sound.setLoops(this.show.loops(state));
     const next = this.art.paint(state);
     if (before.view === state.view && before.variant === state.variant) {
+      this.show.follow?.(state);
       await this.picture.show(next, 220);
       return;
     }
     // Moving somewhere else: through a short darkness.
     await this.picture.darken(1, 140);
+    this.show.follow?.(state);
     await this.picture.show(next, 0);
     await this.picture.darken(0, 220);
   }
@@ -258,6 +267,7 @@ class Player<F extends Flags> implements Running<F> {
       settings: this.settings,
       state: this.shown,
       root: this.stage,
+      repaint: (changes, ms) => this.picture.show(this.art.paint(this.shown, changes), ms),
       describe: (text) => this.captions.describe(text),
       wait: (ms) => this.wait(ms),
       get skipped() {
@@ -500,6 +510,7 @@ class Player<F extends Flags> implements Running<F> {
     if (saved) {
       this.state = saved;
       this.shown = saved;
+      this.show.follow?.(saved);
       this.sound.setLoops(this.show.loops(saved));
       this.picture.show(this.art.paint(saved), 0);
       this.setBusy(false);
@@ -509,6 +520,7 @@ class Player<F extends Flags> implements Running<F> {
     const first = newGame(this.def);
     this.shown = first.state;
     this.renderHud(first.state);
+    this.show.follow?.(first.state);
     this.sound.setLoops(this.show.loops(first.state));
     this.picture.show(this.art.paint(first.state), 0);
     this.perform(first.state, first.effects);
