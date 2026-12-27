@@ -45,8 +45,9 @@ const checks = {
     await game.begin();
     await game.settle();
     await game.tap('.hotspots [data-id="right-wall"]');
-    await game.sleep(9000);
     const text = () => game.run('document.querySelector(".captions .line .text").textContent');
+    await game.until(`document.querySelector(".captions .line .text").textContent.startsWith("${DOOR[0]}")`);
+    await game.sleep(8000);
     assert.ok((await text()).startsWith(DOOR[0]));
     assert.equal(await game.run('running.busy'), true);
     // The window is higher than the picture, so this is on the black bar.
@@ -104,6 +105,23 @@ const checks = {
     await game.press('h');
     await game.until('!!document.querySelector(".hotspots.reveal")');
     await game.shot(`${folder}/check-reveal.png`);
+  },
+  async 'a double click opens the diary and leaves it open'(game) {
+    await game.begin();
+    await game.settle();
+    const [x, y] = await game.run(`(() => { const b = document.querySelector('[data-id="diary"]').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()`);
+    const open = () => game.run('!!document.querySelector(".journal-panel")');
+    for (const between of [60, 120, 200]) {
+      await game.click(x, y);
+      await game.sleep(between);
+      await game.click(x, y);
+      await game.sleep(500);
+      assert.equal(await open(), true, `closed by a second click after ${between} ms`);
+      // Later a click beside the pages closes it.
+      await game.click(6, 6);
+      await game.sleep(300);
+      assert.equal(await open(), false);
+    }
   },
   async 'saving, and going on after a reload'(game) {
     await game.begin();

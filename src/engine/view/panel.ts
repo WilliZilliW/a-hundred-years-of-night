@@ -1,3 +1,4 @@
+import { SAME_CLICK } from './captions';
 import { el } from './dom';
 
 /** A page on top of the game: settings, a journal, the opening screen. Only one at a time. */
@@ -42,8 +43,10 @@ export class Panels {
         close();
       }
     });
+    // The second half of the double click that opened the panel must not close it.
+    const opened = performance.now();
     panel.addEventListener('pointerdown', (event) => {
-      if (event.target === panel && closable) close();
+      if (event.target === panel && closable && event.timeStamp - opened > SAME_CLICK) close();
     });
     for (const node of this.behind()) node.setAttribute('inert', '');
     this.closeCurrent = close;
