@@ -30,6 +30,8 @@ const checks = {
     await game.sleep(1500);
     await game.shot(`${folder}/check-text-waits.png`);
     await game.until('!running.busy', 40_000);
+    // The player is in charge in the same frame as the last text comes, so the list may be a frame behind.
+    await game.until(`texts.at(-1).text.startsWith("${DOOR[2]}")`, 2000);
     const seen = (await textsSeen(game)).slice(-3);
     assert.deepEqual(seen.map((t, i) => t.text.startsWith(DOOR[i])), [true, true, true]);
     assert.deepEqual(seen.map((t) => t.waits), [true, true, false]);
