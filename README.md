@@ -6,6 +6,13 @@ A diary turns up in the ruins of a house. Every page takes you back inside, wher
 
 Status: first scene in progress. See [CLAUDE.md](CLAUDE.md) for the plan and [docs/study-scene.md](docs/study-scene.md) for the scene.
 
+## Play it
+
+- The game: https://willizilliw.github.io/a-hundred-years-of-night/
+- The same scene made with a ready-made tool, for comparison: https://willizilliw.github.io/a-hundred-years-of-night/quest-n-click/
+
+`npm run publish-pages` builds both, checks them and replaces what is there. Only the finished files are published, in the branch `gh-pages`.
+
 ## Run it
 
 Needs Node 22 or newer.

@@ -10,7 +10,8 @@
     "check": "tsc --noEmit && biome check . && npm test",
     "test": "vitest run --dir tests",
     "format": "biome check --write .",
-    "playtest": "node tools/playthrough.mjs & node tools/checks.mjs; wait"
+    "playtest": "node tools/playthrough.mjs & node tools/checks.mjs; wait",
+    "publish-pages": "node tools/publish.mjs"
   },
   "dependencies": {
     "@fontsource/im-fell-dw-pica": "^6.0.0",

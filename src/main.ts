@@ -5,4 +5,5 @@ import { study } from './game/study/rules';
 
 const running = await play(study, presentation, document.querySelector('#app') as HTMLElement);
 
-if (import.meta.env.DEV) Object.assign(window, { running });
+// The scripts in tools/ play the published game too, and look at its state through this.
+Object.assign(window, { running });
