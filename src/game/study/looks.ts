@@ -397,7 +397,7 @@ vec3 look(vec2 at) {
     for (int i = 0; i < 5; i++) {
       vec2 o = i == 0 ? vec2(0.0) : i == 1 ? vec2(2.2, 0.0) : i == 2 ? vec2(-2.2, 0.0) : i == 3 ? vec2(0.0, 2.2) : vec2(0.0, -2.2);
       vec3 l = lit(uv + o / STAGE);
-      glint = max(glint, smoothstep(0.25, 0.9, l.r) * smoothstep(0.15, 0.5, texture2D(uPass6, uv + o / STAGE).b));
+      glint = max(glint, smoothstep(0.12, 0.5, l.r) * smoothstep(0.08, 0.3, texture2D(uPass6, uv + o / STAGE).b));
     }
     colour = mix(colour, vec3(1.0, 0.36, 0.12), glint);
   }
