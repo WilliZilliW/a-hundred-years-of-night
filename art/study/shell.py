@@ -434,7 +434,7 @@ def cabinet(time, state):
             BACK.box("cabinet-frame", (a, b), (-0.03, 0.022), (c, e), timber, 0.008)
         BACK.box("cabinet-head", (u[0] - w - 0.03, u[1] + w + 0.03), (-0.02, 0.05), (z[1] + w, z[1] + w + 0.045), timber, 0.012)
     if state != "shut":
-        chalk(BACK, ["PROPS IN HERE", "WHEN DONE"], ((u[0] + u[1]) / 2, -0.399, 1.46), 0.085)
+        chalk(BACK, ["PROPS IN HERE", "WHEN DONE"], ((u[0] + u[1]) / 2, -0.399, 1.46), 0.074)
     if state == "shut":
         cabinet_door(u, z, timber, 0)
     elif state in ("full", "empty"):
@@ -654,7 +654,8 @@ def key_wall(time, state):
     size, turn = 0.14, 0.62
     middle = floor_z + size * 0.5 * math.cos(turn) + 0.004
     if state == "key":
-        key(RIGHT, (1.665, -0.217, middle), rusty(), size, turn, 0.25)
+        # No dust falls in there. The rust has to be seen from the room.
+        key(RIGHT, (1.665, -0.217, middle), rusty(0.12), size, turn, 0.25)
     if state == "stain":
         key(RIGHT, (1.665, -0.2425, middle), plain("stain", (0.13, 0.024, 0.008), 1.0, 0, 0.3), size, turn, 0)
         crumbs(RIGHT, (1.6, 1.76), (-0.235, -0.17), floor_z, 90, 0.0016, 14, plain("stain", (0.13, 0.024, 0.008), 1.0, 0, 0.3))

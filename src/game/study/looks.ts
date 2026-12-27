@@ -1,4 +1,5 @@
 import type { Look, UniformValue } from '../../engine/view/picture';
+import { AGE_ROWS, type Box, SHAPE_COLUMN } from './art';
 import { depthOf, onWall, type Point3, placeBox, project, rangeOf } from './layout';
 import { type Mood, PASSES } from './mood';
 import type { State, Time } from './state';
@@ -9,9 +10,14 @@ import { glassPlate, paintedCanvas } from './textures';
  * without an upper limit. Then come the things that move: flames, pendulum, steam and dust.
  */
 const SHARED = `
-uniform float uStill, uA, uA2, uB, uB2, uFire, uSwing, uDust;
+const float SHAPE = ${SHAPE_COLUMN}.0;
+uniform float uStill, uA, uA2, uB, uB2, uFire, uDust;
 uniform float uFlameNear;
-uniform vec4 uFlameA, uFlameB, uPendulum;
+uniform vec4 uFlameA, uFlameB;
+// The rectangle of the pendulum at rest, and where it hangs from with the angle of its swing.
+uniform vec4 uPendulum;
+uniform vec3 uPivot;
+uniform float uHangNear;
 uniform vec3 uSteamA, uSteamB, uSteamC, uDustColour;
 
 vec3 open(vec4 stored) {
@@ -23,21 +29,30 @@ vec2 stage(vec2 uv) { return vec2(uv.x, 1.0 - uv.y) * STAGE; }
 
 // Where the picture is looked up. Near things move more than far ones, as if the head moved a little.
 const vec2 REACH = vec2(10.0, 5.0);
+// The step from the place that is seen behind the pendulum to the place that is seen on it.
+vec2 apart;
 vec2 seen(vec2 at) {
-  vec2 e = min(at, 1.0 - at) * STAGE;
-  float held = smoothstep(0.0, 60.0, min(e.x, e.y));
-  return at + uPan * REACH * texture2D(uPass6, at).r * held / STAGE;
+  // The left and right edges hold back only what goes sideways, and the others only what goes up and down.
+  // An upright line then stays straight all the way to the bottom of the picture.
+  vec2 most = uPan * REACH * smoothstep(vec2(0.0), vec2(120.0, 60.0), min(at, 1.0 - at) * STAGE) / STAGE;
+  float near = texture2D(uPass6, at).r;
+  apart = most * (uHangNear - near);
+  return at + most * near;
 }
 
-// The pendulum is part of the picture. Only the strip that it hangs in is pushed to and fro.
-vec2 swung(vec2 uv) {
-  if (uPendulum.w <= 0.0) return uv;
-  vec2 p = stage(uv);
-  float down = (p.y - uPendulum.y) / uPendulum.z;
-  float near = 1.0 - smoothstep(0.45, 1.0, abs(p.x - uPendulum.x) / uPendulum.w);
-  if (down < 0.0 || down > 1.35) return uv;
-  uv.x -= uSwing * down * near * uPendulum.w * 0.42 / STAGE.x;
-  return uv;
+// The pendulum is not in the pictures. The pass 'swing' holds it at rest, once for every light, side by side.
+vec4 pendulum(vec2 p, float column) {
+  return texture2D(uPass7, vec2(p.x + column * uPendulum.z, STAGE.y - p.y) / STAGE);
+}
+
+// The place on the pendulum that is seen here, and how much of it. It turns round its pivot like a real one.
+vec3 hanging(vec2 uv) {
+  if (uPendulum.z <= 0.0) return vec3(0.0);
+  vec2 d = stage(uv + apart) - uPivot.xy;
+  float s = sin(uPivot.z), c = cos(uPivot.z);
+  vec2 p = vec2(c * d.x + s * d.y, c * d.y - s * d.x) + uPivot.xy - uPendulum.xy;
+  if (p.x < 0.5 || p.y < 0.5 || p.x > uPendulum.z - 0.5 || p.y > uPendulum.w - 0.5) return vec3(0.0);
+  return vec3(p, pendulum(p, SHAPE).r);
 }
 
 vec3 lit(vec2 uv) {
@@ -45,6 +60,14 @@ vec3 lit(vec2 uv) {
   if (uA + uA2 > 0.001) c += open(texture2D(uPass1, uv)) * uA + open(texture2D(uPass2, uv)) * uA2;
   if (uB + uB2 > 0.001) c += open(texture2D(uPass3, uv)) * uB + open(texture2D(uPass4, uv)) * uB2;
   if (uFire > 0.001) c += open(texture2D(uPass5, uv)) * uFire;
+  vec3 h = hanging(uv);
+  if (h.z > 0.0) {
+    vec3 brass = open(pendulum(h.xy, 0.0)) * uStill;
+    if (uA + uA2 > 0.001) brass += open(pendulum(h.xy, 1.0)) * uA + open(pendulum(h.xy, 2.0)) * uA2;
+    if (uB + uB2 > 0.001) brass += open(pendulum(h.xy, 3.0)) * uB + open(pendulum(h.xy, 4.0)) * uB2;
+    if (uFire > 0.001) brass += open(pendulum(h.xy, 5.0)) * uFire;
+    c = mix(c, brass, h.z);
+  }
   return c;
 }
 
@@ -112,6 +135,8 @@ vec3 air(vec2 uv, vec3 light) {
 `;
 
 const NOWHERE = [0, 0, 0, 0];
+/** How far the pendulum swings to each side, in radians. The clock is narrow. */
+const SWING = 0.078;
 /** The pictures of the night are a little too bright as they are. */
 const NIGHT = 0.74;
 
@@ -119,13 +144,19 @@ export class LightUniforms {
   private flames: { x: number; y: number; h: number }[] = [];
   /** The same measure as in the pictures of nearness. */
   private readonly flameNear = 1.3 / depthOf('room', placeBox('candleA')[0] as Point3);
-  private pendulum = NOWHERE;
+  private pivot: [number, number] = [0, 0];
+  private hangNear = 0;
+  private view = 'room';
   private steam: number[][] = [];
   private time: Time = 'now';
   private swing = 0;
   private swings = true;
 
-  constructor(private readonly mood: Mood) {}
+  constructor(
+    private readonly mood: Mood,
+    /** Where the pendulum hangs in a view, if it can be seen there. */
+    private readonly hangs: (view: string, time: Time) => Box | undefined,
+  ) {}
 
   /** The moving things are only drawn where they can be seen. */
   follow(state: State): void {
@@ -149,14 +180,13 @@ export class LightUniforms {
           })
         : [];
     this.swings = variant !== 'now' || !flags.bent || flags.ran;
-    if ((view === 'clock' || view === 'room') && variant !== 'before') {
-      const { u, z } = rangeOf('pendulum');
-      const middle = (u[0] + u[1]) / 2;
-      const [x, y] = project(view, onWall('back', middle, 1.63, 0.2));
-      const [, low] = project(view, onWall('back', middle, 0.975, 0.2));
-      const [side] = project(view, onWall('back', middle + 0.1, z[0], 0.2));
-      this.pendulum = [x, y, low - y, side - x];
-    } else this.pendulum = NOWHERE;
+    this.view = view;
+    if (view === 'clock' || view === 'room') {
+      const { u } = rangeOf('pendulum');
+      const pivot = onWall('back', (u[0] + u[1]) / 2, 1.63, 0.2);
+      this.pivot = project(view, pivot);
+      this.hangNear = Math.min(1.3 / depthOf(view, pivot), 1);
+    }
   }
 
   at(seconds: number): Record<string, UniformValue> {
@@ -179,8 +209,9 @@ export class LightUniforms {
       uFlameA: flame(0),
       uFlameB: flame(1),
       uFlameNear: this.flameNear,
-      uPendulum: this.pendulum,
-      uSwing: Math.sin(seconds * Math.PI) * this.swing,
+      uPendulum: this.hangs(this.view, this.time) ?? NOWHERE,
+      uHangNear: this.hangNear,
+      uPivot: [...this.pivot, Math.sin(seconds * Math.PI) * this.swing * SWING],
       uSteamA: this.steam[0] ?? [0, 0, 0],
       uSteamB: this.steam[1] ?? [0, 0, 0],
       uSteamC: this.steam[2] ?? [0, 0, 0],
@@ -199,7 +230,7 @@ const MUGS: Point3[] = [
   [0.3, 1.12, 0.85],
 ];
 
-const passes = [...PASSES, 'near'];
+const passes = [...PASSES, 'near', 'swing'];
 
 /** The room as it was modelled: the light, the air, and nothing on top. */
 export function bareLook(light: LightUniforms): Look {
@@ -209,8 +240,7 @@ export function bareLook(light: LightUniforms): Look {
     passes,
     fragment: `${SHARED}
 vec3 look(vec2 at) {
-  vec2 here = seen(at);
-  vec2 uv = swung(here);
+  vec2 uv = seen(at);
   vec3 c = air(uv, lit(uv));
   vec4 candles = flames(at);
   c += candles.rgb * 3.2 + candles.a * vec3(1.0, 0.5, 0.16) * 0.7;
@@ -221,6 +251,31 @@ vec3 look(vec2 at) {
   };
 }
 
+/** What both painted looks share: the room in oil colours, the ridges of the paint and the canvas under it. */
+const PAINTED = `${SHARED}
+uniform float uWhen;
+vec3 oil(vec2 at, vec2 uv) {
+  vec3 c = air(uv, lit(uv));
+  vec4 candles = flames(at);
+  c += candles.rgb * 2.6 + candles.a * vec3(1.0, 0.5, 0.16) * 0.8;
+  c = film(held(c));
+  // Brown ground shines through where the paint is thin.
+  vec3 ground = vec3(0.078, 0.047, 0.027);
+  c = c * (1.0 - ground) + ground * (1.0 - smoothstep(0.0, 0.5, grey(c)));
+  // Shadows go to umber, lights to a warm yellow, as old oil does.
+  return mix(c, c * vec3(1.06, 0.97, 0.82), 0.75);
+}
+
+vec3 ridges(vec3 c, vec2 at, vec2 uv, float v) {
+  vec3 h = hanging(uv);
+  float relief = mix(texture2D(uPass8, uv).r, pendulum(h.xy, SHAPE + 1.0).r, h.z) - 0.5;
+  c *= 1.0 + relief * 0.85 + (texture2D(uExtra0, at * STAGE / 512.0).r - 0.5) * 0.2 * (1.0 - 0.6 * v);
+  return c + pow(max(relief - 0.05, 0.0), 1.5) * (0.12 + 0.55 * v) * vec3(1.0, 0.95, 0.85);
+}
+
+float corners(vec2 at) { return 1.0 - 0.55 * smoothstep(0.32, 0.86, length((at - 0.5) * vec2(1.05, 1.0))); }
+`;
+
 /** A dark painting in an old varnish. The strokes themselves are in the files. */
 export function oilLook(light: LightUniforms): Look {
   return {
@@ -228,36 +283,81 @@ export function oilLook(light: LightUniforms): Look {
     name: 'Oil painting',
     passes: [...passes, 'relief'],
     extras: () => [paintedCanvas()],
-    fragment: `${SHARED}
-uniform float uWhen;
+    fragment: `${PAINTED}
 vec3 look(vec2 at) {
-  vec2 here = seen(at);
-  vec2 uv = swung(here);
-  vec3 c = air(uv, lit(uv));
-  vec4 candles = flames(at);
-  c += candles.rgb * 2.6 + candles.a * vec3(1.0, 0.5, 0.16) * 0.8;
-  c = film(held(c));
-
-  // Brown ground shines through where the paint is thin.
+  vec2 uv = seen(at);
+  vec3 c = oil(at, uv);
   float v = grey(c);
-  vec3 ground = vec3(0.078, 0.047, 0.027);
-  c = c * (1.0 - ground) + ground * (1.0 - smoothstep(0.0, 0.5, v));
-  // Shadows go to umber, lights to a warm yellow, as old oil does.
-  c = mix(c, c * vec3(1.06, 0.97, 0.82), 0.75);
   if (uWhen > 1.5) c = mix(vec3(grey(c)), c, 0.6) * vec3(0.96, 1.0, 0.97);
-
-  // The ridges of the paint, the canvas under it, and the cracks of the years.
-  float relief = texture2D(uPass7, uv).r - 0.5;
-  vec4 cloth = texture2D(uExtra0, at * STAGE / 512.0);
+  c = ridges(c, at, uv, v);
+  // The cracks of the years, and the dirt.
   float crack = texture2D(uExtra0, at * STAGE / 760.0 + 0.37).g;
-  c *= 1.0 + relief * 0.85 + (cloth.r - 0.5) * 0.2 * (1.0 - 0.6 * v);
-  c += pow(max(relief - 0.05, 0.0), 1.5) * (0.12 + 0.55 * v) * vec3(1.0, 0.95, 0.85);
   c *= 1.0 - crack * 0.17 * (0.35 + 0.65 * smoothstep(0.03, 0.3, v));
   c *= 0.95 + 0.1 * texture2D(uExtra0, at * 1.3).b;
+  return c * corners(at);
+}`,
+    uniforms: (seconds) => light.at(seconds),
+  };
+}
 
-  vec2 q = at - 0.5;
-  c *= 1.0 - 0.55 * smoothstep(0.32, 0.86, length(q * vec2(1.05, 1.0)));
-  return c;
+/**
+ * The same painting in three ages. Before it is not finished: canvas, drawing and first washes show round what
+ * the painter cared for. Now it is whole. A hundred years later it is faded, cracked and flaking.
+ */
+export function ageingLook(light: LightUniforms): Look {
+  return {
+    id: 'ageing',
+    name: 'Ageing painting',
+    passes: [...passes, 'relief', ...AGE_ROWS],
+    extras: () => [paintedCanvas()],
+    fragment: `${PAINTED}
+vec3 unfinished(vec3 c, float v, vec2 at, vec2 uv) {
+  float cover = texture2D(uPass9, uv).r;
+  float drawn = texture2D(uPass10, uv).r;
+  float lift = texture2D(uPass11, uv).r - 0.5;
+  float weave = texture2D(uExtra0, at * STAGE / 512.0).r - 0.5;
+  float stain = texture2D(uExtra0, at * 1.1 + 0.2).b;
+  // The canvas has been primed with a warm ground. Nothing of the room is lit here yet.
+  vec3 cloth = vec3(0.60, 0.515, 0.395) * (0.9 + 0.2 * stain) * (1.0 + weave * 0.34);
+  // The first brown wash only says where it is dark.
+  float wash = smoothstep(0.02, 0.5, cover);
+  vec3 dark = mix(vec3(0.34, 0.21, 0.12), vec3(0.98, 0.95, 0.9), smoothstep(0.06, 0.62, v + weave * 0.08));
+  vec3 under = cloth * mix(vec3(1.0), dark, wash * 0.92);
+  under = mix(under, vec3(0.15, 0.105, 0.08), clamp(drawn * (0.78 + weave * 0.7), 0.0, 1.0));
+  float paint = smoothstep(0.5, 0.96, cover);
+  under *= 1.0 + lift * 0.3 * wash;
+  return mix(under, c * (1.0 + lift * 0.35), paint);
+}
+
+vec3 aged(vec3 c, vec2 at) {
+  float left = texture2D(uPass9, at).r;
+  float crack = texture2D(uPass10, at).r;
+  float lift = texture2D(uPass11, at).r - 0.5;
+  float weave = texture2D(uExtra0, at * STAGE / 512.0).r - 0.5;
+  // The varnish has gone brown, more in some places than in others.
+  float varnish = 0.35 + 0.65 * smoothstep(0.1, 0.9, 0.7 * cloud(at * vec2(3.2, 2.1) + 4.0) + 0.3 * cloud(at * vec2(8.0, 5.0)));
+  // The colours have gone first, and the blacks are chalky. Only the red earth holds, and rust is painted with it.
+  float red = smoothstep(0.42, 0.62, (c.r - c.b) / max(c.r, 0.02)) * smoothstep(0.03, 0.08, c.r);
+  c = mix(vec3(grey(c)), c, mix(0.42, 1.25, red)) * mix(0.92, 1.12, red) + vec3(0.052, 0.047, 0.038);
+  c *= mix(vec3(1.02, 1.0, 0.95), vec3(0.93, 0.80, 0.57), varnish);
+  c *= 1.0 + lift * 0.9;
+  c += max(lift, 0.0) * 0.12 * vec3(1.0, 0.96, 0.86) * (0.3 + grey(c));
+  c = mix(c, c * 0.25 + vec3(0.012, 0.010, 0.008), crack * 0.8);
+  // Where the paint is gone: the chalk ground, and here and there the bare cloth.
+  float bare = smoothstep(0.42, 0.8, 0.7 * cloud(at * vec2(21.0, 12.0)) + 0.3 * cloud(at * vec2(47.0, 26.0)) + weave * 0.4);
+  vec3 ground = mix(vec3(0.49, 0.445, 0.36), vec3(0.37, 0.31, 0.225), bare) * (1.0 + weave * (0.24 + 0.4 * bare));
+  ground *= (1.0 + lift * 0.7) * (1.0 - 0.72 * crack);
+  return mix(ground, c, left);
+}
+
+vec3 look(vec2 at) {
+  vec2 uv = seen(at);
+  vec3 c = oil(at, uv);
+  float v = grey(c);
+  if (uWhen > 1.5) return aged(ridges(c, at, uv, v), at) * corners(at);
+  c = ridges(c, at, uv, v);
+  if (uWhen < 0.5) c = unfinished(c, v, at, uv);
+  return c * corners(at);
 }`,
     uniforms: (seconds) => light.at(seconds),
   };
@@ -279,8 +379,7 @@ float plate(vec3 c) {
 vec3 look(vec2 at) {
   vec2 q = at - 0.5;
   float far = dot(q, q);
-  vec2 here = seen(at);
-  vec2 uv = swung(here);
+  vec2 uv = seen(at);
   // An old lens is sharp in the middle only.
   float soft = 0.4 + 11.0 * far * far * 4.0;
   vec2 d = vec2(soft) / STAGE;

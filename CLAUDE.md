@@ -51,7 +51,7 @@ Done when the room can be played start to finish in a desktop browser. Placehold
 - Every scene is built in layers so it can have depth, light and ambient movement.
 - Art loads per chapter so the browser game still starts fast.
 - Art is made with AI, without new subscriptions or paid APIs. Use free tools only.
-- Style test first: make the first scene (the study) in three styles and compare them in the browser: dark oil painting, photorealistic like an old photograph, charcoal and ink with one accent colour. A fourth without effects was added for comparison. Charcoal and engraving have been dropped.
+- Style test first: make the first scene (the study) in three styles and compare them in the browser: dark oil painting, photorealistic like an old photograph, charcoal and ink with one accent colour. A fourth without effects was added for comparison, and later an oil painting that ages with the three times. Charcoal and engraving have been dropped.
 - After the choice, write a style guide with reference images and fixed prompts so characters and rooms stay consistent.
 - Make one finished-quality scene before producing the rest. It sets the bar for style and workload.
 
@@ -100,7 +100,7 @@ Rooms and interface
 
 ## Open questions
 
-- Final art style: oil painting, old photograph or no effect (`docs/style-test.md`)
+- Final art style: oil painting, ageing oil painting, old photograph or no effect (`docs/style-test.md`)
 - How to stand apart from the 2026 Commodore 64 siege game based on the same book (see `docs/research.md`)
 - Whether the title is already used by another game
 - Where to publish the finished game (e.g. itch.io). Decided later. Until then the test versions are on GitHub Pages.

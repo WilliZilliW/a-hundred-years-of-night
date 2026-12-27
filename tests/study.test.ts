@@ -5,8 +5,9 @@ import { explore } from '../src/engine/core/explore';
 import { hotspotsFor, newGame, perform } from '../src/engine/core/rules';
 import type { Action, GameState, HotspotDef } from '../src/engine/core/types';
 import { boundsOf } from '../src/engine/view/hotspots';
-import { DAY_PICTURE, type Index, partsOf, rowsOf } from '../src/game/study/art';
+import { AGE_ROWS, AGED, DAY_PICTURE, type Index, partsOf, rowsOf } from '../src/game/study/art';
 import { createCues } from '../src/game/study/cues';
+import { VIEWS } from '../src/game/study/layout';
 import layout from '../src/game/study/layout.json';
 import { Mood } from '../src/game/study/mood';
 import { study } from '../src/game/study/rules';
@@ -242,8 +243,24 @@ describe('every order of actions', () => {
           }
       }
     }
+    for (const [key, { swing }] of Object.entries(index))
+      if (swing) check(`swing/${key}`, swing[2], swing[3]);
+    for (const view of VIEWS)
+      for (const time of AGED) check(`age/${view}-${time}`, 1920, 1080 * AGE_ROWS.length);
     expect(Object.keys(index)).toHaveLength(12);
     expect(wrong).toEqual([]);
+  });
+
+  it('can move the pendulum by itself wherever it can be seen to swing', () => {
+    const still: string[] = [];
+    for (const state of result.visited) {
+      const { view, time, pendulum } = sightOf(state);
+      if (time === 'before' || (view !== 'room' && view !== 'clock')) continue;
+      const picture = index[`${view}-${time}`];
+      const empty = picture?.parts.pendulum?.[pendulum];
+      if (!picture?.swing || !empty?.oil || !empty.plain) still.push(`${view}-${time} ${pendulum}`);
+    }
+    expect([...new Set(still)]).toEqual([]);
   });
 
   it('never lets the door give in before the player has looked at it', () => {

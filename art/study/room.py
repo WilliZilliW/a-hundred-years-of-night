@@ -28,7 +28,7 @@ def build(time, **facts):
     shell.cabinet(time, see["cabinet"])
     shell.garden_door(time, see["door"], see["floor"])
     shell.key_wall(time, see["wall"])
-    things.clock(time, see.get("dial"))
+    things.clock(time, see.get("dial"), see.get("pendulum", True))
     things.shelf(time)
     things.hearth(time)
     things.mirror(time)

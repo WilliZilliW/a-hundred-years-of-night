@@ -43,6 +43,7 @@ SPACES = {
     "pulled": ("right", (1.38, 2.0), (0, 0.62), (0, 1.3)),
     "cabinet": ("back", (2.95, 4.3), (0, 0.98), (0, 2.05)),
     "dial": ("back", (0.26, 0.64), (0.3, 0.34), (1.74, 2.12)),
+    "pendulum": ("back", (0.31, 0.59), (0.03, 0.29), (0.86, 1.6)),
     "blind": ("back", (1.35, 3.06), (0, 0.06), (0.75, 2.55)),
     "sideWindow": ("right", (1.98, 2.57), (0, 0.02), (1.13, 1.87)),
     "looseStone": ("right", (-0.42, 0.2), (0.35, 0.9), (0, 0.2)),
@@ -53,6 +54,7 @@ SPACES = {
 BRACED = {"floor": "stop", "wall": "crack"}
 HELD = {"door": "standing", "floor": "stop", "wall": "hollow", "cabinet": "bare", "sideWindow": "dirtyBroken"}
 
+# The pendulum swings in the game, on top of a clock that has none.
 # time -> part -> value -> (facts, space). The order is the order of painting, from far to near.
 CHANGES = {
     "now": {
@@ -65,6 +67,7 @@ CHANGES = {
         "floor": {"stop": {"floor": "stop"}},
         "rug": {"hollow": {"rug": "hollow"}},
         "plate": {"true": {"plate": True}},
+        "pendulum": {"away": {"pendulum": False}},
     },
     "before": {
         "looseStone": {"false": {"looseStone": False}},
@@ -75,13 +78,14 @@ CHANGES = {
         "door": {"tilted": {"door": "tilted", "floor": "stop"}, "standing": HELD},
         "cabinet": {v: {"cabinet": v} for v in ("shoes", "bare")},
         "wall": {v: {"wall": v} for v in ("stain", "hollow")},
+        "pendulum": {"away": {"pendulum": False}, "awayHeld": {**HELD, "pendulum": False}},
     },
 }
 # Too far round the corner, or behind something, in these views.
 HIDDEN = {
     "clock": {"cabinet", "wall", "sideWindow", "door", "floor", "rug", "plate", "looseStone"},
-    "cabinet": {"dial", "wall", "sideWindow", "floor", "rug", "plate"},
-    "door": {"dial", "blind", "rug", "plate"},
+    "cabinet": {"dial", "pendulum", "wall", "sideWindow", "floor", "rug", "plate"},
+    "door": {"dial", "pendulum", "blind", "rug", "plate"},
     "room": set(),
 }
 VIEWS = ("room", "door", "cabinet", "clock")

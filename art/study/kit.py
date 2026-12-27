@@ -232,12 +232,18 @@ def iron():
 
 
 @material
-def rusty():
+def rusty(covered=1.0):
+    """`covered` is how much of the dust of the room lies on it."""
     n = Nodes("rust")
     p = n.place()
     a = n.noise(p, 9, 8, 0.7)
     colour = n.ramp(a, (0.3, (0.05, 0.02, 0.01)), (0.55, (0.2, 0.07, 0.025)), (0.75, (0.33, 0.14, 0.055)))
-    return n.finish(colour, 0.95, n.noise(p, 40, 6, 0.7), 0.8, 0.004)
+    dust, grey = Style.dust, Style.grey
+    Style.dust, Style.grey = dust * covered, grey * covered
+    try:
+        return n.finish(colour, 0.95, n.noise(p, 40, 6, 0.7), 0.8, 0.004)
+    finally:
+        Style.dust, Style.grey = dust, grey
 
 
 def brass():

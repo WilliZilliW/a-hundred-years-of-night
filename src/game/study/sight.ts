@@ -3,7 +3,7 @@ import type { State, Time } from './state';
 
 /**
  * What can be seen, as plain facts. Every kind of art draws from these and never from the rules, so
- * the three styles and the consequence table can not drift apart.
+ * the looks and the consequence table can not drift apart.
  */
 export interface Sight {
   view: ViewId;
@@ -30,6 +30,8 @@ export interface Sight {
   /** The hands show the time until the clock runs away. After that they lie on the mark of the time. */
   dial: 'mark' | 'tenPastTwo';
   blind: 0 | 1 | 2 | 3;
+  /** It is left out of the picture wherever it can swing, and drawn by the look. Before, a sheet hangs over it. */
+  pendulum: 'hanging' | 'away' | 'awayHeld';
   rug: 'flat' | 'hollow';
   plate: boolean;
   /** `dark`, `near` and `face` are only ever shown for a moment, by a cue. */
@@ -57,6 +59,7 @@ export function sightOf(state: State): Sight {
   if (time === 'before')
     return {
       ...base,
+      pendulum: 'hanging',
       door: 'opening',
       floor: stop ? 'stop' : 'mortar',
       looseStone: flags.stop === 'loose',
@@ -68,6 +71,7 @@ export function sightOf(state: State): Sight {
   if (time === 'later')
     return {
       ...base,
+      pendulum: held ? 'awayHeld' : 'away',
       door: held ? 'standing' : stop ? 'tilted' : 'fallen',
       floor: stop ? 'stop' : 'plain',
       wall: flags.keyStone === 'empty' ? 'hollow' : flags.rust ? 'stain' : 'key',
@@ -77,6 +81,7 @@ export function sightOf(state: State): Sight {
 
   return {
     ...base,
+    pendulum: 'away',
     door:
       flags.braced > 0
         ? (`boards${flags.braced - 1}` as Sight['door'])

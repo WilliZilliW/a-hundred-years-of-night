@@ -9,7 +9,7 @@ from mathutils import Matrix, Vector
 from shell import BACK, FLOOR, LEFT, RIGHT, chalk, courses, crumbs, door_frame, door_leaf, bent, panel
 
 
-def clock(time, hour=None):
+def clock(time, hour=None, pendulum=True):
     u, d, z = place("clock")
     kind = {"before": "oak", "now": "dark", "later": "rotten"}[time]
     v, h = wood(kind, "z"), wood(kind, "x")
@@ -47,13 +47,13 @@ def clock(time, hour=None):
             for k in range(int((top - low) / 0.016)):
                 BACK.rod("chain", (x, 0.13, low + k * 0.016), (x + (0.003 if k % 2 else -0.003), 0.13, low + k * 0.016 + 0.013), 0.0028, metal, 5)
             BACK.lathe("weight", (x, 0.13, low - 0.2), [(0.004, 0), (0.026, 0.008), (0.028, 0.02), (0.028, 0.17), (0.02, 0.185), (0.006, 0.2)], metal, 18)
-        BACK.rod("pendulum-rod", (mid, 0.2, 0.98), (mid, 0.2, 1.63), 0.005, metal, 8)
-        BACK.lathe("bob", (mid, 0.2, 0.975), [(0.001, -0.012), (0.045, -0.009), (0.058, 0), (0.045, 0.009), (0.001, 0.012)], metal, 32, "y")
     else:
+        for x, turn in ((mid - 0.07, 0), (mid + 0.06, 0)):
+            # Behind the pendulum, which still has to swing past them.
+            BACK.lathe("cone", (x, 0.095, p1[0]), [(0.05, 0), (0.047, 0.02), (0.02, 0.1), (0.006, 0.135), (0.001, 0.14)], metal, 18)
+    if pendulum:
         BACK.rod("pendulum-rod", (mid, 0.2, 0.98), (mid, 0.2, 1.63), 0.005, metal, 8)
         BACK.lathe("bob", (mid, 0.2, 0.975), [(0.001, -0.012), (0.045, -0.009), (0.058, 0), (0.045, 0.009), (0.001, 0.012)], metal, 32, "y")
-        for x, turn in ((mid - 0.07, 0), (mid + 0.06, 0)):
-            BACK.lathe("cone", (x, 0.17, p1[0]), [(0.05, 0), (0.047, 0.02), (0.02, 0.1), (0.006, 0.135), (0.001, 0.14)], metal, 18)
     if time == "before":
         dust_sheet(u, mid)
 

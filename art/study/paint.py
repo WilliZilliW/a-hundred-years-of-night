@@ -22,7 +22,7 @@ import tempfile
 
 import numpy as np
 
-from jobs import CHANGES
+from jobs import CHANGES, SPACES, region
 
 PASSES = {"now": ["still", "a", "a2", "b", "b2", "fire"], "before": ["still", "a"], "later": ["still"]}
 # How bright a picture is made, like the exposure of a camera.
@@ -129,8 +129,9 @@ LAYERS = [
 ]
 
 
-def strokes(guide, box):
-    """Decides where every stroke goes. Returns a map of stroke numbers and the relief, at twice the size."""
+def strokes(guide, box, wanted=None):
+    """Decides where every stroke goes. `wanted` may leave some out: it gets the number of the layer and a
+    picture of random numbers, and says where that brush is used. Returns a map of stroke numbers and the relief, at twice the size."""
     global BRUSHES
     if BRUSHES is None:
         BRUSHES = [brush(np.random.default_rng(100 + i)) for i in range(12)]
@@ -168,6 +169,9 @@ def strokes(guide, box):
         ok = (cy > y0 - reach) & (cy < y1 + reach) & (cx > x0 - reach) & (cx < x1 + reach) & (cy < 1080 + r) & (cx < 1920 + r)
         if detail is not None:
             ok &= detail[iy, ix] > need * (0.6 + 0.8 * chance)
+        if wanted is not None:
+            luck = np.random.default_rng(2000 + n).random(guide.shape, np.float32)
+            ok &= np.broadcast_to(wanted(n, luck), guide.shape)[iy, ix]
         ok = ok.ravel()[order]
         for k in order[ok]:
             i, j = divmod(int(k), columns)
@@ -281,9 +285,16 @@ def write(rows, alpha, file, quality):
     return file.stat().st_size
 
 
-def nearness(z, file):
-    """How near everything is, small and soft. The game moves near things more when the mouse moves."""
-    depth = np.maximum(np.nan_to_num(z["depth"].astype(np.float32)[..., 0], posinf=100), 0.3)
+def nearness(z, file, empty=None, box=None):
+    """How near everything is, small and soft. The game moves near things more when the mouse moves.
+
+    `empty` is the clock without its pendulum: nothing behind that may move as if the pendulum still hung there."""
+    far = z["depth"].astype(np.float32)[..., 0]
+    if empty is not None:
+        x0, y0, x1, y1 = box
+        far = far.copy()
+        far[y0:y1, x0:x1] = empty["depth"].astype(np.float32)[..., 0]
+    depth = np.maximum(np.nan_to_num(far, posinf=100), 0.3)
     near = np.minimum(1.3 / depth, 1)[2::4, 2::4]
     # A little wider than the things themselves, so that their outlines move with them.
     near = blur(around(near, 2, np.max), 1.5)
@@ -347,6 +358,23 @@ def changed(a, b, edge, low=0.012, high=0.035):
     return blur(np.maximum(mask, smooth(blur(mask, 6), 0.1, 0.5)), 1.5) * edge
 
 
+def swing(base, part, box, file):
+    """The shape of the pendulum: what is nearer in the picture that has it. The game turns it by itself."""
+    x0, y0, x1, y1 = box
+    far = lambda z: np.nan_to_num(z["depth"].astype(np.float32)[..., 0], posinf=100)
+    shape = (far(part) - far(base)[y0:y1, x0:x1] > 0.02).astype(np.float32)
+    ys, xs = np.where(shape > 0)
+    a, b, c, d = max(xs.min() - 4, 0), max(ys.min() - 4, 0), min(xs.max() + 5, x1 - x0), min(ys.max() + 5, y1 - y0)
+    shape = np.clip(blur(shape, 0.6)[b:d, a:c] * 255 + 0.5, 0, 255).astype(np.uint8)
+    file.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(suffix=".pgm") as f:
+        f.write(f"P5\n{shape.shape[1]} {shape.shape[0]}\n255\n".encode())
+        f.write(np.ascontiguousarray(shape).tobytes())
+        f.flush()
+        subprocess.run(["cwebp", "-quiet", "-lossless", f.name, "-o", str(file)], check=True)
+    return [int(x0 + a), int(y0 + b), int(c - a), int(d - b)]
+
+
 def make(cache, out, job, plain_only=False):
     time = job["time"]
     base = load(cache, {**job, "name": f"{job['view']}-{time}"})
@@ -355,7 +383,13 @@ def make(cache, out, job, plain_only=False):
     result = {"name": job["name"], "sizes": {}}
     if "part" not in job:
         rows = [encode(p) for p in base_light]
-        nearness(base, out / "near" / f"{job['name']}.webp")
+        empty, space = cache / f"{job['name']}-pendulum-away.npz", None
+        if empty.exists():
+            space = region(job["view"], *SPACES["pendulum"])
+            empty = fitted(load(cache, {**job, "name": empty.stem}), base, space)
+        else:
+            empty = None
+        nearness(base, out / "near" / f"{job['name']}.webp", empty, space)
         day = []
         if (job["view"], time) == ("room", "now"):
             with np.load(cache / "room-now-day.npz") as z:
@@ -376,6 +410,8 @@ def make(cache, out, job, plain_only=False):
     x0, y0, x1, y1 = box
     cut = (slice(y0, y1), slice(x0, x1))
     part = fitted(part, base, box)
+    if job["name"].endswith("-pendulum-away"):
+        result["swing"] = swing(base, part, box, out / "swing" / f"{job['view']}-{time}.webp")
     new = light(part, job)
     edge = frame_alpha(y1 - y0, x1 - x0, box)[..., None]
     joined = []
@@ -430,6 +466,8 @@ def main():
         for group in ([j for j in jobs if "part" not in j], [j for j in jobs if "part" in j]):
             for job, r in zip(group, pool.map(make, [cache] * len(group), [out] * len(group), group, [plain_only] * len(group))):
                 entry = index.setdefault(f"{job['view']}-{job['time']}", {"parts": {}})
+                if "swing" in r:
+                    entry["swing"] = r["swing"]
                 if "part" in job:
                     parts = entry["parts"]
                     parts[job["part"]] = {**(parts.get(job["part"]) or {}), job["value"]: {**(parts.get(job["part"]) or {}).get(job["value"], {}), **{k: r[k] for k in ("plain", "oil") if k in r}}}
