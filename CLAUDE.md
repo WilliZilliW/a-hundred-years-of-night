@@ -25,9 +25,21 @@ Done when the room can be played start to finish in a desktop browser. Placehold
 - Siege: doors and windows are blocked with whatever the house contains.
 - Final twist: the last pages of the diary are in the player's own handwriting.
 
+## Art
+
+- Goal: graphics are a main selling point. High-quality, detailed scenes with one consistent style.
+- Every scene is built in layers so it can have depth, light and ambient movement.
+- Art loads per chapter so the browser game still starts fast.
+- Style is not yet decided. Proposed: dark painterly rooms where candles and moonlight are the only light, and shadows move.
+- Make one finished-quality scene before producing the rest. It sets the bar for style and workload.
+
 ## Design principles
 
-- Horror comes from anticipation and sound, not gore or constant jump scares.
+- Three layers of horror: slow dread, constant pressure, and jump scares.
+- Slow dread: small things in familiar rooms change when the player is not looking.
+- Pressure: something is always getting closer, but the player is never rushed while reading or thinking.
+- Jump scares: few, earned and unpredictable. Build tension first, sometimes let it pass without a scare, and never repeat the same trick.
+- Offer a setting that softens sudden sounds and flashes, and warn about them at the start.
 - Every room needs three versions, so keep rooms few and reuse them.
 - A change in one time shows consistently in later times.
 - No pixel hunting: hotspots are generous and highlight on hover.
@@ -41,7 +53,8 @@ Done when the room can be played start to finish in a desktop browser. Placehold
 ## Open questions
 
 - Engine or tech (proposed: trial the first milestone with quest'n'click at a pinned version, fall back to TypeScript + Phaser; not yet decided)
-- Art style
+- Final art style, and who makes the art
+- Whether the engine can deliver the lighting, layers and effects the art needs (test this in the first milestone)
 - Whether games based on the book already exist
 - Whether the title is already used by another game
 - Where to publish (e.g. itch.io or GitHub Pages)
