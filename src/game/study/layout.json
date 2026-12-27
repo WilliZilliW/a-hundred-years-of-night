@@ -45,6 +45,7 @@
   },
   "pictured": {
     "before": {
+      "dial": "mark",
       "door": "opening",
       "floor": "mortar",
       "looseStone": true,
@@ -56,6 +57,7 @@
       "plate": false
     },
     "now": {
+      "dial": "mark",
       "door": "shut0",
       "floor": "plain",
       "looseStone": false,
@@ -67,6 +69,7 @@
       "plate": false
     },
     "later": {
+      "dial": "mark",
       "door": "fallen",
       "floor": "plain",
       "looseStone": false,

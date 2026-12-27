@@ -24,6 +24,7 @@ export const DAY_PICTURE = 'room-now';
 
 /** Parts from far to near. What stands in front is drawn last. */
 const ORDER = [
+  'dial',
   'blind',
   'looseStone',
   'cabinet',

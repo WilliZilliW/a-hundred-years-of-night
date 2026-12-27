@@ -42,6 +42,7 @@ SPACES = {
     "wall": ("right", (1.38, 1.95), (0, 0.02), (0.8, 1.6)),
     "pulled": ("right", (1.38, 2.0), (0, 0.62), (0, 1.3)),
     "cabinet": ("back", (2.95, 4.3), (0, 0.98), (0, 2.05)),
+    "dial": ("back", (0.26, 0.64), (0.3, 0.34), (1.74, 2.12)),
     "blind": ("back", (1.35, 3.06), (0, 0.06), (0.75, 2.55)),
     "sideWindow": ("right", (1.98, 2.57), (0, 0.02), (1.13, 1.87)),
     "looseStone": ("right", (-0.42, 0.2), (0.35, 0.9), (0, 0.2)),
@@ -55,6 +56,7 @@ HELD = {"door": "standing", "floor": "stop", "wall": "hollow", "cabinet": "bare"
 # time -> part -> value -> (facts, space). The order is the order of painting, from far to near.
 CHANGES = {
     "now": {
+        "dial": {"tenPastTwo": {"dial": "tenPastTwo"}},
         "blind": {str(i): {"blind": i} for i in (1, 2, 3)},
         "cabinet": {v: {"cabinet": v} for v in ("full", "empty")},
         "wall": {"crack": {"wall": "crack"}},
@@ -78,8 +80,8 @@ CHANGES = {
 # Too far round the corner, or behind something, in these views.
 HIDDEN = {
     "clock": {"cabinet", "wall", "sideWindow", "door", "floor", "rug", "plate", "looseStone"},
-    "cabinet": {"wall", "sideWindow", "floor", "rug", "plate"},
-    "door": {"blind", "rug", "plate"},
+    "cabinet": {"dial", "wall", "sideWindow", "floor", "rug", "plate"},
+    "door": {"dial", "blind", "rug", "plate"},
     "room": set(),
 }
 VIEWS = ("room", "door", "cabinet", "clock")

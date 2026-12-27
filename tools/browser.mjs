@@ -217,8 +217,12 @@ export async function openGame(url, { width = 1920, height = 1080, settings = {}
       await sleep(300);
       await until('!!document.querySelector(".title-screen .main:not(:disabled)")');
     },
-    async shot(path, format = 'png') {
-      const { data } = await send('Page.captureScreenshot', { format, ...(format === 'jpeg' && { quality: 90 }) });
+    async shot(path, format = 'png', clip) {
+      const { data } = await send('Page.captureScreenshot', {
+        format,
+        ...(format === 'jpeg' && { quality: 90 }),
+        ...(clip && { clip: { scale: 1, ...clip } }),
+      });
       const bytes = Buffer.from(data, 'base64');
       if (path) writeFileSync(path, bytes);
       return bytes;

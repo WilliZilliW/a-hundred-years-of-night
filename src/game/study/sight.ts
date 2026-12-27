@@ -27,6 +27,8 @@ export interface Sight {
   looseStone: boolean;
   wall: 'marked' | 'packet' | 'plain' | 'crack' | 'key' | 'stain' | 'hollow';
   cabinet: 'niche' | 'shut' | 'full' | 'empty' | 'fallen' | 'shoes' | 'bare';
+  /** The hands show the time until the clock runs away. After that they lie on the mark of the time. */
+  dial: 'mark' | 'tenPastTwo';
   blind: 0 | 1 | 2 | 3;
   rug: 'flat' | 'hollow';
   plate: boolean;
@@ -44,6 +46,7 @@ export function sightOf(state: State): Sight {
   const base = {
     view: state.view as ViewId,
     time,
+    dial: 'mark',
     blind: 0,
     rug: 'flat',
     plate: false,
@@ -81,6 +84,7 @@ export function sightOf(state: State): Sight {
     floor: stop ? 'stop' : 'plain',
     wall: flags.keyStone === 'empty' ? 'crack' : 'plain',
     cabinet: !flags.cabinetOpen ? 'shut' : flags.planks === 'inside' ? 'full' : 'empty',
+    dial: flags.ran ? 'mark' : 'tenPastTwo',
     blind: flags.blind,
     rug: flags.returned ? 'hollow' : 'flat',
     plate: flags.alarm === 'opened',

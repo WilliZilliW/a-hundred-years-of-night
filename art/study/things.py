@@ -9,7 +9,7 @@ from mathutils import Matrix, Vector
 from shell import BACK, FLOOR, LEFT, RIGHT, chalk, courses, crumbs, door_frame, door_leaf, bent, panel
 
 
-def clock(time):
+def clock(time, hour=None):
     u, d, z = place("clock")
     kind = {"before": "oak", "now": "dark", "later": "rotten"}[time]
     v, h = wood(kind, "z"), wood(kind, "x")
@@ -38,7 +38,7 @@ def clock(time):
     BACK.sheet("hood-arch", arch, h, 0.03)
     for x in (u[0] + 0.03, u[1] - 0.03):
         BACK.lathe("column", (x, 0.318, 1.675), [(0.018, 0), (0.018, 0.02), (0.0125, 0.03), (0.0135, 0.24), (0.0115, 0.44), (0.018, 0.455), (0.018, 0.475)], v, 14)
-    dial(time, mid)
+    dial(time, mid, hour)
     metal = brass()
     if time != "later":
         for i, x in enumerate((mid - 0.075, mid + 0.075)):
@@ -58,8 +58,11 @@ def clock(time):
         dust_sheet(u, mid)
 
 
-def dial(time, mid):
-    """No numbers. Three marks: a stone on a stone, a flame, an empty ring."""
+def dial(time, mid, hour):
+    """No numbers. Three marks: a stone on a stone, a flame, an empty ring.
+
+    At a mark the two hands lie on each other. Only before the clock runs away do they show the time.
+    """
     _, d, z = place("dial")
     cz = (z[0] + z[1]) / 2
     face = plain("dial", (0.62, 0.54, 0.38), 0.45, 0.0, 0.18) if time != "later" else plain("old-dial", (0.36, 0.35, 0.31), 0.9, 0, 0.5)
@@ -90,11 +93,18 @@ def dial(time, mid):
         w = 0.42 * math.sin(t) * (1 - 0.42 * c) * (1 if c < 0.2 else max(0.0, 1 - (c - 0.2) * 0.75))
         pts.append((x + w * 0.03, y + c * 0.03))
     line(pts)
-    angle = math.radians({"before": 240, "now": 0, "later": 120}[time])
-    s, c = math.sin(angle), math.cos(angle)
     steel = plain("hand", (0.02, 0.022, 0.03), 0.3, 0.7)
-    BACK.beam("hand", (mid - s * 0.02, front + 0.006, cz - c * 0.02), (mid + s * 0.074, front + 0.006, cz + c * 0.074), 0.007, 0.002, steel, 0)
-    BACK.beam("hand-tip", (mid + s * 0.058, front + 0.006, cz + c * 0.058), (mid + s * 0.07, front + 0.006, cz + c * 0.07), 0.018, 0.002, steel, 0)
+
+    def hand(degrees, length, wide, tip):
+        s, c = math.sin(math.radians(degrees)), math.cos(math.radians(degrees))
+        BACK.beam("hand", (mid - s * 0.02, front + 0.006, cz - c * 0.02), (mid + s * length, front + 0.006, cz + c * length), wide, 0.002, steel, 0)
+        BACK.beam("hand-tip", (mid + s * (length - 0.016), front + 0.006, cz + c * (length - 0.016)), (mid + s * (length - 0.004), front + 0.006, cz + c * (length - 0.004)), tip, 0.002, steel, 0)
+
+    if hour == "tenPastTwo":
+        hand(65, 0.074, 0.007, 0.018)
+        hand(60, 0.15, 0.0045, 0.008)
+    else:
+        hand({"before": 240, "now": 0, "later": 120}[time], 0.074, 0.007, 0.018)
     BACK.lathe("boss", (mid, front, cz), [(0.011, 0), (0.01, 0.008), (0.002, 0.011)], brass(), 16, "y").scale.y = -1
 
 
