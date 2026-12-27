@@ -1,0 +1,46 @@
+{
+  "note": "Metres. x is right, y is away from the camera, z is up. The game, the placeholder pictures and the Blender model all read this file. On a wall, u runs along it from left to right as seen from inside, d is the distance from it into the room.",
+  "height": 3.1,
+  "walls": {
+    "back": { "origin": [-2.2, 5.6], "along": [1, 0], "length": 4.4 },
+    "right": { "origin": [2.2, 5.6], "along": [0.6, -0.8], "length": 4.6 },
+    "left": { "origin": [-4.96, 1.92], "along": [0.6, 0.8], "length": 4.6 }
+  },
+  "cameras": {
+    "room": { "position": [0, -1.2, 1.6], "facing": [0, 1], "focal": 1200, "horizon": 470 },
+    "door": { "position": [0.55, 2.8, 1.35], "facing": [0.8, 0.6], "focal": 1080, "horizon": 284 },
+    "cabinet": { "position": [1.45, 2.9, 1.3], "facing": [0, 1], "focal": 1296, "horizon": 306 },
+    "clock": { "position": [-1.75, 4.0, 1.5], "facing": [0, 1], "focal": 1120, "horizon": 595 }
+  },
+  "onWall": {
+    "clock": { "wall": "back", "u": [0.2, 0.7], "z": [0, 2.28], "d": [0, 0.32] },
+    "dial": { "wall": "back", "u": [0.26, 0.64], "z": [1.74, 2.12], "d": [0.32, 0.34] },
+    "pendulum": { "wall": "back", "u": [0.31, 0.59], "z": [0.86, 1.56], "d": [0.3, 0.33] },
+    "shelf": { "wall": "back", "u": [0.82, 1.34], "z": [0, 2.2], "d": [0, 0.3] },
+    "endWindow": { "wall": "back", "u": [1.42, 2.98], "z": [0.85, 2.45], "d": [-0.5, 0] },
+    "cabinet": { "wall": "back", "u": [3.2, 4.1], "z": [0.12, 1.9], "d": [-0.4, 0] },
+    "gardenDoor": { "wall": "right", "u": [0.3, 1.3], "z": [0, 2.0], "d": [-0.12, 0] },
+    "bolts": { "wall": "right", "u": [0.98, 1.36], "z": [0.55, 1.75], "d": [0, 0.05] },
+    "markedStone": { "wall": "right", "u": [1.5, 1.84], "z": [0.98, 1.24], "d": [-0.3, 0] },
+    "keyWall": { "wall": "right", "u": [1.42, 1.92], "z": [0.2, 1.95], "d": [0, 0.01] },
+    "sideWindow": { "wall": "right", "u": [2.05, 2.5], "z": [1.2, 1.8], "d": [-0.35, 0] },
+    "doorFloor": { "wall": "right", "u": [0.3, 1.3], "z": [0, 0.01], "d": [0.05, 0.95] },
+    "stop": { "wall": "right", "u": [0.55, 1.05], "z": [0, 0.13], "d": [0.62, 0.82] },
+    "looseStone": { "wall": "right", "u": [-0.35, 0.1], "z": [0, 0.13], "d": [0.45, 0.65] },
+    "fallenStone": { "wall": "right", "u": [1.52, 1.86], "z": [0, 0.24], "d": [0.3, 0.55] },
+    "spareProps": { "wall": "right", "u": [1.46, 1.82], "z": [0, 1.7], "d": [0, 0.35] },
+    "innerDoor": { "wall": "left", "u": [3.35, 4.25], "z": [0, 2.0], "d": [-0.12, 0] },
+    "innerStop": { "wall": "left", "u": [3.55, 4.05], "z": [0, 0.13], "d": [0.62, 0.82] },
+    "hearth": { "wall": "left", "u": [2.0, 3.1], "z": [0, 1.15], "d": [-0.4, 0.3] },
+    "mirror": { "wall": "left", "u": [2.15, 2.95], "z": [1.45, 2.35], "d": [0.3, 0.34] }
+  },
+  "onFloor": {
+    "table": { "x": [-0.75, 0.85], "y": [0.75, 1.65], "z": [0, 0.76] },
+    "diary": { "x": [-0.28, 0.22], "y": [0.9, 1.25], "z": [0.76, 0.79] },
+    "candleA": { "x": [-0.52, -0.44], "y": [1.3, 1.38], "z": [0.76, 1.12] },
+    "candleB": { "x": [0.44, 0.52], "y": [1.36, 1.44], "z": [0.76, 1.08] },
+    "armchair": { "x": [1.2, 1.95], "y": [1.35, 2.1], "z": [0, 1.02] },
+    "rug": { "x": [-2.65, -1.65], "y": [3.0, 3.7], "z": [0, 0.03] },
+    "carpet": { "x": [-1.3, 1.4], "y": [1.9, 4.6], "z": [0, 0.01] }
+  }
+}

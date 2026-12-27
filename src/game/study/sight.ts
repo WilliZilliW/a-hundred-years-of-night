@@ -1,0 +1,85 @@
+import type { ViewId } from './layout';
+import type { State, Time } from './state';
+
+/**
+ * What can be seen, as plain facts. Every kind of art draws from these and never from the rules, so
+ * the placeholder, the three styles and the consequence table can not drift apart.
+ */
+export interface Sight {
+  view: ViewId;
+  time: Time;
+  /** `shut0`-`shut4` is how far it has bent, `boards0`-`boards2` the boards and that many props. */
+  door:
+    | 'opening'
+    | 'shut0'
+    | 'shut1'
+    | 'shut2'
+    | 'shut3'
+    | 'shut4'
+    | 'boards0'
+    | 'boards1'
+    | 'boards2'
+    | 'fallen'
+    | 'tilted'
+    | 'standing';
+  floor: 'plain' | 'mortar' | 'stop';
+  /** The dressed stone lying about, before it is wanted. */
+  looseStone: boolean;
+  wall: 'marked' | 'packet' | 'plain' | 'crack' | 'key' | 'stain' | 'hollow';
+  cabinet: 'niche' | 'shut' | 'full' | 'empty' | 'fallen' | 'shoes' | 'bare';
+  blind: 0 | 1 | 2 | 3;
+  rug: 'flat' | 'hollow';
+  plate: boolean;
+  sideWindow: 'clean' | 'lights' | 'broken' | 'dirty' | 'dirtyBroken';
+}
+
+export function sightOf(state: State): Sight {
+  const { flags } = state;
+  const time = state.variant as Time;
+  const held = flags.braced === 3;
+  const stop = flags.stop === 'set';
+  const base = {
+    view: state.view as ViewId,
+    time,
+    blind: 0,
+    rug: 'flat',
+    plate: false,
+    looseStone: false,
+  } as const;
+
+  if (time === 'before')
+    return {
+      ...base,
+      door: 'opening',
+      floor: stop ? 'stop' : 'mortar',
+      looseStone: flags.stop === 'loose',
+      wall: flags.keyStone === 'in' ? 'marked' : flags.keyStone === 'out' ? 'packet' : 'plain',
+      cabinet: 'niche',
+      sideWindow: 'clean',
+    };
+
+  if (time === 'later')
+    return {
+      ...base,
+      door: held ? 'standing' : stop ? 'tilted' : 'fallen',
+      floor: stop ? 'stop' : 'plain',
+      wall: flags.keyStone === 'empty' ? 'hollow' : flags.rust ? 'stain' : 'key',
+      cabinet: flags.planks !== 'inside' ? 'bare' : flags.cabinetOpen ? 'shoes' : 'fallen',
+      sideWindow: held ? 'dirtyBroken' : 'dirty',
+    };
+
+  return {
+    ...base,
+    door:
+      flags.braced > 0
+        ? (`boards${flags.braced - 1}` as Sight['door'])
+        : (`shut${Math.min(flags.pressure, 4)}` as Sight['door']),
+    floor: stop ? 'stop' : 'plain',
+    wall: flags.keyStone === 'empty' ? 'crack' : 'plain',
+    cabinet: !flags.cabinetOpen ? 'shut' : flags.planks === 'inside' ? 'full' : 'empty',
+    blind: flags.blind,
+    rug: flags.returned ? 'hollow' : 'flat',
+    plate: flags.alarm === 'opened',
+    sideWindow: held ? 'broken' : 'lights',
+  };
+}

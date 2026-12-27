@@ -1,0 +1,145 @@
+import type { HotspotDef } from '../../engine/core/types';
+import { areaOf, layout, onWall, project } from './layout';
+import { pressureFor, type State, type StudyFlags, type StudyTurn, type Time } from './state';
+
+/** Where the three marks sit on the dial: angle in degrees, clockwise from the top. */
+export const MARKS: Record<Time, { angle: number; label: string; known: string }> = {
+  before: { angle: 240, label: 'Mark: a stone laid on a stone', known: 'the builders' },
+  now: { angle: 0, label: 'Mark: a flame', known: 'tonight' },
+  later: { angle: 120, label: 'Mark: an empty ring', known: 'a hundred years on' },
+};
+
+const dial = layout.onWall.dial;
+const middle = { u: (0.26 + 0.64) / 2, z: (1.74 + 2.12) / 2 };
+/** Distance of the marks from the middle of the dial, in metres. */
+export const MARK_RADIUS = 0.118;
+
+export function markPoint(time: Time): [number, number] {
+  const angle = (MARKS[time].angle * Math.PI) / 180;
+  const u = middle.u + Math.sin(angle) * MARK_RADIUS;
+  const z = middle.z + Math.cos(angle) * MARK_RADIUS;
+  return project('clock', onWall('back', u, z, dial.d[1] ?? 0));
+}
+
+function markArea(time: Time) {
+  const [x, y] = markPoint(time);
+  return { x: Math.round(x - 60), y: Math.round(y - 60), w: 120, h: 120 };
+}
+
+function visited(time: Time, { flags }: State): boolean {
+  return time === 'before' ? flags.sawBefore : true;
+}
+
+function mark(time: Time): HotspotDef<StudyFlags> {
+  const { label, known } = MARKS[time];
+  return {
+    id: `mark-${time}`,
+    view: 'clock',
+    when: (s) => s.flags.ran,
+    area: markArea(time),
+    label: (s) => (visited(time, s) ? `${label} (${known})` : label),
+    kind: 'act',
+    click: (turn) => turnTo(turn, time),
+  };
+}
+
+export const clockSpots: HotspotDef<StudyFlags>[] = [
+  {
+    id: 'pendulum-later',
+    view: 'clock',
+    when: (s) => s.flags.ran,
+    area: areaOf('clock', 'pendulum', 0),
+    label: (s) => (s.variant === 'before' ? 'Dust sheet, and the pendulum under it' : 'Pendulum'),
+    kind: 'look',
+    click: (turn) => {
+      const { variant, flags } = turn.state;
+      if (variant === 'before')
+        turn.vary('sheet', [
+          'They have put a sheet over it to keep the lime out. It is going, under there. Nobody has wound it.',
+          'I asked the builders about it once, by letter. They wrote back that it had been in the room when they came.',
+        ]);
+      else if (variant === 'later')
+        turn.vary('clock-later', [
+          'The chains have gone. The weights are two green cones on the floor of the case. It is still ticking.',
+          'It has nothing to go by, and it goes. It is the only thing here that does.',
+        ]);
+      else if (flags.braced === 3)
+        turn.say('Ticking, a minute slow. I never thought that I should be glad of that minute.');
+      else
+        turn.say(
+          'Going again. The hands move for me now. They stop at the marks as a boat stops at a landing.',
+        );
+    },
+  },
+  mark('before'),
+  mark('now'),
+  mark('later'),
+];
+
+function turnTo(turn: StudyTurn, time: Time): void {
+  const { variant, flags } = turn.state;
+  if (variant === time) {
+    turn.say('The hand is on that mark already.');
+    return;
+  }
+  if (flags.braced === 1 || flags.braced === 2) {
+    turn.say('Not with the door half done. There is a board across it, and nothing behind the board.');
+    return;
+  }
+  turn.cue(`clock-to-${time}`);
+  if (time === 'now') comeBack(turn, variant as Time);
+  else if (time === 'before') goBefore(turn);
+  else goLater(turn);
+}
+
+function goBefore(turn: StudyTurn): void {
+  const first = !turn.state.flags.sawBefore;
+  turn.set({ sawBefore: true });
+  turn.go({ variant: 'before', view: 'room' });
+  if (first)
+    turn.say(
+      'Daylight. Lime, and sawn wood, and rooks somewhere.',
+      'This is the summer the builders were in. The garden door has not been hung yet. They have gone out to their dinner, and I have the room to myself.',
+    );
+  else turn.vary('arrive-before', ['Noon again. The same noon.']);
+}
+
+function goLater(turn: StudyTurn): void {
+  turn.go({ variant: 'later', view: 'room' });
+  if (turn.state.flags.braced === 3)
+    turn.vary('arrive-held', [
+      'The same dust, the same grey. But the door is in the wall. It is standing.',
+      'Still standing.',
+    ]);
+  else
+    turn.vary('arrive-later', ['The grey again. Nothing has changed here that I have not changed myself.']);
+}
+
+function comeBack(turn: StudyTurn, from: Time): void {
+  const first = from === 'before' && !turn.state.flags.returned;
+  const firstEver = !turn.state.flags.sawBefore;
+  const old = turn.state.flags.pressure;
+  turn.set({
+    returned: turn.state.flags.returned || from === 'before',
+    blind: Math.min(turn.state.flags.blind + 1, 3) as StudyFlags['blind'],
+    ...(first && turn.state.flags.alarm === 'none' ? { alarm: 'due' as const } : {}),
+  });
+  const pressure = pressureFor(turn.state.flags);
+  turn.set({ pressure });
+  turn.go({ variant: 'now', view: 'room' });
+  if (pressure > old && pressure === 2) {
+    turn.say('Tonight. By my watch I have been gone for no time at all.');
+    turn.cue('creak');
+    turn.say('The top bolt has bent since I last looked.');
+  } else if (pressure > old && pressure === 3) {
+    turn.say('Tonight, and no later than when I left it.');
+    turn.cue('creak');
+    turn.say(
+      'There is a gap down the edge of the garden door. Cold air comes through it, and stops, and comes again.',
+    );
+  } else if (firstEver)
+    turn.say(
+      'Tonight. The same candles, the same door, leaning. By my watch I have been gone for no time at all.',
+    );
+  else turn.vary('arrive-now', ['Tonight. The candles have not burnt down by a hair.', 'Tonight, still.']);
+}

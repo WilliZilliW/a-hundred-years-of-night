@@ -198,7 +198,10 @@ describe('the engine knows nothing about the game', () => {
 
   it.each(files)('%s imports nothing from outside', (file) => {
     const text = readFileSync(join(root, file), 'utf8');
-    for (const [, target = ''] of text.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)) {
+    for (const [, named, bare, loaded] of text.matchAll(
+      /^(?:import|export)\b[^'"=(]*?\bfrom\s*['"]([^'"]+)['"]|^import\s*['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]/gm,
+    )) {
+      const target = named ?? bare ?? loaded ?? '';
       if (target === 'phaser') continue;
       expect(target.startsWith('.')).toBe(true);
       expect(relative(root, resolve(join(root, file), '..', target)).startsWith('..')).toBe(false);

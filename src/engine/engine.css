@@ -169,7 +169,11 @@ button {
   border-color: rgb(240 200 130 / 70%);
 }
 
+/* Only shown when there is more than one look to choose from. */
 .hud-look {
+  position: absolute;
+  right: calc(24 * var(--u));
+  top: calc(20 * var(--u));
   width: auto;
   padding: 0 calc(20 * var(--u));
   font-size: 0.85em;
@@ -192,10 +196,8 @@ button {
 }
 
 .hud-back {
-  position: absolute;
-  left: 50%;
-  bottom: calc(20 * var(--u));
-  transform: translateX(-50%);
+  width: max(60px, calc(120 * var(--u)));
+  background-size: 40%;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23e6dcc8' stroke-width='2.4'%3E%3Cpath d='M16 6v20M7 17l9 9 9-9'/%3E%3C/svg%3E");
 }
 
@@ -207,14 +209,15 @@ button {
   justify-content: flex-end;
   align-items: center;
   gap: calc(14 * var(--u));
-  padding-bottom: calc(140 * var(--u));
+  padding-bottom: calc(22 * var(--u));
   box-sizing: border-box;
 }
 
 .captions .line,
 .captions .sound,
 .captions .options button {
-  max-width: calc(1240 * var(--u));
+  box-sizing: border-box;
+  max-width: calc(990 * var(--u));
   padding: 0.5em 1em;
   background: var(--veil);
   border-radius: calc(8 * var(--u));
@@ -422,7 +425,8 @@ button {
 
 .settings .sizes {
   display: flex;
-  gap: 1em;
+  flex-wrap: wrap;
+  gap: 0.3em 0.8em;
   margin: 0;
   padding: 0;
   border: 0;
@@ -434,7 +438,12 @@ button {
   white-space: nowrap;
 }
 
+/* Always in sight, also when the text is large and the rest scrolls. */
 .start {
+  position: sticky;
+  bottom: calc(-50 * var(--u));
+  padding: 0.6em 0;
+  background: #14110e;
   display: flex;
   align-items: center;
   gap: 1em;
@@ -496,7 +505,8 @@ details {
   margin-bottom: 1em;
 }
 
-.book .hint p {
+.book .hint p,
+.book .note {
   font-family: var(--font-margin);
 }
 
@@ -524,7 +534,8 @@ details {
 }
 
 .plain-text .book .page,
-.plain-text .book .hint p {
+.plain-text .book .hint p,
+.plain-text .book .note {
   font-family: var(--font-text);
 }
 

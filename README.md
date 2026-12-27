@@ -16,3 +16,5 @@ npm run dev
 ```
 
 `npm run build` checks types, lint and tests, then writes the game to `dist/`.
+
+`npm run playtest` plays the scene from start to finish in Chrome without a window, with a real mouse and with the keyboard only, and saves pictures to `screenshots/`. The dev server must be running. Set `CHROME` if Chrome is somewhere else than in its usual place on a Mac.

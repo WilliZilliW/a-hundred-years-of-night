@@ -6,3 +6,4 @@ coverage/
 .vite/
 __pycache__/
 *.blend1
+screenshots/

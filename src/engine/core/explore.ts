@@ -73,7 +73,11 @@ export function explore<F extends Flags>(
   const good = new Set<string>();
   const before = new Map<string, string[]>();
   for (const [key, visit] of visits) {
-    for (const next of visit.next) before.set(next, [...(before.get(next) ?? []), key]);
+    for (const next of visit.next) {
+      const known = before.get(next);
+      if (known) known.push(key);
+      else before.set(next, [key]);
+    }
     if (goal(visit.state)) good.add(key);
   }
   const spread = [...good];
@@ -108,6 +112,10 @@ function pathTo<F extends Flags>(visits: Map<string, Visit<F>>, key: string): Ac
 }
 
 function keyOf<F extends Flags>(state: GameState<F>): string {
-  const flags = Object.entries(state.flags).sort(([a], [b]) => (a < b ? -1 : 1));
-  return JSON.stringify([state.view, state.variant, flags, [...state.items].sort(), state.talk]);
+  const { view, variant, items, talk, flags } = state;
+  // Turns copy the flags in one piece, so they are always in the same order.
+  const parts: unknown[] = [view, variant, items.length > 1 ? [...items].sort() : items[0]];
+  parts.push(talk?.id, talk?.node);
+  for (const name in flags) parts.push(flags[name]);
+  return parts.join('|');
 }

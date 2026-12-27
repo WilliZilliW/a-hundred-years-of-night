@@ -21,11 +21,12 @@ export class Cursor {
 
   constructor(private readonly stage: HTMLElement) {
     this.set('idle');
-    window.addEventListener('pointermove', (event) => {
-      this.root.classList.toggle('touch', event.pointerType === 'touch');
-      this.root.hidden = false;
-      this.move(event.clientX, event.clientY);
-    });
+    for (const type of ['pointermove', 'pointerdown'] as const)
+      window.addEventListener(type, (event) => {
+        this.root.classList.toggle('touch', event.pointerType === 'touch');
+        this.root.hidden = false;
+        this.move(event.clientX, event.clientY);
+      });
     document.documentElement.addEventListener('pointerleave', () => {
       this.root.hidden = true;
     });

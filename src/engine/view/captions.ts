@@ -61,7 +61,7 @@ export class Captions {
   }
 
   /** Describes a sound, for players who cannot hear it. */
-  describe(text: string, ms = 4500): void {
+  describe(text: string, ms = 3500): void {
     if (!this.soundsOn) return;
     window.clearTimeout(this.soundTimer);
     this.sound.textContent = `[${text}]`;

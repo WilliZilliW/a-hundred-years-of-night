@@ -40,6 +40,10 @@ export interface Art<F extends Flags> {
 export interface JournalPage {
   title: string;
   paragraphs: string[];
+  /** Lines in the margin that are not hints. */
+  margin?: string[];
+  /** A small note below the page, in the voice of the game. */
+  footer?: string;
   /** A named action offered at the bottom of the page. */
   action?: { name: string; label: string };
 }
@@ -157,12 +161,12 @@ class Player<F extends Flags> implements Running<F> {
       el(
         'div',
         { class: 'buttons' },
-        this.lookButton,
+        this.backButton,
         this.hudButton('Show what can be touched (H)', 'reveal', () => this.reveal()),
         ...(show.journal ? [this.hudButton('Diary and hints (J)', 'journal', () => this.openJournal())] : []),
         this.hudButton('Settings (Esc)', 'settings', () => this.openSettings()),
       ),
-      this.backButton,
+      this.lookButton,
     );
     this.stage.append(
       canvas,
@@ -199,7 +203,8 @@ class Player<F extends Flags> implements Running<F> {
     this.setBusy(true);
     try {
       for (const [i, effect] of effects.entries()) {
-        const last = i === effects.length - 1;
+        // The last line stays on the screen without waiting for a click.
+        const last = effects.slice(i + 1).every((later) => later.type === 'show');
         if (effect.type === 'show') await this.showState(effect.state);
         else if (effect.type === 'say') await this.sayLine(effect.line, last && !state.talk);
         else await this.playCue(effect.name);
@@ -554,12 +559,14 @@ class Player<F extends Flags> implements Running<F> {
               },
               action.label,
             ),
+          page.footer && el('p', { class: 'help' }, page.footer),
         ),
         el(
           'aside',
           { class: 'margin', 'aria-label': this.show.hintsTitle },
           el('h3', {}, this.show.hintsTitle),
           el('p', { class: 'help' }, this.show.hintsIntro),
+          ...(page.margin ?? []).map((line) => el('p', { class: 'note' }, line)),
           ...hintEntries(this.def, this.state).map((entry) => this.hint(entry, draw)),
         ),
       );

@@ -28,6 +28,10 @@ INNER DOOR|                                             |
    stop   +---------------- camera ---------------------+ (small, barred)
 ```
 
+**As built.** The side walls are splayed outwards like a stage set, so that the garden door, the wall and the small window can all be seen and clicked from one place. The house is round in the book (chapter 2), so a room without right angles belongs there. The bookshelf stands between the clock and the window, and the pier-glass hangs over the hearth. All measurements are in `src/game/study/layout.json`, which the hotspots, the placeholder pictures and the Blender model share.
+
+There are four pictures in each time: the whole room, the corner by the garden door, the cabinet and the clock.
+
 | Object | From the book | Our use |
 |---|---|---|
 | Garden door | Newer and weaker than the others, three bolts, opens to a raised lawn (l. 1539, 1543, 4828) | The threat |
@@ -75,6 +79,8 @@ Nobody is ever seen in the past. The builders' tea is always still steaming.
    - What he does earlier has always been so later. He remembers both.
 
 Sample: "I set that stone an hour ago. I have also been stubbing my foot on it for eleven years. Both are true."
+
+4. **While the door is half braced** he will not touch the clock: "Not with the door half done." This keeps the later time from having to show a half-braced door.
 
 No waiting: the first run can be skipped with a click, later changes take about a second.
 
