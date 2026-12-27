@@ -38,7 +38,10 @@ export type Cue<F extends Flags> = (stage: Stage<F>) => Promise<void> | void;
 
 export interface Art<F extends Flags> {
   look: Look;
-  load: (progress: (part: number) => void) => Promise<void>;
+  /** Loads the pictures that this state needs. Asking again costs nothing when they are here. */
+  load: (state: Readonly<GameState<F>>, progress: (part: number) => void) => Promise<void>;
+  /** Loads what will be needed later, once the player has begun. */
+  ahead?: () => Promise<void>;
   paint: (state: Readonly<GameState<F>>, changes?: Record<string, string | number>) => Picture;
 }
 
@@ -124,7 +127,6 @@ class Player<F extends Flags> implements Running<F> {
   );
   private readonly lookButton = this.hudButton('Look', 'look', () => this.nextArt());
   private art: Art<F>;
-  private loaded = new Set<Art<F>>();
   private soundLoading?: Promise<void>;
   private shown: GameState<F>;
   private skip?: () => void;
@@ -252,9 +254,27 @@ class Player<F extends Flags> implements Running<F> {
     }
     // Moving somewhere else: through a short darkness.
     await this.picture.darken(1, 140);
+    await this.fetch(state);
     this.show.follow?.(state);
     await this.picture.show(next, 0);
     await this.picture.darken(0, this.show.arrival?.(before, state) ?? 220);
+  }
+
+  /** Waits in the dark until the pictures of a new place are here. Normally they were loaded long ago. */
+  private async fetch(state: GameState<F>): Promise<void> {
+    const slow = window.setTimeout(() => this.cursor.wait('Loading'), 400);
+    for (let tries = 1; ; tries++) {
+      try {
+        await this.art.load(state, () => {});
+        break;
+      } catch (error) {
+        console.warn('The pictures could not be loaded', error);
+        this.cursor.wait('Loading. The connection is slow');
+        await pause(Math.min(tries * 2000, 10_000));
+      }
+    }
+    window.clearTimeout(slow);
+    this.cursor.wait(undefined);
   }
 
   private async sayLine(line: Line, last: boolean): Promise<void> {
@@ -456,11 +476,12 @@ class Player<F extends Flags> implements Running<F> {
     return art;
   }
 
-  private async useArt(art: Art<F>, progress: (part: number) => void = () => {}): Promise<void> {
-    if (!this.loaded.has(art)) {
-      await art.load(progress);
-      this.loaded.add(art);
-    }
+  private async useArt(
+    art: Art<F>,
+    state: GameState<F>,
+    progress: (part: number) => void = () => {},
+  ): Promise<void> {
+    await art.load(state, progress);
     this.art = art;
     this.picture.setLook(art.look);
     this.stage.dataset.look = art.look.id;
@@ -475,14 +496,11 @@ class Player<F extends Flags> implements Running<F> {
     this.setBusy(true);
     try {
       // The old look stays until the new one is here, so that a slow line never leaves the dark.
-      if (!this.loaded.has(next)) {
-        await next.load((part) => {
-          this.lookButton.textContent = `${next.look.name} ${Math.round(part * 100)} %`;
-        });
-        this.loaded.add(next);
-      }
+      await next.load(this.shown, (part) => {
+        this.lookButton.textContent = `${next.look.name} ${Math.round(part * 100)} %`;
+      });
       await this.picture.darken(1, 150);
-      await this.useArt(next);
+      await this.useArt(next, this.shown);
       try {
         this.store.setItem(`${this.def.id}.look`, next.look.id);
       } catch {}
@@ -506,6 +524,10 @@ class Player<F extends Flags> implements Running<F> {
       await this.sound.unlock().catch(() => {});
       this.soundLoading ??= this.sound.load();
       await this.soundLoading;
+      // Somebody who begins again from the first page may need other pictures than the saved game.
+      await this.art.load(state ?? this.state, (part) => {
+        status.textContent = `Loading ${Math.round(part * 100)} %`;
+      });
       title.close();
       this.start(state);
     };
@@ -533,7 +555,7 @@ class Player<F extends Flags> implements Running<F> {
         el('div', { class: 'start' }, saved && resume, start, status),
       ),
     });
-    this.useArt(this.art, (part) => {
+    this.useArt(this.art, saved ?? this.state, (part) => {
       status.textContent = `Loading ${Math.round(part * 100)} %`;
     }).then(
       () => {
@@ -552,6 +574,7 @@ class Player<F extends Flags> implements Running<F> {
   private start(saved: GameState<F> | undefined): void {
     this.started = true;
     this.hud.hidden = false;
+    this.art.ahead?.().catch((error) => console.warn('Not loaded ahead of time', error));
     if (saved) {
       this.state = saved;
       this.shown = saved;

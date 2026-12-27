@@ -1,5 +1,5 @@
+import type { State, Time } from '../state';
 import type { ViewId } from './layout';
-import type { State, Time } from './state';
 
 /**
  * What can be seen, as plain facts. Every kind of art draws from these and never from the rules, so
@@ -91,8 +91,39 @@ export function sightOf(state: State): Sight {
     cabinet: !flags.cabinetOpen ? 'shut' : flags.planks === 'inside' ? 'full' : 'empty',
     dial: flags.ran ? 'mark' : 'tenPastTwo',
     blind: flags.blind,
-    rug: flags.returned ? 'hollow' : 'flat',
-    plate: flags.alarm === 'opened',
+    // The next evening the dog has gone downstairs, and so has the plate.
+    rug: flags.returned && flags.chapter === 1 ? 'hollow' : 'flat',
+    plate: flags.alarm === 'opened' && flags.chapter === 1,
     sideWindow: held ? 'broken' : 'lights',
   };
+}
+
+/** Parts from far to near. What stands in front is drawn last. */
+const ORDER = [
+  'dial',
+  'blind',
+  'looseStone',
+  'cabinet',
+  'wall',
+  'sideWindow',
+  'door',
+  'floor',
+  'rug',
+  'plate',
+  'pendulum',
+] as const satisfies (keyof Sight)[];
+const ORDER_LATER = ['door', 'cabinet', 'wall', 'pendulum'] as const satisfies (keyof Sight)[];
+
+/** Which parts have to be drawn over the whole picture. */
+export function partsOf(sight: Sight): [part: string, value: string][] {
+  const { door, time } = sight;
+  if (time === 'later' && door === 'standing')
+    return [
+      ['door', door],
+      ['pendulum', sight.pendulum],
+    ];
+  const braced = door.startsWith('boards');
+  return (time === 'later' ? ORDER_LATER : ORDER)
+    .filter((part) => !(braced && (part === 'floor' || part === 'wall')))
+    .map((part) => [part, String(sight[part])]);
 }

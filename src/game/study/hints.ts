@@ -1,8 +1,8 @@
 import type { HintTopic } from '../../engine/core/types';
-import type { StudyFlags } from './state';
+import type { HouseFlags } from '../state';
 
 /** Written in the margin of the diary, in another hand. The last line is always the answer. */
-export const hints: HintTopic<StudyFlags>[] = [
+export const hints: HintTopic<HouseFlags>[] = [
   {
     id: 'clock',
     title: 'The clock has stopped',

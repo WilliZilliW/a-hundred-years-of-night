@@ -1,8 +1,9 @@
 import type { HotspotDef } from '../../engine/core/types';
+import { type HouseFlags, type HouseTurn, inChapter } from '../state';
 import { areaOf } from './layout';
-import { lost, type StudyFlags, type StudyTurn } from './state';
+import { lost } from './state';
 
-type Spot = HotspotDef<StudyFlags>;
+type Spot = HotspotDef<HouseFlags>;
 
 const later = (spot: Omit<Spot, 'variants'>): Spot => ({ ...spot, variants: ['later'] });
 
@@ -10,7 +11,7 @@ const later = (spot: Omit<Spot, 'variants'>): Spot => ({ ...spot, variants: ['la
  * He grasps what has happened, once, at the first thing that proves it: the paper, the key or the clock.
  * The only way home goes by the clock, so nobody misses it.
  */
-export function understand(turn: StudyTurn, proof: string): boolean {
+export function understand(turn: HouseTurn, proof: string): boolean {
   if (!lost(turn.state) || turn.state.flags.understood) return false;
   turn.set({ understood: true });
   turn.say(proof);
@@ -66,8 +67,24 @@ export const laterSpots: Spot[] = [
       ]),
   }),
   later({
+    id: 'to-kitchen-later',
+    view: 'room',
+    when: inChapter(2),
+    area: areaOf('room', 'innerDoor'),
+    label: 'The old door, and the stone steps down',
+    kind: 'go',
+    click: (turn) => {
+      turn.go({ view: 'kitchen' });
+      turn.vary('kitchen-later', [
+        'The stairs up have rotted away. The steps down are stone, and they have waited for me.',
+        'The kitchen. Dust, and no smell of anything.',
+      ]);
+    },
+  }),
+  later({
     id: 'inner-door-later',
     view: 'room',
+    when: inChapter(1),
     area: areaOf('room', 'innerDoor'),
     label: 'The old door',
     kind: 'look',

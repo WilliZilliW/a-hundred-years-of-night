@@ -23,3 +23,16 @@ body {
   position: fixed;
   inset: 0;
 }
+
+/* The date at the top of a new page, alone in the dark for a moment. */
+.chapter-card {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  color: #cdbf9f;
+  font: calc(64 * var(--u)) / 1.2 var(--font-hand);
+  opacity: 0;
+  pointer-events: none;
+}

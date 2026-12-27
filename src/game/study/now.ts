@@ -1,11 +1,18 @@
 import type { HotspotDef } from '../../engine/core/types';
+import { comeDown } from '../kitchen/now';
+import { heardVoice } from '../kitchen/state';
+import { type HouseFlags, type HouseTurn, inChapter, presence, type State } from '../state';
 import { areaOf } from './layout';
-import { presence, type State, type StudyFlags, type StudyTurn } from './state';
 
-type Spot = HotspotDef<StudyFlags>;
+type Spot = HotspotDef<HouseFlags>;
 
 const now = (spot: Omit<Spot, 'variants'>): Spot => ({ ...spot, variants: ['now'] });
 const bent = (s: State) => s.flags.bent;
+/** The evening after. The door is braced, and what matters is downstairs. */
+const dayAfter = inChapter(2);
+
+const canWrite = ({ flags }: State) =>
+  flags.chapter === 1 ? flags.braced === 3 && !flags.written : heardVoice(flags) && !flags.ninthWritten;
 
 const doorLines: Record<number, string[]> = {
   1: [
@@ -86,6 +93,13 @@ export const nowSpots: Spot[] = [
     label: (s) => (s.flags.blind > 0 ? 'The blind. It has crept up' : 'The blind'),
     kind: 'act',
     click: (turn) => {
+      if (dayAfter(turn.state)) {
+        turn.vary('blind-second', [
+          'Down, and hooked. It has not crept up tonight. I wonder what it is waiting for.',
+          'Still down. Last night it would not stay where I put it, and tonight there is nobody up here to notice.',
+        ]);
+        return;
+      }
       if (turn.state.flags.blind === 0) {
         turn.vary('blind-down', [
           'Down, and hooked. I do that before I light anything.',
@@ -103,8 +117,18 @@ export const nowSpots: Spot[] = [
     },
   }),
   now({
+    id: 'to-kitchen',
+    view: 'room',
+    when: dayAfter,
+    area: areaOf('room', 'innerDoor'),
+    label: 'The old door, and the steps down to the kitchen',
+    kind: 'go',
+    click: comeDown,
+  }),
+  now({
     id: 'inner-door',
     view: 'room',
+    when: inChapter(1),
     area: areaOf('room', 'innerDoor'),
     label: (s) =>
       s.flags.alarm === 'here' || s.flags.alarm === 'still' ? 'The handle is turning' : 'The old door',
@@ -131,7 +155,12 @@ export const nowSpots: Spot[] = [
     label: 'Hearth',
     kind: 'look',
     click: (turn) => {
-      if (!turn.state.flags.bent) turn.say('Embers, and an empty log basket. I meant to fetch more.');
+      if (dayAfter(turn.state))
+        turn.vary('hearth-second', [
+          'Somebody has made up the fire while I slept, and filled the basket. I had not heard a thing.',
+          'Birch, split small. She carries it up herself, and says that the exercise is good for her.',
+        ]);
+      else if (!turn.state.flags.bent) turn.say('Embers, and an empty log basket. I meant to fetch more.');
       else if (turn.state.flags.braced === 3) turn.say('It has caught again by itself. I will not ask how.');
       else
         turn.vary('hearth', [
@@ -163,7 +192,9 @@ export const nowSpots: Spot[] = [
     kind: 'look',
     click: (turn) => {
       const { flags } = turn.state;
-      if (flags.cabinetOpen) turn.say('I put my hand in the hollow. It is warm.');
+      if (dayAfter(turn.state))
+        turn.say('Cold. Argus went down ahead of me. He has been keeping to her side of the house.');
+      else if (flags.cabinetOpen) turn.say('I put my hand in the hollow. It is warm.');
       else if (flags.returned)
         turn.say(
           'There is a hollow in it, as if something had just got up. The dog has been upstairs since supper.',
@@ -197,7 +228,9 @@ export const nowSpots: Spot[] = [
     kind: 'act',
     click: (turn) => {
       const { flags } = turn.state;
-      if (!flags.bent) {
+      if (dayAfter(turn.state)) {
+        turn.say('I have slept in it since morning. My neck has a good deal to say about that.');
+      } else if (!flags.bent) {
         turn.say('My chair. It has the shape of me by now, and I of it.');
       } else if (flags.braced === 3) {
         turn.say('I could sit down. I believe I will, when I have written this out.');
@@ -232,7 +265,11 @@ export const nowSpots: Spot[] = [
     label: 'Candles',
     kind: 'look',
     click: (turn) => {
-      if (presence(turn.state))
+      if (dayAfter(turn.state))
+        turn.say(
+          'New ones. I did not put them in, and I did not light them. She has been in here while I slept.',
+        );
+      else if (presence(turn.state))
         turn.say(
           'They have sunk to two beads. There is no draught. It is as if something else were using up the air.',
         );
@@ -249,7 +286,7 @@ export const nowSpots: Spot[] = [
     id: 'diary',
     view: 'room',
     area: areaOf('room', 'diary'),
-    label: (s) => (s.flags.braced === 3 && !s.flags.written ? 'Write the page' : 'My diary'),
+    label: (s) => (canWrite(s) ? 'Write the page' : 'My diary'),
     kind: 'look',
     click: (turn) => turn.cue('journal'),
   }),
@@ -265,7 +302,9 @@ export const nowSpots: Spot[] = [
       const { flags } = turn.state;
       if (flags.stop === 'set')
         turn.vary('stop-now', [
-          'I set that stone an hour ago. I have also been stubbing my foot on it for eleven years. Both are true.',
+          dayAfter(turn.state)
+            ? 'I set that stone last night. I have also been stubbing my foot on it for eleven years. Both are true.'
+            : 'I set that stone an hour ago. I have also been stubbing my foot on it for eleven years. Both are true.',
           'It is worn already, on the side towards the door. I do not look into that too closely.',
         ]);
       else if (flags.floorMet)
@@ -335,7 +374,7 @@ export const nowSpots: Spot[] = [
       const { flags } = turn.state;
       if (flags.keyStone === 'empty')
         turn.say(
-          'A crack in the plaster, about the size of one stone. I have looked at it every evening for eleven years, since this afternoon.',
+          `A crack in the plaster, about the size of one stone. I have looked at it every evening for eleven years, since ${dayAfter(turn.state) ? 'yesterday' : 'this afternoon'}.`,
         );
       else if (flags.ran && !flags.cabinetOpen)
         turn.vary('key-wall', [
@@ -499,7 +538,7 @@ export const nowSpots: Spot[] = [
   }),
 ];
 
-function innerDoor(turn: StudyTurn): void {
+function innerDoor(turn: HouseTurn): void {
   const { alarm } = turn.state.flags;
   if (alarm === 'opened') {
     turn.say('Shut, and the plate is where I left it. I will eat when this is done.');
@@ -523,7 +562,7 @@ function innerDoor(turn: StudyTurn): void {
   );
 }
 
-function unlock(turn: StudyTurn): void {
+function unlock(turn: HouseTurn): void {
   turn.set({ cabinetMet: true, cabinetOpen: true, pressure: 4 });
   turn.drop('key');
   turn.cue('unlock');
@@ -535,7 +574,7 @@ function unlock(turn: StudyTurn): void {
   turn.tell('Behind me a screw drops on the flags and rolls. The middle bolt.');
 }
 
-function brace(turn: StudyTurn): void {
+function brace(turn: HouseTurn): void {
   if (turn.state.flags.stop !== 'set') {
     turn.set({ floorMet: true });
     turn.cue('props-skid');
@@ -551,7 +590,7 @@ function brace(turn: StudyTurn): void {
   turn.say('Three boards across, jammed in behind the bolts. Now the props.');
 }
 
-function prop(turn: StudyTurn): void {
+function prop(turn: HouseTurn): void {
   if (turn.state.flags.braced === 1) {
     turn.set({ braced: 2 });
     turn.cue('prop');

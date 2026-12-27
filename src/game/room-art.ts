@@ -1,9 +1,8 @@
-import type { Paint, Picture } from '../../engine/view/picture';
-import type { Sight } from './sight';
+import type { Paint, Picture } from '../engine/view/picture';
 import type { Time } from './state';
 
 export type Box = [x: number, y: number, w: number, h: number];
-/** The list that `art/study/paint.py` writes. `null` for a part that can not be seen in that view, or a value that looks the same. */
+/** The list that `art/study/paint.py` and `art/kitchen/pictures.py` write. `null` for a part that can not be seen in that view, or a value that looks the same. */
 export type Index = Record<
   string,
   {
@@ -28,58 +27,51 @@ interface Layer {
   box: Box;
 }
 
-/** The rows in each file, from the top. The room at night has one more, for the days that run past. */
-export const rowsOf = (time: Time): string[] => [
-  ...LIGHTS[time],
-  'relief',
-  ...(time === 'now' ? ['day'] : []),
-];
+/** The rows in each file, from the top. */
+export const rowsOf = (time: Time): string[] => [...LIGHTS[time], 'relief'];
 
-/** The only picture that has the row `day`. The clock runs away in this view. */
+/** The only picture with one more row, `day`: the study at night, for the days that run past while the clock runs away. */
 export const DAY_PICTURE = 'room-now';
 
-/** Parts from far to near. What stands in front is drawn last. */
-const ORDER = [
-  'dial',
-  'blind',
-  'looseStone',
-  'cabinet',
-  'wall',
-  'sideWindow',
-  'door',
-  'floor',
-  'rug',
-  'plate',
-  'pendulum',
-] as const satisfies (keyof Sight)[];
-const ORDER_LATER = ['door', 'cabinet', 'wall', 'pendulum'] as const satisfies (keyof Sight)[];
-
-const folder = `${import.meta.env.BASE_URL}art/study`;
-
-/** Which parts have to be drawn over the whole picture. */
-export function partsOf(sight: Sight): [part: string, value: string][] {
-  const { door, time } = sight;
-  if (time === 'later' && door === 'standing')
-    return [
-      ['door', door],
-      ['pendulum', sight.pendulum],
-    ];
-  const braced = door.startsWith('boards');
-  return (time === 'later' ? ORDER_LATER : ORDER)
-    .filter((part) => !(braced && (part === 'floor' || part === 'wall')))
-    .map((part) => [part, String(sight[part])]);
+/** What a room has to say about itself so that its pictures can be put together. */
+export interface Seen {
+  view: string;
+  time: Time;
+  sky?: 'night' | 'day';
 }
 
-/** Loads the pictures and puts them together. */
-export class StudyArt {
+/** Loads the pictures of one room and puts them together. */
+export class RoomArt<S extends Seen> {
   private readonly images = new Map<string, HTMLImageElement>();
   private readonly near = new Map<string, HTMLImageElement>();
   private readonly swings = new Map<string, HTMLImageElement>();
   private index: Index = {};
-  private ready = false;
+  private loading?: Promise<void>;
+  private readonly listeners = new Set<(part: number) => void>();
+  private readonly folder: string;
 
-  async load(progress: (part: number) => void): Promise<void> {
-    if (this.ready) return;
+  constructor(
+    room: string,
+    /** Which parts have to be drawn over the whole picture. */
+    private readonly partsOf: (sight: S) => [part: string, value: string][],
+  ) {
+    this.folder = `${import.meta.env.BASE_URL}art/${room}`;
+  }
+
+  /** Can be asked for as often as one likes. If it fails, the next one to ask tries again. */
+  load(progress: (part: number) => void = () => {}): Promise<void> {
+    this.listeners.add(progress);
+    this.loading ??= this.fetchAll((part) => {
+      for (const listener of this.listeners) listener(part);
+    }).catch((error) => {
+      this.loading = undefined;
+      throw error;
+    });
+    return this.loading.finally(() => this.listeners.delete(progress));
+  }
+
+  private async fetchAll(progress: (part: number) => void): Promise<void> {
+    const { folder } = this;
     this.index = (await (await fetch(`${folder}/index.json`)).json()) as Index;
     const names = Object.entries(this.index).flatMap(([key, { parts }]) => [
       key,
@@ -108,7 +100,6 @@ export class StudyArt {
       }
     };
     await Promise.all(Array.from({ length: 8 }, worker));
-    this.ready = true;
   }
 
   /**
@@ -140,14 +131,14 @@ export class StudyArt {
     return this.index[`${view}-${time}`]?.swing;
   }
 
-  paint(sight: Sight): Picture {
+  paint(sight: S): Picture {
     const key = `${sight.view}-${sight.time}`;
-    const rows = rowsOf(sight.time);
+    const rows = key === DAY_PICTURE ? [...rowsOf(sight.time), 'day'] : rowsOf(sight.time);
     const layers: Layer[] = [];
     const base = this.images.get(key);
     if (base) layers.push({ part: '', image: base, box: [0, 0, 1920, 1080] });
     const used: string[] = [];
-    for (const [part, value] of partsOf(sight)) {
+    for (const [part, value] of this.partsOf(sight)) {
       const box = this.index[key]?.parts[part]?.[value];
       const image = this.images.get(`${key}-${part}-${value}`);
       if (!box || !image) continue;

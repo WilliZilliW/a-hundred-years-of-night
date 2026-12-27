@@ -12,9 +12,19 @@ export interface Exploration<F extends Flags> {
   shortest: Action[] | undefined;
   /** Every line of text that was spoken. */
   spoken: Set<string>;
+  /** Those of them that tell what happens, and stand apart from the replies. */
+  events: Set<string>;
   /** Every cue that was played. */
   cues: Set<string>;
   visited: GameState<F>[];
+}
+
+export interface ExploreOptions<F extends Flags> {
+  limit?: number;
+  /** Where to begin, instead of a new game. A long game can so be explored one chapter at a time. */
+  from?: GameState<F>[];
+  /** States in which nothing more is tried. They are still among the visited ones. */
+  until?: (state: Readonly<GameState<F>>) => boolean;
 }
 
 interface Visit<F extends Flags> {
@@ -30,19 +40,20 @@ interface Visit<F extends Flags> {
 export function explore<F extends Flags>(
   def: GameDef<F>,
   goal: (state: Readonly<GameState<F>>) => boolean,
-  limit = 200_000,
+  { limit = 200_000, from, until }: ExploreOptions<F> = {},
 ): Exploration<F> {
-  const first = newGame(def);
+  const starts = from ? from.map((state) => ({ state, effects: [] })) : [newGame(def)];
   const visits = new Map<string, Visit<F>>();
   const queue: string[] = [];
   const spoken = new Set<string>();
+  const events = new Set<string>();
   const cues = new Set<string>();
   const silent: Exploration<F>['silent'] = [];
   let actions = 0;
 
   const note = (effects: Effect<F>[]) => {
     for (const e of effects) {
-      if (e.type === 'say') spoken.add(e.line.text);
+      if (e.type === 'say') (e.line.apart ? events : spoken).add(e.line.text);
       if (e.type === 'cue') cues.add(e.name);
     }
   };
@@ -56,11 +67,14 @@ export function explore<F extends Flags>(
     return key;
   };
 
-  note(first.effects);
-  add(first.state);
+  for (const { state, effects } of starts) {
+    note(effects);
+    add(state);
+  }
   for (let i = 0; i < queue.length; i++) {
     const key = queue[i] as string;
     const visit = visits.get(key) as Visit<F>;
+    if (until?.(visit.state)) continue;
     for (const action of possibleActions(def, visit.state)) {
       actions++;
       const result = perform(def, visit.state, action);
@@ -97,7 +111,8 @@ export function explore<F extends Flags>(
     deadEnds: [...visits].filter(([key]) => !good.has(key)).map(([, v]) => v.state),
     silent,
     shortest: goalKey === undefined ? undefined : pathTo(visits, goalKey),
-    spoken,
+    spoken: new Set([...spoken, ...events]),
+    events,
     cues,
     visited: [...visits.values()].map((v) => v.state),
   };

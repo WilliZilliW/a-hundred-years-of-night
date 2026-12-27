@@ -1,25 +1,25 @@
-import { existsSync, readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import pictures from '../public/art/study/index.json';
 import { explore } from '../src/engine/core/explore';
-import { hotspotsFor, newGame, perform, possibleActions } from '../src/engine/core/rules';
-import type { Action, GameState, HotspotDef } from '../src/engine/core/types';
-import { boundsOf } from '../src/engine/view/hotspots';
-import { DAY_PICTURE, type Index, partsOf, rowsOf } from '../src/game/study/art';
-import { createCues } from '../src/game/study/cues';
+import { hotspotsFor, newGame, perform } from '../src/engine/core/rules';
+import type { Action, GameState } from '../src/engine/core/types';
+import { createCues } from '../src/game/cues';
+import { Mood } from '../src/game/mood';
+import { DAY_PICTURE, type Index } from '../src/game/room-art';
+import { house } from '../src/game/rules';
+import { type HouseFlags, START } from '../src/game/state';
 import layout from '../src/game/study/layout.json';
-import { Mood } from '../src/game/study/mood';
-import { study } from '../src/game/study/rules';
-import { type Sight, sightOf } from '../src/game/study/sight';
-import { START, type StudyFlags } from '../src/game/study/state';
+import { partsOf, type Sight, sightOf } from '../src/game/study/sight';
+import { STUDY } from '../src/game/study/state';
+import { missingPictures, spotProblems, wrongSizes } from './pictures';
 
 const click = (hotspot: string): Action => ({ type: 'click', hotspot });
 const use = (item: string, hotspot: string): Action => ({ type: 'use', item, hotspot });
 const back: Action = { type: 'do', name: 'back' };
 const write: Action = { type: 'do', name: 'write' };
 
-function run(actions: Action[], from = newGame(study).state): GameState<StudyFlags> {
-  return actions.reduce((state, a) => perform(study, state, a).state, from);
+function run(actions: Action[], from = newGame(house).state): GameState<HouseFlags> {
+  return actions.reduce((state, a) => perform(house, state, a).state, from);
 }
 
 const start = [click('right-wall'), back, click('clock'), click('pendulum')];
@@ -36,45 +36,7 @@ const finish = [
   write,
 ];
 
-/** Width and height from the first bytes of a WebP file, in each of its three forms. */
-function sizeOf(file: string): [number, number] {
-  const b = readFileSync(file);
-  const kind = b.toString('latin1', 12, 16);
-  if (kind === 'VP8X') return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
-  if (kind === 'VP8L') {
-    const bits = b.readUInt32LE(21);
-    return [(bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1];
-  }
-  return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
-}
-
 const index = pictures as unknown as Index;
-const art = 'public/art/study';
-
-/** The inventory and the buttons lie on top of the picture. */
-const HUD = [
-  { x: 0, y: 950, w: 380, h: 130 },
-  { x: 1460, y: 966, w: 460, h: 114 },
-];
-const MIN = 83;
-
-/** Lays a grid over every hotspot and counts the part of it that can really be clicked. */
-function hardToHit(spots: HotspotDef<StudyFlags>[]): string[] {
-  const boxes = spots.map((h) => boundsOf(h.area));
-  const inside = (b: { x: number; y: number; w: number; h: number }, x: number, y: number) =>
-    x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;
-  return boxes.flatMap((box, i) => {
-    const step = 8;
-    let free = 0;
-    for (let x = box.x + step / 2; x < box.x + box.w; x += step)
-      for (let y = box.y + step / 2; y < box.y + box.h; y += step)
-        if (![...boxes.slice(i + 1), ...HUD].some((b) => inside(b, x, y))) free += step * step;
-    const id = spots[i]?.id ?? '';
-    if (Math.min(box.w, box.h) < MIN) return [`${id} is only ${box.w} x ${box.h}`];
-    if (box.x < 0 || box.y < 0 || box.x + box.w > 1920 || box.y + box.h > 1080) return [`${id} is outside`];
-    return free < MIN * MIN * 0.75 ? [`${id} is mostly covered: ${free} square units free`] : [];
-  });
-}
 
 describe('the way through', () => {
   it('works with the key first', () => {
@@ -94,8 +56,8 @@ describe('the way through', () => {
 });
 
 describe('the first journey', () => {
-  const said = (state: GameState<StudyFlags>, action: Action) =>
-    perform(study, state, action)
+  const said = (state: GameState<HouseFlags>, action: Action) =>
+    perform(house, state, action)
       .effects.flatMap((e) => (e.type === 'say' ? [e.line.text] : []))
       .join(' ');
   const arrived = () => run(start);
@@ -135,20 +97,30 @@ describe('the first journey', () => {
 
   it('opens saves from before this moment existed', () => {
     const { understood: _, ...flags } = arrived().flags;
-    expect(study.migrate?.({ ...arrived(), flags }, 1)?.flags).toEqual({ ...flags, understood: true });
+    expect(house.migrate?.({ ...arrived(), flags }, 1)?.flags).toEqual({
+      ...START,
+      ...flags,
+      understood: true,
+    });
+  });
+
+  it('opens saves from before the second chapter', () => {
+    const now = arrived();
+    const old = Object.fromEntries(Object.entries(now.flags).filter(([name]) => name in STUDY));
+    expect(house.migrate?.({ ...now, flags: old }, 2)).toEqual(now);
   });
 });
 
 describe('what happens, as against what a click tells', () => {
-  const lines = (state: GameState<StudyFlags>, action: Action) =>
-    perform(study, state, action).effects.flatMap((e) => (e.type === 'say' ? [e.line] : []));
+  const lines = (state: GameState<HouseFlags>, action: Action) =>
+    perform(house, state, action).effects.flatMap((e) => (e.type === 'say' ? [e.line] : []));
   const bent = () => run(start.slice(0, -1));
   const later = () => run(start);
   const past = () => run([...start, ...toBefore]);
 
   it('stands apart when something happens', () => {
-    const events: [GameState<StudyFlags>, Action, RegExp][] = [
-      [newGame(study).state, click('right-wall'), /clock has stopped/],
+    const events: [GameState<HouseFlags>, Action, RegExp][] = [
+      [newGame(house).state, click('right-wall'), /clock has stopped/],
       [bent(), click('pendulum'), /What is this/],
       [run([click('clock-later')], later()), click('mark-before'), /Daylight/],
       [run([click('clock-before')], past()), click('mark-now'), /Candles/],
@@ -161,7 +133,7 @@ describe('what happens, as against what a click tells', () => {
 
   it('stays in the box when a click only tells about a thing', () => {
     for (const state of [bent(), run([back], bent()), past(), run([click('right-wall-before')], past())])
-      for (const spot of hotspotsFor(study, state)) {
+      for (const spot of hotspotsFor(house, state)) {
         if (spot.kind !== 'look') continue;
         expect(lines(state, click(spot.id)).filter((l) => l.apart)).toEqual([]);
       }
@@ -169,9 +141,13 @@ describe('what happens, as against what a click tells', () => {
 });
 
 describe('every order of actions', () => {
-  let result: ReturnType<typeof explore<StudyFlags>>;
+  let result: ReturnType<typeof explore<HouseFlags>>;
   beforeAll(() => {
-    result = explore(study, (s) => s.flags.written, 2_000_000);
+    // The next page is explored by itself, in kitchen.test.ts.
+    result = explore(house, (s) => s.flags.written, {
+      limit: 2_000_000,
+      until: (s) => s.flags.chapter > 1,
+    });
     console.info(
       `${result.states} states, ${result.actions} actions, shortest way ${result.shortest?.length} actions`,
     );
@@ -187,7 +163,7 @@ describe('every order of actions', () => {
       expect(line).not.toMatch(/doesn.t work|does not work|can.t do that|nothing happens/i);
   });
 
-  const wrong = (rule: (s: GameState<StudyFlags>) => boolean) => result.visited.filter((s) => !rule(s));
+  const wrong = (rule: (s: GameState<HouseFlags>) => boolean) => result.visited.filter((s) => !rule(s));
 
   it('never lets him leave the first ruin without understanding it', () => {
     expect(wrong((s) => !s.flags.ran || s.variant === 'later' || s.flags.understood)).toEqual([]);
@@ -217,56 +193,25 @@ describe('every order of actions', () => {
   });
 
   it('has hotspots that are easy to hit and never hidden', () => {
-    const sets = new Map<string, HotspotDef<StudyFlags>[]>();
-    for (const state of result.visited) {
-      const spots = hotspotsFor(study, state);
-      sets.set(spots.map((h) => h.id).join(), spots);
-    }
-    const problems = new Set<string>();
-    for (const spots of sets.values()) for (const problem of hardToHit(spots)) problems.add(problem);
-    expect([...problems]).toEqual([]);
+    expect(spotProblems(result.visited)).toEqual([]);
   });
 
   it('has a picture for everything that can be seen', () => {
-    const missing = new Set<string>();
-    const check = (sight: Sight) => {
-      const key = `${sight.view}-${sight.time}`;
-      const pictured = layout.pictured[sight.time] as Record<string, unknown>;
-      for (const [part, value] of partsOf(sight)) {
-        if (value === String(pictured[part]) || index[key]?.parts[part] === null) continue;
-        const box = index[key]?.parts[part]?.[value];
-        const name = `oil/${key}-${part}-${value}`;
-        if (box === undefined || (box && !existsSync(`${art}/${name}.webp`))) missing.add(name);
-      }
-    };
-    for (const state of result.visited) {
+    const sights = result.visited.flatMap((state): Sight[] => {
       const sight = sightOf(state);
-      check(sight);
       // Only ever seen for a moment, when something comes to the window.
-      if (sight.time === 'now')
-        for (const sideWindow of ['dark', 'near', 'face', 'broken'] as const) check({ ...sight, sideWindow });
-    }
-    expect([...missing]).toEqual([]);
+      const passing = ['dark', 'near', 'face', 'broken'] as const;
+      return [
+        sight,
+        ...(sight.time === 'now' ? passing.map((sideWindow) => ({ ...sight, sideWindow })) : []),
+      ];
+    });
+    expect(missingPictures('study', index, layout.pictured, partsOf, sights)).toEqual([]);
   });
 
   it('has pictures of the size that the list says', () => {
-    const wrong: string[] = [];
-    const check = (file: string, width: number, height: number) => {
-      const [w, h] = sizeOf(`${art}/${file}.webp`);
-      if (w !== width || h !== height) wrong.push(`${file}: ${w} x ${h}, not ${width} x ${height}`);
-    };
-    for (const [key, { parts }] of Object.entries(index)) {
-      const [view, time] = key.split('-') as [string, 'now' | 'before' | 'later'];
-      const rows = rowsOf(time).filter((row) => row !== 'day');
-      check(`oil/${key}`, 1920, 1080 * (rows.length + (key === DAY_PICTURE ? 1 : 0)));
-      for (const [part, values] of Object.entries(parts))
-        for (const [value, box] of Object.entries(values ?? {}))
-          if (box) check(`oil/${view}-${time}-${part}-${value}`, box[2], box[3] * rows.length);
-    }
-    for (const [key, { swing }] of Object.entries(index))
-      if (swing) check(`swing/${key}`, swing[2], swing[3]);
     expect(Object.keys(index)).toHaveLength(12);
-    expect(wrong).toEqual([]);
+    expect(wrongSizes('study', index)).toEqual([]);
   });
 
   it('can move the pendulum by itself wherever it can be seen to swing', () => {
@@ -281,12 +226,8 @@ describe('every order of actions', () => {
   });
 
   it('has no event too long for two rows', () => {
-    const long = new Set<string>();
-    for (const state of result.visited)
-      for (const action of possibleActions(study, state))
-        for (const e of perform(study, state, action).effects)
-          if (e.type === 'say' && e.line.apart && e.line.text.length > 115) long.add(e.line.text);
-    expect([...long]).toEqual([]);
+    expect(result.events.size).toBeGreaterThan(5);
+    expect([...result.events].filter((text) => text.length > 115)).toEqual([]);
   });
 
   it('never lets the door give in before the player has looked at it', () => {
@@ -296,9 +237,9 @@ describe('every order of actions', () => {
 
 describe('the light', () => {
   it('lets the days run past in the view that has a picture of them', () => {
-    const { state } = newGame(study);
+    const { state } = newGame(house);
     const stopped = run([click('right-wall'), back, click('clock')], state);
-    const { effects } = perform(study, stopped, click('pendulum'));
+    const { effects } = perform(house, stopped, click('pendulum'));
     const cue = effects.findIndex((e) => e.type === 'cue' && e.name === 'clock-runs');
     const shown = effects.slice(0, cue).findLast((e) => e.type === 'show');
     expect(shown?.type === 'show' && `${shown.state.view}-${shown.state.variant}`).toBe(DAY_PICTURE);
@@ -311,8 +252,8 @@ describe('the light', () => {
 
   it('sinks when something is there, and only then', () => {
     const mood = new Mood();
-    const { state } = newGame(study);
-    const level = (s: GameState<StudyFlags>) => {
+    const { state } = newGame(house);
+    const level = (s: GameState<HouseFlags>) => {
       mood.follow(s);
       let light = mood.light(0);
       for (let t = 0; t < 8; t += 0.05) light = mood.light(t);

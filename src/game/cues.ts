@@ -1,10 +1,11 @@
-import type { Cue, Stage } from '../../engine/play';
+import type { Cue, Stage } from '../engine/play';
+import { kitchenCues } from './kitchen/cues';
 import type { Mood } from './mood';
 import type { SoundName } from './sounds';
-import type { StudyFlags } from './state';
+import type { HouseFlags } from './state';
 
-type S = Stage<StudyFlags>;
-type C = Cue<StudyFlags>;
+type S = Stage<HouseFlags>;
+export type C = Cue<HouseFlags>;
 
 interface Options {
   /** How long the game waits before going on, in milliseconds. */
@@ -15,7 +16,7 @@ interface Options {
 }
 
 /** A sound, its description, and perhaps a small shake. */
-const heard =
+export const heard =
   (name: SoundName, text: string, { wait = 500, pan = 0, gain = 1, shake = 0 }: Options = {}): C =>
   async (stage) => {
     stage.sound.play(name, { pan, gain });
@@ -24,12 +25,18 @@ const heard =
     await stage.wait(wait);
   };
 
-async function tremble(stage: S, strength: number, ms: number): Promise<void> {
+export async function tremble(stage: S, strength: number, ms: number): Promise<void> {
   if (stage.settings.stillCamera || stage.settings.soft) return;
   await stage.picture.tween(ms, (t) => {
     const fade = (1 - t) ** 2 * strength;
     stage.picture.shake = [Math.sin(t * 38) * fade, Math.cos(t * 31) * fade];
   });
+}
+
+/** The candles are the only thing that tells the truth, so their light moves first. */
+export async function sink(stage: S, mood: Mood, to: number, ms: number): Promise<void> {
+  const { candles, fire } = mood;
+  await stage.picture.tween(ms, (t) => mood.drop(candles + (to - candles) * t, fire + (0.7 - fire) * t));
 }
 
 export function createCues(mood: Mood): Record<string, C> {
@@ -43,19 +50,14 @@ export function createCues(mood: Mood): Record<string, C> {
       await stage.wait(550);
     };
 
-  /** The candles are the only thing that tells the truth, so their light moves first. */
-  const sink = async (stage: S, to: number, ms: number) => {
-    const { candles, fire } = mood;
-    await stage.picture.tween(ms, (t) => mood.drop(candles + (to - candles) * t, fire + (0.7 - fire) * t));
-  };
-
   return {
+    ...kitchenCues(mood),
     latch: heard('latch', 'The latch of the garden door lifts, and drops', { wait: 1100, pan: 0.5 }),
     bend: async (stage) => {
       stage.sound.hush(0.25, 1.5);
       stage.sound.play('bend');
       stage.describe('Every sound in the room sinks');
-      await Promise.all([sink(stage, 0.3, 1600), stage.repaint({ door: 'shut1' }, 1600)]);
+      await Promise.all([sink(stage, mood, 0.3, 1600), stage.repaint({ door: 'shut1' }, 1600)]);
       await stage.wait(700);
     },
     'clock-stops': async (stage) => {
@@ -127,7 +129,7 @@ export function createCues(mood: Mood): Record<string, C> {
     'take-planks': async (stage) => {
       stage.sound.play('take-planks');
       stage.describe('Wood knocks on wood');
-      await sink(stage, 0.3, 1300);
+      await sink(stage, mood, 0.3, 1300);
     },
     'props-skid': heard('skid', 'Iron skids over stone, and wood falls', { wait: 1100 }),
     boards: heard('boards', 'Three boards knock into place', { wait: 2000 }),

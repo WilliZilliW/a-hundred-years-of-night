@@ -1,7 +1,6 @@
-import type { GameState, Turn } from '../../engine/core/types';
+import type { State } from '../state';
 
-export type Time = 'before' | 'now' | 'later';
-
+/** The facts of the first chapter: the study and its garden door. */
 export type StudyFlags = {
   /** The door has moved for the first time, and the clock has stopped. */
   bent: boolean;
@@ -37,10 +36,7 @@ export type StudyFlags = {
   written: boolean;
 };
 
-export type State = Readonly<GameState<StudyFlags>>;
-export type StudyTurn = Turn<StudyFlags>;
-
-export const START: StudyFlags = {
+export const STUDY: StudyFlags = {
   bent: false,
   ran: false,
   understood: false,
@@ -61,12 +57,6 @@ export const START: StudyFlags = {
   alarm: 'none',
   written: false,
 };
-
-/** Something is really there. The candles sink, and only then. */
-export function presence({ variant, flags }: State): boolean {
-  if (variant !== 'now') return false;
-  return (flags.bent && !flags.ran) || (flags.planks !== 'inside' && flags.braced < 3);
-}
 
 /** He is in the empty house for the first time, and has not been anywhere else yet. He does not know that he can get home. */
 export function lost({ variant, flags }: State): boolean {

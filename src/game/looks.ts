@@ -1,7 +1,6 @@
-import type { Look, UniformValue } from '../../engine/view/picture';
-import { type Box, SHAPE_COLUMN } from './art';
-import { depthOf, onWall, type Point3, placeBox, project, rangeOf } from './layout';
+import type { Look, UniformValue } from '../engine/view/picture';
 import { type Mood, PASSES } from './mood';
+import { type Box, SHAPE_COLUMN } from './room-art';
 import type { State, Time } from './state';
 import { paintedCanvas } from './textures';
 
@@ -14,6 +13,9 @@ const float SHAPE = ${SHAPE_COLUMN}.0;
 uniform float uStill, uA, uA2, uB, uB2, uFire, uDust;
 uniform float uFlameNear;
 uniform vec4 uFlameA, uFlameB;
+// An open fire: the middle of its foot, its width and its height.
+uniform vec4 uHearth;
+uniform float uHearthNear;
 // The rectangle of the pendulum at rest, and where it hangs from with the angle of its swing.
 uniform vec4 uPendulum;
 uniform vec3 uPivot;
@@ -97,6 +99,29 @@ float cloud(vec2 p) {
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+// Tongues of fire that climb and tear off. Each has a life of its own, so all together are always about as bright.
+vec3 hearth(vec2 at) {
+  if (uHearth.z <= 0.0 || uFire <= 0.001) return vec3(0.0);
+  vec2 p = (stage(at + uPan * REACH * uHearthNear / STAGE) - uHearth.xy) / uHearth.zw * vec2(1.0, -1.0);
+  if (abs(p.x) > 0.8 || p.y < -0.1 || p.y > 1.25) return vec3(0.0);
+  float t = uTime * 0.9;
+  float heat = 0.0;
+  for (int i = 0; i < 6; i++) {
+    float k = float(i);
+    float from = (k - 2.5) * 0.15 + 0.03 * sin(k * 2.4);
+    float tall = (0.35 + 0.75 * cloud(vec2(k * 7.3 + 1.0, t * 0.75))) * (1.0 - 2.0 * from * from);
+    float y = p.y / tall;
+    if (y > 1.0) continue;
+    float lean = (cloud(vec2(k * 3.7, p.y * 1.7 - t * 1.25)) - 0.5) * 0.5 * p.y - from * 0.45 * p.y;
+    float wide = 0.25 * pow(max(y + 0.15, 0.0), 0.4) * pow(1.0 - y, 1.1);
+    heat += smoothstep(wide, 0.0, abs(p.x - from - lean)) * (1.0 - 0.5 * y);
+  }
+  heat *= smoothstep(-0.05, 0.16, p.y) * (0.5 + 0.75 * cloud(vec2(p.x * 11.0, p.y * 5.0 - t * 3.0)));
+  vec3 colour = mix(vec3(0.8, 0.13, 0.015), vec3(1.0, 0.4, 0.07), smoothstep(0.05, 0.5, heat));
+  colour = mix(colour, vec3(1.0, 0.68, 0.25), smoothstep(0.45, 1.3, heat));
+  return colour * min(heat, 1.3) * (0.55 + 0.45 * uFire);
+}
+
 float steam(vec2 uv, vec3 s) {
   if (s.z <= 0.0) return 0.0;
   vec2 p = (stage(uv) - s.xy) / s.z * vec2(1.0, -1.0);
@@ -140,64 +165,45 @@ const SWING = 0.078;
 /** The pictures of the night are a little too bright as they are. */
 const NIGHT = 0.74;
 
-export class LightUniforms {
-  private flames: { x: number; y: number; h: number }[] = [];
+/** What moves in one view of a room, in stage units. */
+export interface Moving {
+  /** The wicks of the candles, and the height of their flames. */
+  flames?: { x: number; y: number; h: number }[];
   /** The same measure as in the pictures of nearness. */
-  private readonly flameNear = 1.3 / depthOf('room', placeBox('candleA')[0] as Point3);
-  private pivot: [number, number] = [0, 0];
-  private hangNear = 0;
-  private view = 'room';
-  private steam: number[][] = [];
+  flameNear?: number;
+  hearth?: [x: number, y: number, w: number, h: number];
+  hearthNear?: number;
+  steam?: [x: number, y: number, size: number][];
+  pendulum?: { at: Box; pivot: [number, number]; near: number; swings: boolean };
+}
+
+export class LightUniforms {
+  private moving: Moving = {};
   private time: Time = 'now';
   private swing = 0;
-  private swings = true;
 
   constructor(
     private readonly mood: Mood,
-    /** Where the pendulum hangs in a view, if it can be seen there. */
-    private readonly hangs: (view: string, time: Time) => Box | undefined,
+    private readonly movingIn: (state: State) => Moving,
   ) {}
 
   /** The moving things are only drawn where they can be seen. */
   follow(state: State): void {
     this.mood.follow(state);
-    const { view, variant, flags } = state;
-    this.time = variant as Time;
-    this.flames =
-      view === 'room' && variant === 'now'
-        ? (['candleA', 'candleB'] as const).map((id) => {
-            const top = placeBox(id).slice(4);
-            const middle = [0, 1].map((axis) => top.reduce((sum, p) => sum + (p[axis] ?? 0), 0) / 4);
-            const [x, y] = project('room', [middle[0] ?? 0, middle[1] ?? 0, (top[0]?.[2] ?? 0) + 0.008]);
-            return { x, y, h: 42 };
-          })
-        : [];
-    this.steam =
-      view === 'room' && variant === 'before'
-        ? MUGS.map((mug) => {
-            const [x, y] = project('room', mug);
-            return [x, y, 42];
-          })
-        : [];
-    this.swings = variant !== 'now' || !flags.bent || flags.ran;
-    this.view = view;
-    if (view === 'clock' || view === 'room') {
-      const { u } = rangeOf('pendulum');
-      const pivot = onWall('back', (u[0] + u[1]) / 2, 1.63, 0.2);
-      this.pivot = project(view, pivot);
-      this.hangNear = Math.min(1.3 / depthOf(view, pivot), 1);
-    }
+    this.time = state.variant as Time;
+    this.moving = this.movingIn(state);
   }
 
   at(seconds: number): Record<string, UniformValue> {
     const light = this.mood.light(seconds);
+    const { flames = [], steam = [], hearth, pendulum } = this.moving;
     const flame = (i: number) => {
-      const spot = this.flames[i];
+      const spot = flames[i];
       const { height, lean } = light.flames[i] ?? { height: 0, lean: 0 };
       return spot ? [spot.x, spot.y, spot.h * height, lean] : NOWHERE;
     };
     // One second to each side. When it stops, it runs out instead of freezing in the air.
-    this.swing += ((this.swings ? 1 : 0) - this.swing) * 0.03;
+    this.swing += ((pendulum?.swings ? 1 : 0) - this.swing) * 0.03;
     const strength = this.time === 'now' ? NIGHT : 1;
     return {
       uStill: light.still * strength,
@@ -208,13 +214,15 @@ export class LightUniforms {
       uFire: light.fire * strength,
       uFlameA: flame(0),
       uFlameB: flame(1),
-      uFlameNear: this.flameNear,
-      uPendulum: this.hangs(this.view, this.time) ?? NOWHERE,
-      uHangNear: this.hangNear,
-      uPivot: [...this.pivot, Math.sin(seconds * Math.PI) * this.swing * SWING],
-      uSteamA: this.steam[0] ?? [0, 0, 0],
-      uSteamB: this.steam[1] ?? [0, 0, 0],
-      uSteamC: this.steam[2] ?? [0, 0, 0],
+      uFlameNear: this.moving.flameNear ?? 0,
+      uHearth: hearth ?? NOWHERE,
+      uHearthNear: this.moving.hearthNear ?? 0,
+      uPendulum: pendulum?.at ?? NOWHERE,
+      uHangNear: pendulum?.near ?? 0,
+      uPivot: [...(pendulum?.pivot ?? [0, 0]), Math.sin(seconds * Math.PI) * this.swing * SWING],
+      uSteamA: steam[0] ?? [0, 0, 0],
+      uSteamB: steam[1] ?? [0, 0, 0],
+      uSteamC: steam[2] ?? [0, 0, 0],
       uDust: { before: 0.5, now: 2.2, later: 0.35 }[this.time],
       uDustColour: { before: [1, 0.95, 0.8], now: [1, 0.7, 0.4], later: [1, 1, 1] }[this.time],
       // 0 before, 1 now, 2 later: the painting has another age in each.
@@ -222,13 +230,6 @@ export class LightUniforms {
     };
   }
 }
-
-/** The builders' tea. The same places as in `art/study/things.py`. */
-const MUGS: Point3[] = [
-  [-0.3, 1.15, 0.85],
-  [0, 1.22, 0.85],
-  [0.3, 1.12, 0.85],
-];
 
 const passes = [...PASSES, 'near', 'swing'];
 
@@ -239,7 +240,7 @@ uniform float uWhen;
 vec3 oil(vec2 at, vec2 uv, float brown) {
   vec3 c = air(uv, lit(uv));
   vec4 candles = flames(at);
-  c += candles.rgb * 2.6 + candles.a * vec3(1.0, 0.5, 0.16) * 0.8;
+  c += candles.rgb * 2.6 + candles.a * vec3(1.0, 0.5, 0.16) * 0.8 + hearth(at);
   c = film(held(c));
   // Brown ground shines through where the paint is thin.
   vec3 ground = vec3(0.078, 0.047, 0.027) * (0.3 + 0.7 * brown);

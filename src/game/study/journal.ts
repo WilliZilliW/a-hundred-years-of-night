@@ -1,5 +1,5 @@
 import type { JournalPage } from '../../engine/play';
-import type { State } from './state';
+import type { State } from '../state';
 
 /** The left page of the diary. It grows with what he has found out, so it is also a memory aid. */
 export function journal({ flags, variant }: State): JournalPage {
@@ -12,7 +12,7 @@ export function journal({ flags, variant }: State): JournalPage {
         'The clock is ticking. I have lost nothing that I know of.',
       ],
       margin: ['That was the easy door.'],
-      footer: 'The next page is still blank. This is where the first scene ends.',
+      action: { name: 'turn-page', label: 'Turn the page' },
     };
 
   const paragraphs = [

@@ -1,6 +1,7 @@
 import type { HotspotDef } from '../../engine/core/types';
+import type { HouseFlags, HouseTurn, State, Time } from '../state';
 import { areaOf, layout, onWall, project } from './layout';
-import { lost, pressureFor, type State, type StudyFlags, type StudyTurn, type Time } from './state';
+import { lost, pressureFor } from './state';
 
 /** Where the three marks sit on the dial: angle in degrees, clockwise from the top. */
 export const MARKS: Record<Time, { angle: number; label: string; known: string }> = {
@@ -30,7 +31,7 @@ function visited(time: Time, { flags }: State): boolean {
   return time === 'before' ? flags.sawBefore : true;
 }
 
-function mark(time: Time): HotspotDef<StudyFlags> {
+function mark(time: Time): HotspotDef<HouseFlags> {
   const { label, known } = MARKS[time];
   return {
     id: `mark-${time}`,
@@ -43,7 +44,7 @@ function mark(time: Time): HotspotDef<StudyFlags> {
   };
 }
 
-export const clockSpots: HotspotDef<StudyFlags>[] = [
+export const clockSpots: HotspotDef<HouseFlags>[] = [
   {
     id: 'pendulum-later',
     view: 'clock',
@@ -80,7 +81,7 @@ export const clockSpots: HotspotDef<StudyFlags>[] = [
   mark('later'),
 ];
 
-function turnTo(turn: StudyTurn, time: Time): void {
+function turnTo(turn: HouseTurn, time: Time): void {
   const { variant, flags } = turn.state;
   if (variant === time) {
     turn.say('The hand is on that mark already.');
@@ -90,13 +91,20 @@ function turnTo(turn: StudyTurn, time: Time): void {
     turn.say('Not with the door half done. There is a board across it, and nothing behind the board.');
     return;
   }
+  if (flags.chapter === 2) {
+    if (!flags.bolted) {
+      turn.say('Somebody is opening my back door, and I stand here looking at a clock. Downstairs first.');
+      return;
+    }
+    turn.set({ wentAway: true });
+  }
   turn.cue(`clock-to-${time}`);
   if (time === 'now') comeBack(turn, variant as Time);
   else if (time === 'before') goBefore(turn);
   else goLater(turn);
 }
 
-function goBefore(turn: StudyTurn): void {
+function goBefore(turn: HouseTurn): void {
   const first = !turn.state.flags.sawBefore;
   turn.set({ sawBefore: true });
   turn.go({ variant: 'before', view: 'room' });
@@ -110,7 +118,7 @@ function goBefore(turn: StudyTurn): void {
   else turn.vary('arrive-before', ['Noon again. The same noon.']);
 }
 
-function goLater(turn: StudyTurn): void {
+function goLater(turn: HouseTurn): void {
   turn.go({ variant: 'later', view: 'room' });
   if (turn.state.flags.braced === 3)
     turn.vary('arrive-held', [
@@ -121,13 +129,21 @@ function goLater(turn: StudyTurn): void {
     turn.vary('arrive-later', ['The grey again. Nothing has changed here that I have not changed myself.']);
 }
 
-function comeBack(turn: StudyTurn, from: Time): void {
+function comeBack(turn: HouseTurn, from: Time): void {
+  if (turn.state.flags.chapter > 1) {
+    turn.go({ variant: 'now', view: 'room' });
+    turn.vary('arrive-second', [
+      'The ninth of November, and no later than when I left it. The blind is down.',
+      'Tonight. The candles have not burnt down by a hair.',
+    ]);
+    return;
+  }
   const first = from === 'before' && !turn.state.flags.returned;
   const firstHome = turn.state.flags.blind === 0;
   const old = turn.state.flags.pressure;
   turn.set({
     returned: turn.state.flags.returned || from === 'before',
-    blind: Math.min(turn.state.flags.blind + 1, 3) as StudyFlags['blind'],
+    blind: Math.min(turn.state.flags.blind + 1, 3) as HouseFlags['blind'],
     ...(first && turn.state.flags.alarm === 'none' ? { alarm: 'due' as const } : {}),
   });
   const pressure = pressureFor(turn.state.flags);

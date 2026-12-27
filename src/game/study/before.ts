@@ -1,8 +1,8 @@
 import type { HotspotDef } from '../../engine/core/types';
+import { type HouseFlags, inChapter } from '../state';
 import { areaOf } from './layout';
-import type { StudyFlags } from './state';
 
-type Spot = HotspotDef<StudyFlags>;
+type Spot = HotspotDef<HouseFlags>;
 
 const before = (spot: Omit<Spot, 'variants'>): Spot => ({ ...spot, variants: ['before'] });
 
@@ -46,8 +46,24 @@ export const beforeSpots: Spot[] = [
     },
   }),
   before({
+    id: 'to-kitchen-before',
+    view: 'room',
+    when: inChapter(2),
+    area: areaOf('room', 'innerDoor'),
+    label: 'The old door, and the steps down to the kitchen',
+    kind: 'go',
+    click: (turn) => {
+      turn.go({ view: 'kitchen' });
+      turn.vary('kitchen-before', [
+        'The kitchen, at noon. Lime, wet stone, and a kettle that nobody is watching.',
+        'Noon in the kitchen.',
+      ]);
+    },
+  }),
+  before({
     id: 'inner-door-before',
     view: 'room',
+    when: inChapter(1),
     area: areaOf('room', 'innerDoor'),
     label: 'The old door',
     kind: 'look',
