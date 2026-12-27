@@ -11,6 +11,7 @@ const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/M
 
 /** The flags of a new game, so that a test can begin in the middle. Kept equal to state.ts by a test. */
 export const START = {
+  chapter: 1,
   bent: false,
   ran: false,
   understood: false,
@@ -30,6 +31,24 @@ export const START = {
   bolts: 0,
   alarm: 'none',
   written: false,
+  kitchenMet: false,
+  bolted: false,
+  barMet: false,
+  dayMet: false,
+  barSeen: false,
+  dayKnown: false,
+  told: false,
+  lead: 'window',
+  ladle: 'slab',
+  pencil: 'ledge',
+  wentAway: false,
+  breath: 'none',
+  plateFell: false,
+  hesterOut: false,
+  tea: false,
+  barred: false,
+  voice: 'none',
+  ninthWritten: false,
 };
 
 /** Everything done except the last prop. */
@@ -48,6 +67,16 @@ export const ALMOST = {
   planks: 'up',
   braced: 2,
   alarm: 'opened',
+};
+
+/** The evening after, before he has gone down to the kitchen. */
+export const EVENING = {
+  ...ALMOST,
+  chapter: 2,
+  pressure: 5,
+  braced: 3,
+  rust: true,
+  written: true,
 };
 
 const KEYS = { Enter: 13, Escape: 27, Tab: 9, h: 72, j: 74, l: 76 };
@@ -207,6 +236,22 @@ export async function openGame(url, { width = 1920, height = 1080, settings = {}
         await game.settle();
       }
     },
+    /** Picks an answer in a conversation. The first one is 0. */
+    async say(...answers) {
+      for (const n of answers) {
+        await game.until(`document.querySelectorAll('.options button').length > ${n}`);
+        heard.push(`> ${await run(`document.querySelectorAll('.options button')[${n}].textContent`)}`);
+        await game.tap(`.options button:nth-child(${n + 1})`);
+        await sleep(30);
+        await game.settle();
+      }
+    },
+    /** Takes the last answer until the conversation is over. It is always the one that ends it. */
+    async leaveTalk() {
+      for (let i = 0; i < 8 && (await game.state()).talk; i++)
+        await game.say((await run(`document.querySelectorAll('.options button').length`)) - 1);
+      if ((await game.state()).talk) throw new Error('The conversation does not end');
+    },
     async press(key, times = 1) {
       const text = key === 'Enter' ? '\r' : key.length === 1 ? key : undefined;
       for (let i = 0; i < times; i++) {
@@ -266,7 +311,7 @@ export async function openGame(url, { width = 1920, height = 1080, settings = {}
     if (flags) {
       const { items = [], ...at } = place;
       const state = { view: 'room', variant: 'now', items, talk: null, counts: {}, hints: {}, ...at, flags: { ...START, ...flags } };
-      await store('hundred-years.save.auto', { game: 'hundred-years', version: 1, state });
+      await store('hundred-years.save.auto', { game: 'hundred-years', version: 3, state });
     }
     await send('Page.reload');
     await sleep(300);

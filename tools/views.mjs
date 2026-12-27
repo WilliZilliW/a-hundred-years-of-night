@@ -1,10 +1,10 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { ALMOST, openGame } from './browser.mjs';
+import { ALMOST, EVENING, openGame } from './browser.mjs';
 
 /**
  * Takes pictures of the game in every view and time.
- * node tools/views.mjs [folder] [scene,scene] [url]
+ * node tools/views.mjs [folder] [scene,scene*] [url]
  */
 const [folder = 'screenshots', wanted, url = 'http://localhost:5173/'] = process.argv.slice(2);
 mkdirSync(folder, { recursive: true });
@@ -19,7 +19,23 @@ for (const view of ['room', 'door', 'cabinet', 'clock']) {
 scenes['door-almost'] = { flags: ALMOST, place: { view: 'door' } };
 scenes['room-almost'] = { flags: ALMOST, place: { view: 'room' } };
 
-const names = wanted ? wanted.split(',') : Object.keys(scenes);
+const below = { ...EVENING, kitchenMet: true, bolted: true };
+const mended = { ...below, dayKnown: true, barSeen: true, lead: 'spent', ladle: 'spent', pencil: 'used' };
+const together = { ...mended, hesterOut: true, tea: true };
+const kitchen = { now: ['kitchen', 'butterydoor', 'backdoor', 'whitewall'], before: ['kitchen', 'backdoor', 'whitewall', 'buttery'], later: ['kitchen', 'whitewall', 'buttery'] };
+for (const [variant, views] of Object.entries(kitchen))
+  for (const view of views) {
+    scenes[`${view}-${variant}`] = { flags: below, place: { view, variant } };
+    scenes[`${view}-${variant}-mended`] = { flags: mended, place: { view, variant } };
+    scenes[`${view}-${variant}-together`] = { flags: together, place: { view, variant } };
+  }
+scenes['kitchen-now-first'] = { flags: { ...EVENING, kitchenMet: true }, place: { view: 'kitchen' } };
+scenes['backdoor-now-first'] = { flags: { ...EVENING, kitchenMet: true }, place: { view: 'backdoor' } };
+scenes['butterydoor-now-barred'] = { flags: { ...together, barred: true }, place: { view: 'butterydoor' } };
+scenes['kitchen-now-voice'] = { flags: { ...together, barred: true, voice: 'asked' }, place: { view: 'kitchen' } };
+
+const matches = (name) => wanted.split(',').some((w) => (w.endsWith('*') ? name.startsWith(w.slice(0, -1)) : name === w));
+const names = Object.keys(scenes).filter((name) => !wanted || matches(name));
 // Four browsers share the work.
 const jobs = [0, 1, 2, 3].map(async (worker) => {
   for (const name of names.filter((_, i) => i % 4 === worker)) {

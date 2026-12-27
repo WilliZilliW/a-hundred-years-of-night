@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { ALMOST, openGame } from './browser.mjs';
+import { ALMOST, EVENING, openGame } from './browser.mjs';
 import { flashesIn } from './film.mjs';
 
 /**
@@ -11,10 +11,19 @@ const folder = process.argv[2] ?? 'screenshots';
 const url = process.argv[3] ?? 'http://localhost:5173/';
 mkdirSync(folder, { recursive: true });
 
+const below = { ...EVENING, kitchenMet: true, bolted: true };
+const mended = { ...below, dayKnown: true, barSeen: true, lead: 'spent', ladle: 'spent', pencil: 'used' };
 const scenes = {
   scare: { flags: ALMOST, place: { view: 'door' }, spot: 'second-prop' },
   'clock-runs': { flags: { bent: true, pressure: 1 }, place: { view: 'clock' }, spot: 'pendulum' },
   candles: { flags: { bent: true, pressure: 1 }, place: { view: 'room' } },
+  'kitchen-fire': { flags: below, place: { view: 'kitchen' } },
+  'near-fire': { flags: below, place: { view: 'butterydoor' } },
+  breath: { flags: { ...mended, breath: 'again' }, place: { view: 'backdoor' }, spot: 'keyhole' },
+  'comes-out': { flags: mended, place: { view: 'butterydoor' }, spot: 'knock' },
+  voice: { flags: { ...mended, hesterOut: true, tea: true, barred: true }, place: { view: 'kitchen' }, spot: 'steps-up' },
+  plate: { flags: below, place: { view: 'kitchen', variant: 'later' }, spot: 'dresser-later' },
+  pour: { flags: { ...below, barSeen: true, lead: 'spent', ladle: 'hot' }, place: { view: 'kitchen', variant: 'before', items: ['hot'] }, hold: 'hot', spot: 'buttery-before' },
 };
 /** `SCENES=clock-runs` measures only some of them. */
 const wanted = process.env.SCENES?.split(',') ?? Object.keys(scenes);
@@ -27,6 +36,7 @@ async function measure(name, soft) {
     await game.begin();
     await game.sleep(700);
     const stop = await game.film({ maxWidth: 320 });
+    if (scene.hold) await game.tap(`.item[data-id="${scene.hold}"]`);
     if (scene.spot) {
       await game.tap(`.hotspots [data-id="${scene.spot}"]`);
       // The text is moved on, but the show itself is never skipped.
@@ -52,8 +62,13 @@ async function measure(name, soft) {
   }
 }
 
-const jobs = wanted.flatMap((name) => (name === 'candles' ? [[name, false]] : [[name, false], [name, true]]));
-console.log((await Promise.all(jobs.map(([name, soft]) => measure(name, soft)))).join('\n'));
+const jobs = wanted.flatMap((name) => (scenes[name].spot ? [[name, false], [name, true]] : [[name, false]]));
+// Four at a time: more would slow the frames down that are being measured.
+await Promise.all(
+  [0, 1, 2, 3].map(async (worker) => {
+    for (const [name, soft] of jobs.filter((_, i) => i % 4 === worker)) console.log(await measure(name, soft));
+  }),
+);
 
 // An open connection to a closed browser would keep the program waiting.
 process.exit();
