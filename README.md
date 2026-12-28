@@ -10,20 +10,24 @@ Status: the first two chapters can be played. See [CLAUDE.md](CLAUDE.md) for the
 
 https://willizilliw.github.io/a-hundred-years-of-night/
 
-`npm run publish-pages` builds the game from the branch `main`, checks it and replaces what is there. It refuses any other branch and anything that is not committed. Only the finished files are published, in the branch `gh-pages`.
+`npm run publish-pages` builds the game from the branch `main`, checks it and replaces what is there. It refuses any other branch, anything that is not committed, and an engine that is not a pushed version. Only the finished files are published, in the branch `gh-pages`.
 
 ## Run it
 
-Needs Node 22 or newer.
+Needs Node 22 or newer. The engine is a repository of its own, [adventure-engine](https://github.com/WilliZilliW/adventure-engine), and comes along as a git submodule.
 
 ```bash
+git clone --recurse-submodules https://github.com/WilliZilliW/a-hundred-years-of-night.git
+cd a-hundred-years-of-night
 npm install
 npm run dev
 ```
 
-`npm run build` checks types, lint and tests, then writes the game to `dist/`.
+If `src/engine` is empty, or after pulling a change that has a new version of the engine: `git submodule update --init`.
 
-`npm run playtest` plays both chapters from start to finish in Chrome without a window, with a real mouse and with the keyboard only, and saves pictures to `screenshots/`. The dev server must be running. Set `CHROME` if Chrome is somewhere else than in its usual place on a Mac.
+`npm run build` checks types, lint and tests, those of the engine too, then writes the game to `dist/`.
+
+`npm run playtest` plays both chapters from start to finish in Chrome without a window, with a real mouse and with the keyboard only, and saves pictures to `screenshots/`. The dev server must be running. It fails if either part fails. Set `CHROME` if Chrome is somewhere else than in its usual place on a Mac.
 
 `node tools/views.mjs` photographs every view in every time. `node tools/views.mjs screenshots 'kitchen-*'` takes only some of them.
 

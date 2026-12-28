@@ -228,7 +228,7 @@ Each step is its own commit, on the branch `study-scene`.
 
 0. The design documents, including this plan.
 1. Phaser 4.3, TypeScript, Vite, tests, lint. An empty scene that scales to the window.
-2. `src/engine/`: scenes with states, hotspots, inventory, dialogue and captions, saves with version number, hints, settings. A tiny test room with neutral content proves it knows nothing about this game. A check fails the build if the engine imports from the game.
+2. `src/engine/` (a repository of its own since 28 December 2026): scenes with states, hotspots, inventory, dialogue and captions, saves with version number, hints, settings. A tiny test room with neutral content proves it knows nothing about this game. A check fails the build if the engine imports from the game.
 3. The scene with simple drawn placeholders. All rules in plain TypeScript, separate from Phaser, so a test can run every order of actions as the model above did. Then played by hand in the browser.
 4. Candlelight, moving shadows, sound made by our own scripts, the softer mode, a measured flash check.
 5. One Blender model of the room, built by script, rendered in three styles, and without any style for comparison. The same model gives every state and every time in the same frame. What came of it is in `docs/style-test.md`.

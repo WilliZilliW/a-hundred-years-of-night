@@ -45,9 +45,25 @@ The whole story, chapter by chapter with its places in the book, is in `docs/cha
 ## Decisions
 
 - Tech: TypeScript + Phaser + Vite, with our own engine. The ready-made tool Quest-n-Click was tried with the same scene, and our own version was better. The trial has been removed, and its last version is in commit `48c3a06`. ScummVM was considered and not used.
-- Developed in parallel with `the-wrong-tree`. Both games use the same base.
-- Test versions are on GitHub Pages, published from the branch `main` with `npm run publish-pages`. It refuses any other branch and anything that is not committed. The repository is public. Commits are made as `WilliZilliW`, set in this repository's own git config. The branch `main` is on GitHub with all the sources, and finished work goes there. Do not push other branches without asking Vili.
-- Keep the shared base (hotspots, inventory, dialogue, saves, hints) in `src/engine/`, with no game-specific content in it.
+- Developed in parallel with `the-wrong-tree`. Both games use the same engine, which is a repository of its own (see "The engine").
+- Test versions are on GitHub Pages, published from the branch `main` with `npm run publish-pages`. It refuses any other branch and anything that is not committed. The repository is public. Commits are made as `WilliZilliW`, set in this repository's own git config. The submodule `src/engine` has a git config of its own: check both in a new clone. The branch `main` is on GitHub with all the sources, and finished work goes there. Do not push other branches without asking Vili.
+
+## The engine
+
+The shared base (hotspots, inventory, dialogue, saves, hints) is the repository `adventure-engine`, here as the git submodule `src/engine`. It has its own README, CLAUDE.md, tests and versions. Read `src/engine/CLAUDE.md` before changing anything there. Nothing of this game goes into it: what the game wants to word itself is a setting in `src/game/presentation.ts`.
+
+1. **The engine is always pushed before the game.** Otherwise the game points at a commit that nobody else can get. `git config push.recurseSubmodules check` makes git refuse the wrong order. Set it in every new clone.
+2. **The game is locked to a version.** The submodule stands on a commit with a version tag, never on whatever is newest. `npm run publish-pages` refuses anything else.
+3. **An update is accepted only when the tests and the play-through succeed with it:** `npm run check` and `npm run playtest`. Until then the game stays on the version it has.
+
+Taking a new version into use:
+
+1. Read what it means for a game in `src/engine/CHANGELOG.md`.
+2. `git -C src/engine fetch --tags`, then `git -C src/engine checkout v0.1.1`.
+3. `npm run check`, and `npm run playtest` while the dev server runs. If something fails, go back with `git submodule update`.
+4. Commit `src/engine` by itself, with the version in the message. Then push.
+
+Do not run `npm install` in `src/engine`: it uses the packages of the game.
 
 ## Art
 
@@ -61,7 +77,7 @@ The whole story, chapter by chapter with its places in the book, is in `docs/cha
 
 ## Design principles
 
-The full rules, with reasons, sources, the puzzle card and the checklists, are in `docs/game-design.md`. Read it before designing or building any puzzle, room or scare. The core:
+The full rules, with reasons and sources, are in two files. `src/engine/docs/game-design.md` has the rules for any point-and-click adventure, and `docs/game-design.md` has the rules of this game, the puzzle card and the checklists. Read both before designing or building any puzzle, room or scare. The core:
 
 Puzzles
 - Problem before solution: the player sees the locked thing before the key, and always knows what they are trying to do and why.
