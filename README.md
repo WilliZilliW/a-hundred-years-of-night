@@ -10,7 +10,9 @@ Status: the first three chapters can be played. See [CLAUDE.md](CLAUDE.md) for t
 
 https://willizilliw.github.io/a-hundred-years-of-night/
 
-`npm run publish-pages` builds the game from the branch `main`, checks it and replaces what is there. It refuses any other branch, anything that is not committed, and an engine that is not a pushed version. Only the finished files are published, in the branch `gh-pages`.
+Every push to `main` publishes itself: GitHub builds the game, checks it and replaces what is there ([publish.yml](.github/workflows/publish.yml)). If a check or a test fails, the old version stays. A push that changes nothing but documents or the sources of the art is not published. Only the finished files go out, in the branch `gh-pages`.
+
+`npm run publish-pages` does the same by hand. It refuses any other branch, anything that is not committed, and an engine that is not a pushed version.
 
 ## Run it
 

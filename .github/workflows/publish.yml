@@ -1,0 +1,44 @@
+# Every push to main puts the game on GitHub Pages, if the checks, the tests and the build succeed.
+# What is refused and what is published is decided in tools/publish.mjs, here as well as by hand.
+name: Publish
+
+on:
+  push:
+    branches: [main]
+    # None of these is in the game.
+    paths-ignore: ['docs/**', 'art/**', '*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+# One at a time. Of those that wait, only the newest is published.
+concurrency:
+  group: publish
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      # The tool wants to see that the engine stands on a version.
+      - run: git -C src/engine fetch --quiet --tags
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Build, check and publish
+        run: gh auth setup-git && npm run publish-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # A push that a workflow makes does not start this by itself.
+      - name: Ask GitHub Pages for the new version
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        env:
+          GH_TOKEN: ${{ github.token }}

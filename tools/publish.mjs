@@ -4,6 +4,8 @@
  *     node tools/publish.mjs             builds, checks and publishes
  *     node tools/publish.mjs <folder>    only builds and checks, into <folder>/a-hundred-years-of-night
  *
+ * GitHub runs this by itself after every push to main (.github/workflows/publish.yml). By hand it does the same.
+ *
  * What is published is always the branch `main`, exactly as it is committed, with a version of the engine that has
  * been pushed. A trial into a folder can be made from any branch.
  *
@@ -39,7 +41,9 @@ if (!only) {
   console.log(`With the engine ${version}`);
 }
 
-const build = spawnSync('npm', ['run', 'build'], { cwd: root, encoding: 'utf8' });
+// The key with which GitHub lets a workflow push is not for the build.
+const { GH_TOKEN: _, ...env } = process.env;
+const build = spawnSync('npm', ['run', 'build'], { cwd: root, encoding: 'utf8', env });
 if (build.status !== 0) throw new Error(`Not built:\n${(build.stdout + build.stderr).slice(-3000)}`);
 
 const work = only ? resolve(only) : mkdtempSync(join(tmpdir(), 'night-pages-'));
@@ -68,7 +72,7 @@ if (!only) {
   git('config', 'user.email', AUTHOR[1]);
   git('add', '-A');
   git('commit', '-q', '-m', `The game as of main ${from}`);
-  git('push', '-q', '--force', `git@github.com:${REPOSITORY}.git`, BRANCH);
+  git('push', '-q', '--force', source('remote', 'get-url', 'origin'), BRANCH);
   rmSync(work, { recursive: true, force: true });
   const [owner] = REPOSITORY.toLowerCase().split('/');
   console.log(`Published. In a minute or two at https://${owner}.github.io/${NAME}/`);

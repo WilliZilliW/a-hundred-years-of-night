@@ -46,14 +46,14 @@ The whole story, chapter by chapter with its places in the book, is in `docs/cha
 
 - Tech: TypeScript + Phaser + Vite, with our own engine. The ready-made tool Quest-n-Click was tried with the same scene, and our own version was better. The trial has been removed, and its last version is in commit `48c3a06`. ScummVM was considered and not used.
 - Developed in parallel with `the-wrong-tree`. Both games use the same engine, which is a repository of its own (see "The engine").
-- Test versions are on GitHub Pages, published from the branch `main` with `npm run publish-pages`. It refuses any other branch and anything that is not committed. The repository is public. Commits are made as `WilliZilliW`, set in this repository's own git config. The submodule `src/engine` has a git config of its own: check both in a new clone. The branch `main` is on GitHub with all the sources, and finished work goes there. Do not push other branches without asking Vili.
+- Test versions are on GitHub Pages. **A push to `main` publishes the game by itself** (`.github/workflows/publish.yml`), if the checks and the unit tests succeed. The workflow does not play the game, so run `npm run playtest` before pushing, and look afterwards that the run succeeded and the page has the new version. `npm run publish-pages` does the same by hand, and refuses any other branch and anything that is not committed. The repository is public. Commits are made as `WilliZilliW`, set in this repository's own git config. The submodule `src/engine` has a git config of its own: check both in a new clone. The branch `main` is on GitHub with all the sources, and finished work goes there. Do not push other branches without asking Vili.
 
 ## The engine
 
 The shared base (hotspots, inventory, dialogue, saves, hints) is the repository `adventure-engine`, here as the git submodule `src/engine`. It has its own README, CLAUDE.md, tests and versions. Read `src/engine/CLAUDE.md` before changing anything there. Nothing of this game goes into it: what the game wants to word itself is a setting in `src/game/presentation.ts`.
 
 1. **The engine is always pushed before the game.** Otherwise the game points at a commit that nobody else can get. `git config push.recurseSubmodules check` makes git refuse the wrong order. Set it in every new clone.
-2. **The game is locked to a version.** The submodule stands on a commit with a version tag, never on whatever is newest. `npm run publish-pages` refuses anything else.
+2. **The game is locked to a version.** The submodule stands on a commit with a version tag, never on whatever is newest. Publishing refuses anything else.
 3. **An update is accepted only when the tests and the play-through succeed with it:** `npm run check` and `npm run playtest`. Until then the game stays on the version it has.
 
 Taking a new version into use:
