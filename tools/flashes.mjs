@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { flashesIn } from '../src/engine/tools/film.mjs';
 import { ALMOST, EVENING, openGame } from './browser.mjs';
-import { flashesIn } from './film.mjs';
 
 /**
  * Measures real frames against the rule that nothing may flash more than three times in a second.

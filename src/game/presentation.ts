@@ -61,6 +61,7 @@ export const presentation: Presentation<HouseFlags> = {
   // The first sight of the empty house comes slowly out of the dark.
   arrival: (from, to) => (from.variant === 'now' && lost(to) ? 2600 : undefined),
   journal,
+  journalTitle: 'Diary',
   hintsTitle: 'In the margin',
   hintsIntro: 'Somebody has been writing here. The hand is not his. Ask, and there is a little more of it.',
 };

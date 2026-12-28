@@ -4,8 +4,8 @@
  *     node tools/publish.mjs             builds, checks and publishes
  *     node tools/publish.mjs <folder>    only builds and checks, into <folder>/a-hundred-years-of-night
  *
- * What is published is always the branch `main`, exactly as it is committed. A trial into a folder can be made from
- * any branch.
+ * What is published is always the branch `main`, exactly as it is committed, with a version of the engine that has
+ * been pushed. A trial into a folder can be made from any branch.
  *
  * Only the finished files are published, in a branch of their own that is replaced every time. The sources and the
  * documents do not go with them, and the author is GitHub's anonymous address of the account.
@@ -30,6 +30,13 @@ if (!only) {
   if (branch !== 'main') throw new Error(`Test versions are published from main, and this is ${branch || 'no branch'}`);
   const changed = source('status', '--porcelain');
   if (changed) throw new Error(`Commit these first, so that main is what gets published:\n${changed}`);
+  const engine = (...args) => spawnSync('git', ['-C', 'src/engine', ...args], { cwd: root, encoding: 'utf8' }).stdout.trim();
+  const version = engine('describe', '--exact-match', '--tags', '--match', 'v*', 'HEAD');
+  if (!version) throw new Error('The engine in src/engine is not a version. Check out one of its tags, such as v0.1.0');
+  // GitHub has to have the same commit under the same tag.
+  if (!engine('ls-remote', '--tags', 'origin', `${version}*`).includes(engine('rev-parse', 'HEAD')))
+    throw new Error(`Push ${version} of the engine first`);
+  console.log(`With the engine ${version}`);
 }
 
 const build = spawnSync('npm', ['run', 'build'], { cwd: root, encoding: 'utf8' });

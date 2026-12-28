@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { ALMOST, EVENING, openGame } from './browser.mjs';
 
-/** Smaller checks in a real browser, all at the same time. node tools/checks.mjs [folder] [url] */
+/**
+ * Smaller checks in a real browser, all at the same time. node tools/checks.mjs [folder] [url]
+ *
+ * They are about this game. The engine checks its own parts in a test room: node src/engine/tools/checks.mjs
+ */
 const folder = process.argv[2] ?? 'screenshots';
 const url = process.argv[3] ?? 'http://localhost:5173/';
 mkdirSync(folder, { recursive: true });
@@ -21,39 +25,17 @@ const textsSeen = async (game) =>
   JSON.parse(await game.run('JSON.stringify(texts)')).filter((t) => t.text);
 const DOOR = ['All three bolts', 'It is bending', 'And the clock has stopped'];
 
+/** Never presses Enter once the player is in charge again: that would do the same thing a second time. */
+async function enterUntilFree(game) {
+  for (let i = 0; i < 60; i++) {
+    await game.sleep(200);
+    if (!(await game.run('running.busy'))) return;
+    await game.press('Enter');
+  }
+  throw new Error('The player never got in charge again');
+}
+
 const checks = {
-  async 'text goes on without a click'(game) {
-    await game.begin();
-    await game.until('!running.busy', 40_000);
-    await game.tap('.hotspots [data-id="right-wall"]');
-    await watchText(game);
-    await game.sleep(1500);
-    await game.shot(`${folder}/check-text-waits.png`);
-    await game.until('!running.busy', 40_000);
-    // The player is in charge in the same frame as the last text comes, so the list may be a frame behind.
-    await game.until(`texts.at(-1).text.startsWith("${DOOR[2]}")`, 2000);
-    const seen = (await textsSeen(game)).slice(-3);
-    assert.deepEqual(seen.map((t, i) => t.text.startsWith(DOOR[i])), [true, true, true]);
-    assert.deepEqual(seen.map((t) => t.waits), [true, true, false]);
-    for (const { text, ms } of seen.slice(0, 2)) assert.ok(ms > 1400 + 60 * text.length, `${ms} ms: ${text}`);
-    await game.sleep(500);
-    await game.tap('.captions .line');
-    assert.equal(await game.run('document.querySelector(".captions .line").hidden'), true);
-    assert.equal((await game.state()).view, 'door');
-  },
-  async 'text waits if the player wants that'(game) {
-    await game.begin();
-    await game.settle();
-    await game.tap('.hotspots [data-id="right-wall"]');
-    const text = () => game.run('document.querySelector(".captions .line .text").textContent');
-    await game.until(`document.querySelector(".captions .line .text").textContent.startsWith("${DOOR[0]}")`);
-    await game.sleep(8000);
-    assert.ok((await text()).startsWith(DOOR[0]));
-    assert.equal(await game.run('running.busy'), true);
-    // The window is higher than the picture, so this is on the black bar.
-    await game.click(6, 6);
-    await game.until(`document.querySelector(".captions .line .text").textContent.startsWith("${DOOR[1]}")`);
-  },
   async 'hurried clicks skip no text'(game) {
     await game.begin();
     await game.settle();
@@ -90,10 +72,7 @@ const checks = {
     await reach('The garden door');
     await game.press('Enter');
     // Only the keyboard moves the text on here.
-    for (let i = 0; i < 60 && (await game.run('running.busy')); i++) {
-      await game.sleep(250);
-      await game.press('Enter');
-    }
+    await enterUntilFree(game);
     assert.deepEqual([(await game.state()).view, (await game.state()).flags.bent], ['door', true]);
     await game.press('Escape');
     await game.settle();
@@ -125,23 +104,6 @@ const checks = {
     const event = await line();
     assert.ok(event.on && event.box !== reply.box, JSON.stringify({ reply, event }));
     assert.ok(event.covers < 0.17, `The text reaches ${event.covers} of the height`);
-  },
-  async 'a double click opens the diary and leaves it open'(game) {
-    await game.begin();
-    await game.settle();
-    const [x, y] = await game.run(`(() => { const b = document.querySelector('[data-id="diary"]').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()`);
-    const open = () => game.run('!!document.querySelector(".journal-panel")');
-    for (const between of [60, 120, 200]) {
-      await game.click(x, y);
-      await game.sleep(between);
-      await game.click(x, y);
-      await game.sleep(500);
-      assert.equal(await open(), true, `closed by a second click after ${between} ms`);
-      // Later a click beside the pages closes it.
-      await game.click(6, 6);
-      await game.sleep(300);
-      assert.equal(await open(), false);
-    }
   },
   async 'saving, and going on after a reload'(game) {
     await game.begin();
@@ -204,10 +166,7 @@ const checks = {
     await game.until(`document.querySelectorAll('.options button').length === ${first.length}`);
     // The first answer has the focus, so Enter picks it.
     await game.press('Enter');
-    for (let i = 0; i < 60 && (await game.run('running.busy')); i++) {
-      await game.sleep(200);
-      await game.press('Enter');
-    }
+    await enterUntilFree(game);
     assert.equal((await game.state()).flags.barMet, true);
   },
   async 'the kitchen in a small window with the largest text'(game) {
@@ -251,7 +210,6 @@ const windows = {
     place: { view: 'kitchen' },
   },
   'a small window with the largest text': { width: 1024, height: 576, settings: { textSize: 1.5 } },
-  'text waits if the player wants that': { width: 1200, height: 900, settings: { autoText: false } },
 };
 /** `CHECKS=page,talk` runs only those with one of the words in their name. */
 const words = process.env.CHECKS?.split(',') ?? [''];

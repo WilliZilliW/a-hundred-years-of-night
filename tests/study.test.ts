@@ -3,6 +3,7 @@ import pictures from '../public/art/study/index.json';
 import { explore } from '../src/engine/core/explore';
 import { hotspotsFor, newGame, perform } from '../src/engine/core/rules';
 import type { Action, GameState } from '../src/engine/core/types';
+import { hardToHit } from '../src/engine/view/targets';
 import { createCues } from '../src/game/cues';
 import { Mood } from '../src/game/mood';
 import { DAY_PICTURE, type Index } from '../src/game/room-art';
@@ -11,7 +12,7 @@ import { type HouseFlags, START } from '../src/game/state';
 import layout from '../src/game/study/layout.json';
 import { partsOf, type Sight, sightOf } from '../src/game/study/sight';
 import { STUDY } from '../src/game/study/state';
-import { missingPictures, spotProblems, wrongSizes } from './pictures';
+import { missingPictures, wrongSizes } from './pictures';
 
 const click = (hotspot: string): Action => ({ type: 'click', hotspot });
 const use = (item: string, hotspot: string): Action => ({ type: 'use', item, hotspot });
@@ -193,7 +194,7 @@ describe('every order of actions', () => {
   });
 
   it('has hotspots that are easy to hit and never hidden', () => {
-    expect(spotProblems(result.visited)).toEqual([]);
+    expect(hardToHit(house, result.visited)).toEqual([]);
   });
 
   it('has a picture for everything that can be seen', () => {

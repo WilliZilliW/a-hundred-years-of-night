@@ -8,9 +8,10 @@
     "build": "npm run check && vite build",
     "preview": "vite preview",
     "check": "tsc --noEmit && biome check . && npm test",
-    "test": "vitest run --dir tests",
+    "test": "vitest run --dir tests && npm run test:engine",
+    "test:engine": "vitest run --root src/engine --dir src/engine/tests",
     "format": "biome check --write .",
-    "playtest": "node tools/playthrough.mjs & node tools/checks.mjs; wait",
+    "playtest": "node tools/playthrough.mjs & play=$!; node tools/checks.mjs; checks=$?; wait $play && exit $checks",
     "publish-pages": "node tools/publish.mjs"
   },
   "dependencies": {

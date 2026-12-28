@@ -4,6 +4,7 @@ import studyPictures from '../public/art/study/index.json';
 import { explore } from '../src/engine/core/explore';
 import { newGame, perform } from '../src/engine/core/rules';
 import type { Action, GameState } from '../src/engine/core/types';
+import { hardToHit } from '../src/engine/view/targets';
 import { createCues } from '../src/game/cues';
 import layout from '../src/game/kitchen/layout.json';
 import { partsOf, sightOf } from '../src/game/kitchen/sight';
@@ -13,7 +14,7 @@ import { house } from '../src/game/rules';
 import { type HouseFlags, presence, roomOf } from '../src/game/state';
 import studyLayout from '../src/game/study/layout.json';
 import * as study from '../src/game/study/sight';
-import { missingPictures, spotProblems, wrongSizes } from './pictures';
+import { missingPictures, wrongSizes } from './pictures';
 
 type House = GameState<HouseFlags>;
 
@@ -214,7 +215,7 @@ describe('every order of actions', () => {
   });
 
   it('has hotspots that are easy to hit and never hidden', () => {
-    expect(spotProblems(result.visited)).toEqual([]);
+    expect(hardToHit(house, result.visited)).toEqual([]);
   });
 
   it('has a picture for everything that can be seen', () => {
