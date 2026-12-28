@@ -44,6 +44,8 @@ In [src/engine/docs/game-design.md](../src/engine/docs/game-design.md), together
 - What is left behind ages where it was left: iron rusts away, brass turns green, wood collapses, stone stays. [book]
 - Things can be left only in a few clear places per room, so the number of pictures stays manageable. [ours]
 
+**The great cellar is the one exception to T1, T2 and T4**, and to nothing else. It looks the same in all three times, so the name of the steps to the kitchen says which of them is up there. It is one room: what is left there does not flow on, it goes back to its place when he leaves, unless it was done in the time whose mark it carries. There he also has his hands in the later time. Each of these is shown once, at once, by something that the player did, so the rule is broken aloud and not silently. No other room may do the same. The details are in `cellar-scene.md`. [ours]
+
 **T5. Time is the puzzle.** Each time puzzle uses at least one of these: a cause planted earlier, a comparison between times, or ageing itself. Changing time only to get round a door does not count. Critics said *The Silent Age* wasted its idea exactly there. [Silent Age]; the three types are [ours]
 
 **T6. Same frame, same places.** All three versions of a room share camera, composition and hotspot positions, so the eye catches what differs. [ours]

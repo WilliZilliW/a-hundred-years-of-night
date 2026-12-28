@@ -1,6 +1,6 @@
 # The whole game, chapter by chapter
 
-**Status: 28 December 2026.** Chapters 1 and 2 are built. The rest is an outline that may change as chapters are built.
+**Status: 28 December 2026.** Chapters 1, 2 and 3 are built. The rest is an outline that may change as chapters are built.
 
 Based on reading the whole source text again. Line numbers (l. 1796) refer to `docs/source/hodgson-borderland-1908-en.txt`, more of them in `chapter-notes.md`. **[ours]** marks what the book does not have.
 
@@ -47,7 +47,7 @@ Few, and each used again (B1). The study is one click away from all of them.
 |---|---|---|
 | Study | all | built |
 | Kitchen, with the back door and the buttery | 2, 4, 6, 10, 11 | built |
-| Great cellar | 3, 4, 11 | one picture for all three times, see chapter 3 |
+| Great cellar | 3, 4, 11 | built. One picture for all three times |
 | Upstairs: Hester's room and the empty bedroom | 4, 6 | three times |
 | Roof | 4, 9 | three times, one view |
 | Ravine and what is under it | 5 | now only |
@@ -71,12 +71,13 @@ The door bends. He braces it with the builders' own props.
 Hester has shut herself in the buttery. He thinks she is hiding. She is holding the window.
 **Full plan:** `kitchen-scene.md`.
 
-### 3. The trap
-**Room:** great cellar. **New:** a room where the clock changes nothing.
+### 3. The trap *(built)*
+**Rooms:** great cellar, kitchen, study. **New:** a room where the clock changes nothing, and work that has to be done in its own time.
 **From the book:** the cellars (l. 1921-2025), the ring, the titter, the dressed stones by the wall.
-Hester does not mind the windows, she minds the floor. He turns the clock to see what the cellar was and will be, and it is the same in all three times: the same drip, the same dust, a candle that does not flicker. Nothing else in this house is like that. The puzzle is to find the one thing that is not the same.
+Hester does not mind the windows, she minds the floor. He turns the clock to see what the cellar was and will be, and it is the same in all three times: the same drip, the same dust, a candle that does not flicker. Nothing else in this house is like that. The puzzle is to find the one thing that is not the same, and to shut the trapdoor in all three times. There are three marks and only two stones: the third holds the garden door, and he put it there himself.
 **Fear:** sameness. Then a sound from under the ring that answers.
-**Practical:** one picture with small differences instead of three. The cheapest room is also the worst one.
+**For later chapters:** what he told Hester (`confessed`), and that the garden door stands on a stone that was cut for the trapdoor.
+**Full plan:** `cellar-scene.md`.
 
 ### 4. The night of the wind
 **Rooms:** study, kitchen, empty bedroom, roof. **New:** getting one night ready from three times.

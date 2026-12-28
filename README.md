@@ -4,7 +4,7 @@ A point-and-click horror adventure for the browser.
 
 A diary turns up in the ruins of a house. Every page takes you back inside, where an old man is trying to survive the night.
 
-Status: the first two chapters can be played. See [CLAUDE.md](CLAUDE.md) for the plan, [docs/chapters.md](docs/chapters.md) for the whole story, and [docs/study-scene.md](docs/study-scene.md) and [docs/kitchen-scene.md](docs/kitchen-scene.md) for the chapters.
+Status: the first three chapters can be played. See [CLAUDE.md](CLAUDE.md) for the plan, [docs/chapters.md](docs/chapters.md) for the whole story, and [docs/study-scene.md](docs/study-scene.md), [docs/kitchen-scene.md](docs/kitchen-scene.md) and [docs/cellar-scene.md](docs/cellar-scene.md) for the chapters.
 
 ## Play it
 
@@ -27,7 +27,7 @@ If `src/engine` is empty, or after pulling a change that has a new version of th
 
 `npm run build` checks types, lint and tests, those of the engine too, then writes the game to `dist/`.
 
-`npm run playtest` plays both chapters from start to finish in Chrome without a window, with a real mouse and with the keyboard only, and saves pictures to `screenshots/`. The dev server must be running. It fails if either part fails. Set `CHROME` if Chrome is somewhere else than in its usual place on a Mac.
+`npm run playtest` plays every chapter from start to finish in Chrome without a window, with a real mouse and with the keyboard only, and saves pictures to `screenshots/`. The dev server must be running. It fails if either part fails. Set `CHROME` if Chrome is somewhere else than in its usual place on a Mac.
 
 `node tools/views.mjs` photographs every view in every time. `node tools/views.mjs screenshots 'kitchen-*'` takes only some of them.
 
@@ -58,6 +58,14 @@ python3 art/kitchen/jobs.py art/cache/kitchen
 blender -b --factory-startup --python art/kitchen/render.py -- art/cache/kitchen art/cache/kitchen/jobs.json
 <the Python inside Blender> art/kitchen/pictures.py art/cache/kitchen public/art/kitchen
 blender -b --factory-startup --python art/kitchen/icons.py -- art/cache/kitchen/icons
+```
+
+And so is the great cellar. It has one candle and one time, so it needs far fewer pictures:
+
+```bash
+python3 art/cellar/jobs.py art/cache/cellar
+blender -b --factory-startup --python art/cellar/render.py -- art/cache/cellar art/cache/cellar/jobs.json
+<the Python inside Blender> art/cellar/pictures.py art/cache/cellar public/art/cellar
 ```
 
 `jobs-0.json` and `jobs-1.json` hold half of the list each, for two renders at the same time.
