@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { flashesIn } from '../src/engine/tools/film.mjs';
-import { ALMOST, EVENING, openGame } from './browser.mjs';
+import { ALMOST, EVENING, openGame, THIRD } from './browser.mjs';
 
 /**
  * Measures real frames against the rule that nothing may flash more than three times in a second.
@@ -13,6 +13,7 @@ mkdirSync(folder, { recursive: true });
 
 const below = { ...EVENING, kitchenMet: true, bolted: true };
 const mended = { ...below, dayKnown: true, barSeen: true, lead: 'spent', ladle: 'spent', pencil: 'used' };
+const met = { ...THIRD, basinMet: true, lid: 'held', confessed: 'told', wentBack: true };
 const scenes = {
   scare: { flags: ALMOST, place: { view: 'door' }, spot: 'second-prop' },
   'clock-runs': { flags: { bent: true, pressure: 1 }, place: { view: 'clock' }, spot: 'pendulum' },
@@ -24,6 +25,11 @@ const scenes = {
   voice: { flags: { ...mended, hesterOut: true, tea: true, barred: true }, place: { view: 'kitchen' }, spot: 'steps-up' },
   plate: { flags: below, place: { view: 'kitchen', variant: 'later' }, spot: 'dresser-later' },
   pour: { flags: { ...below, barSeen: true, lead: 'spent', ladle: 'hot' }, place: { view: 'kitchen', variant: 'before', items: ['hot'] }, hold: 'hot', spot: 'buttery-before' },
+  'trapdoor-opens': { flags: { ...THIRD, basinMet: true, lid: 'found', candle: 'lid' }, place: { view: 'trap' }, spot: 'lid-ring' },
+  'candle-sinks': { flags: { ...THIRD, basinMet: true, lid: 'loose' }, place: { view: 'cellar' } },
+  'knocks-back': { flags: { ...met, voice: 'answered', candle: 'lid' }, place: { view: 'trap' }, spot: 'lid' },
+  'cuts-the-ring': { flags: { ...met, pair: 'held', chisel: 'carried', candle: 'lid' }, place: { view: 'trap', variant: 'later', items: ['chisel'] }, hold: 'chisel', spot: 'lid-ring' },
+  'nothing-answers': { flags: { ...met, pair: 'held', ring: true, chisel: 'returned' }, place: { view: 'room' }, spot: 'to-kitchen' },
 };
 /** `SCENES=clock-runs` measures only some of them. */
 const wanted = process.env.SCENES?.split(',') ?? Object.keys(scenes);

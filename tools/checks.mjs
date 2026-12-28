@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { ALMOST, EVENING, openGame } from './browser.mjs';
+import { ALMOST, EVENING, openGame, THIRD } from './browser.mjs';
 
 /**
  * Smaller checks in a real browser, all at the same time. node tools/checks.mjs [folder] [url]
@@ -169,6 +169,72 @@ const checks = {
     await enterUntilFree(game);
     assert.equal((await game.state()).flags.barMet, true);
   },
+  async 'the page turns to the third evening'(game) {
+    await game.begin();
+    await game.settle();
+    await game.spot('diary');
+    await game.tap('.journal-panel .main');
+    await game.until('!!document.querySelector(".chapter-card")');
+    await game.sleep(1100);
+    await game.shot(`${folder}/check-third-card.png`);
+    await game.settle(40_000);
+    const evening = await game.state();
+    assert.deepEqual([evening.flags.chapter, evening.view, evening.items], [3, 'room', []]);
+    await game.reload();
+    await game.tap('.start .main');
+    await game.until('!document.querySelector(".title-screen")');
+    assert.deepEqual(await game.state(), evening);
+  },
+  async 'the great cellar in all three times'(game) {
+    await game.begin();
+    await game.settle();
+    const shot = async (time) => {
+      await game.point(4, 540);
+      await game.sleep(700);
+      await game.shot(`${folder}/check-cellar-${time}.png`);
+    };
+    await shot('now');
+    await game.spot('up-to-clock', 'clock', 'mark-before', 'to-kitchen-before', 'to-cellar-before');
+    await shot('before');
+    await game.spot('up-to-clock', 'clock-before', 'mark-later', 'to-kitchen-later', 'to-cellar-later');
+    await shot('later');
+    assert.equal((await game.state()).flags.leanSeen, true);
+  },
+  async 'the cellar by keyboard'(game) {
+    await game.begin();
+    await game.settle();
+    const label = () => game.run('document.activeElement?.getAttribute("aria-label") ?? ""');
+    for (const name of ['Steps', 'The trapdoor', 'Stones by the wall']) {
+      for (let i = 0; i < 40 && !(await label()).startsWith(name); i++) await game.press('Tab');
+      assert.ok((await label()).startsWith(name), `Tab never reached ${name}`);
+    }
+    await game.press('Enter');
+    await enterUntilFree(game);
+    assert.equal((await game.state()).view, 'stones');
+    await game.press('Escape');
+    await game.settle();
+    assert.equal((await game.state()).view, 'cellar');
+    await game.press('h');
+    await game.until('!!document.querySelector(".hotspots.reveal")');
+    await game.shot(`${folder}/check-cellar-reveal.png`);
+  },
+  async 'the cellar in a small window with the largest text'(game) {
+    await game.begin();
+    await game.settle();
+    for (const view of ['cellar', 'trap', 'stones']) {
+      if (view === 'trap') await game.spot('trapdoor');
+      if (view === 'stones') await game.spot('back', 'stones');
+      const sizes = await game.run(`[...document.querySelectorAll('.hotspots [data-id], .hud-button:not([hidden])')].map((e) => {
+        const b = e.getBoundingClientRect(); return [e.dataset.id ?? e.className, Math.min(b.width, b.height)]; })`);
+      assert.deepEqual(sizes.filter(([, size]) => size < 43.5), [], view);
+    }
+    await game.tap('.hotspots [data-id="third-place"]');
+    await game.sleep(900);
+    await game.shot(`${folder}/check-cellar-small.png`);
+    const inside = await game.run(`[...document.querySelectorAll('.line, .hud-button')].every((e) => {
+      const b = e.getBoundingClientRect(); return b.width === 0 || (b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight); })`);
+    assert.ok(inside, 'something is outside the window');
+  },
   async 'the kitchen in a small window with the largest text'(game) {
     await game.begin();
     await game.settle();
@@ -199,7 +265,18 @@ const checks = {
 };
 
 const below = { ...EVENING, kitchenMet: true, bolted: true };
+const met = { ...THIRD, basinMet: true, lid: 'held', confessed: 'told', wentBack: true };
 const windows = {
+  'the page turns to the third evening': { flags: { ...THIRD, chapter: 2, breath: 'theirs', blind: 0 } },
+  'the great cellar in all three times': { flags: met, place: { view: 'cellar' } },
+  'the cellar by keyboard': { flags: met, place: { view: 'cellar' } },
+  'the cellar in a small window with the largest text': {
+    width: 1024,
+    height: 576,
+    settings: { textSize: 1.5 },
+    flags: met,
+    place: { view: 'cellar' },
+  },
   'the page turns to the second evening': { flags: { ...ALMOST, braced: 3, pressure: 5, written: true } },
   'a talk through the door, by keyboard, and going on after a reload': { flags: below, place: { view: 'butterydoor' } },
   'the kitchen in a small window with the largest text': {

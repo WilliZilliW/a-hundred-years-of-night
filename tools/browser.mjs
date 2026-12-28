@@ -40,6 +40,21 @@ export const START = {
   barred: false,
   voice: 'none',
   ninthWritten: false,
+  basinMet: false,
+  lid: 'dust',
+  pair: 'wall',
+  candle: 'step',
+  wentBack: false,
+  chalk: false,
+  leanSeen: false,
+  placeSeen: false,
+  thirdKnown: false,
+  chisel: 'bench',
+  ring: false,
+  knocked: false,
+  confessed: 'no',
+  quiet: false,
+  tenthWritten: false,
 };
 
 /** Everything done except the last prop. */
@@ -70,6 +85,30 @@ export const EVENING = {
   written: true,
 };
 
+/** The third evening, before he has gone down. */
+export const THIRD = {
+  ...EVENING,
+  chapter: 3,
+  blind: 1,
+  kitchenMet: true,
+  bolted: true,
+  barMet: true,
+  dayMet: true,
+  barSeen: true,
+  dayKnown: true,
+  told: true,
+  lead: 'spent',
+  ladle: 'spent',
+  pencil: 'used',
+  wentAway: true,
+  breath: 'gone',
+  hesterOut: true,
+  tea: true,
+  barred: true,
+  voice: 'silent',
+  ninthWritten: true,
+};
+
 /**
  * Opens this game in a browser, see the engine for what can be done with it. With `flags` it begins in the middle:
  * they are changes to a new game, and `place` says where he is and what he carries.
@@ -80,7 +119,7 @@ export function openGame(url, { settings = {}, flags, place = {}, ...window } = 
   if (flags) {
     const { items = [], ...at } = place;
     const state = { view: 'room', variant: 'now', items, talk: null, counts: {}, hints: {}, ...at, flags: { ...START, ...flags } };
-    stored['hundred-years.save.auto'] = { game: 'hundred-years', version: 3, state };
+    stored['hundred-years.save.auto'] = { game: 'hundred-years', version: 4, state };
   }
   return open(url, { ...window, stored });
 }

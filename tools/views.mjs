@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { ALMOST, EVENING, openGame } from './browser.mjs';
+import { ALMOST, EVENING, openGame, THIRD } from './browser.mjs';
 
 /**
  * Takes pictures of the game in every view and time.
@@ -33,6 +33,30 @@ scenes['kitchen-now-first'] = { flags: { ...EVENING, kitchenMet: true }, place: 
 scenes['backdoor-now-first'] = { flags: { ...EVENING, kitchenMet: true }, place: { view: 'backdoor' } };
 scenes['butterydoor-now-barred'] = { flags: { ...together, barred: true }, place: { view: 'butterydoor' } };
 scenes['kitchen-now-voice'] = { flags: { ...together, barred: true, voice: 'asked' }, place: { view: 'kitchen' } };
+
+const found = { ...THIRD, basinMet: true, lid: 'found' };
+const met = { ...found, lid: 'held', confessed: 'told', wentBack: true };
+const almost = { ...met, pair: 'held', chisel: 'carried' };
+const nights = {
+  dust: { ...THIRD, basinMet: true },
+  found,
+  loose: { ...found, lid: 'loose', candle: 'lid' },
+  laid: { ...found, lid: 'held', pair: 'laid', candle: 'lid' },
+  one: met,
+  held: almost,
+  sealed: { ...almost, ring: true, chisel: 'returned' },
+};
+for (const [night, flags] of Object.entries(nights))
+  for (const view of ['cellar', 'trap', 'stones']) {
+    if (view === 'trap' && night === 'dust') continue;
+    const variant = ['held', 'sealed'].includes(night) ? 'later' : 'now';
+    scenes[`${view}-${night}`] = { flags: { ...flags, ...(view === 'trap' && { candle: 'lid' }) }, place: { view, variant } };
+  }
+scenes['kitchen-third-now'] = { flags: met, place: { view: 'kitchen' } };
+scenes['kitchen-third-quiet'] = { flags: { ...nights.sealed, quiet: true }, place: { view: 'kitchen' } };
+scenes['kitchen-third-before'] = { flags: met, place: { view: 'kitchen', variant: 'before' } };
+scenes['kitchen-third-later'] = { flags: met, place: { view: 'kitchen', variant: 'later' } };
+scenes['kitchen-third-later-sealed'] = { flags: nights.sealed, place: { view: 'kitchen', variant: 'later' } };
 
 const matches = (name) => wanted.split(',').some((w) => (w.endsWith('*') ? name.startsWith(w.slice(0, -1)) : name === w));
 const names = Object.keys(scenes).filter((name) => !wanted || matches(name));

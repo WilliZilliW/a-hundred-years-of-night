@@ -1,14 +1,29 @@
+import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { ALMOST, openGame } from './browser.mjs';
+import { ALMOST, openGame, START, THIRD } from './browser.mjs';
 
 /**
  * Plays the whole game with a mouse and saves pictures on the way. Every chapter has a browser of its own and they
  * play at the same time. A later one begins on the last evening of the one before it, and turns the page itself.
+ * The third chapter is long, so it is played in two halves. The second begins with exactly what the first ends with.
  * node tools/playthrough.mjs [folder for the pictures] [url]
  */
 const folder = process.argv[2] ?? 'screenshots';
 const url = process.argv[3] ?? 'http://localhost:5173/';
 mkdirSync(folder, { recursive: true });
+
+/** The third evening, when both stones have been laid once, one has gone back, and Hester has been asked. */
+const MARKS = {
+  ...THIRD,
+  voice: 'answered',
+  basinMet: true,
+  lid: 'held',
+  wentBack: true,
+  placeSeen: true,
+  thirdKnown: true,
+  knocked: true,
+  confessed: 'told',
+};
 
 const open = (game) => game.until('!!document.querySelector(".title-screen .main:not(:disabled)")');
 
@@ -158,10 +173,92 @@ const chapters = {
       if (!(await game.state()).flags.ninthWritten) throw new Error('The second page was not written');
     },
   },
+  cellar: {
+    from: { flags: { ...THIRD, chapter: 2, voice: 'answered', breath: 'theirs', blind: 0 } },
+    async play(game, shot) {
+      await open(game);
+      await game.begin();
+      await game.settle();
+      await game.spot('diary');
+      await game.tap('.journal-panel .main');
+      await game.settle(40_000);
+      await shot('third-evening');
+      await game.spot('to-kitchen');
+      await shot('basin');
+      await game.spot('basin', 'hester');
+      await shot('tell-me-what-it-is-doing');
+      await game.say(0, 1, 2);
+      await game.leaveTalk();
+      await game.spot('to-cellar-now');
+      await shot('cellar');
+      await game.spot('pillars', 'drip', 'carving', 'step-candle', 'stones');
+      await shot('stones');
+      await game.spot('flame-stone', 'pair-stone', 'third-place', 'back', 'cellar-floor');
+      await shot('trapdoor');
+      await game.spot('lid', 'lid-ring');
+      await shot('trapdoor-loose');
+      await game.spot('lid-candle', 'back', 'up-to-kitchen');
+      await shot('cellar-sunk');
+      await game.spot('stones', 'pair-stone');
+      await shot('two-stones');
+      await game.spot('pair-on-lid', 'back');
+      await shot('cellar-two-stones');
+      await game.spot('up-to-clock');
+      await shot('hester-knows');
+      await game.say(0);
+      await game.spot('steps-up');
+      await game.spot('to-kitchen', 'to-cellar-now');
+      await shot('one-stone');
+      await game.spot('trapdoor', 'lid', 'back', 'stones', 'pair-stone', 'back', 'up-to-kitchen', 'hester');
+      await shot('three-stones');
+      await game.say(0);
+      await game.leaveTalk();
+      await game.spot('steps-up');
+      // The other half of the chapter begins here.
+      assert.deepEqual((await game.state()).flags, { ...START, ...MARKS });
+    },
+  },
+  marks: {
+    from: { flags: MARKS },
+    async play(game, shot) {
+      await open(game);
+      await game.begin();
+      await game.settle();
+      await game.spot('right-wall', 'door-floor', 'back', 'clock', 'mark-later', 'to-kitchen-later');
+      await shot('kitchen-later-basin');
+      await game.spot('basin-later', 'to-cellar-later');
+      await shot('cellar-later');
+      await game.spot('step-candle', 'up-to-clock', 'clock-later', 'mark-before', 'to-kitchen-before');
+      await shot('kitchen-before-point');
+      await game.spot('point', 'to-cellar-before');
+      await shot('cellar-before');
+      await game.spot('trapdoor', 'hold:chisel', 'flame-on-lid', 'back', 'stones', 'pair-stone');
+      await shot('pair-held');
+      await game.spot('back', 'up-to-clock', 'clock-before', 'mark-later', 'to-kitchen-later', 'to-cellar-later', 'trapdoor');
+      await shot('trapdoor-later');
+      await game.spot('hold:chisel', 'flame-on-lid', 'hold:chisel', 'lid-ring');
+      await shot('ring-cut');
+      await game.spot('back');
+      await shot('cellar-sealed');
+      await game.spot('up-to-kitchen');
+      await shot('kitchen-later-no-basin');
+      await game.spot('steps-later', 'clock-later', 'mark-now', 'to-kitchen');
+      await shot('nothing-answers');
+      await game.spot('hester', 'steps-up', 'diary');
+      await shot('third-page-before-writing');
+      await game.tap('.journal-panel .main');
+      await game.settle();
+      await shot('third-page-written');
+      if (!(await game.state()).flags.tenthWritten) throw new Error('The third page was not written');
+    },
+  },
 };
+/** `CHAPTERS=cellar` plays only some of them. */
+const wanted = process.env.CHAPTERS?.split(',') ?? Object.keys(chapters);
 
 const reports = await Promise.all(
   Object.entries(chapters).map(async ([name, { from, play }], i) => {
+    if (!wanted.includes(name)) return '';
     const game = await openGame(url, from);
     let number = 0;
     const shot = async (what) => {
