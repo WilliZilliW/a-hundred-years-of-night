@@ -37,8 +37,23 @@ jobs:
         run: gh auth setup-git && npm run publish-pages
         env:
           GH_TOKEN: ${{ github.token }}
-      # A push that a workflow makes does not start this by itself.
-      - name: Ask GitHub Pages for the new version
-        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      # The push starts the building of the page, but GitHub does not promise that for a push made by a workflow.
+      # If nothing has started in a minute and a half, it is asked for.
+      - name: Wait until the page is there
+        run: |
+          pages="repos/$GITHUB_REPOSITORY/pages/builds"
+          pushed=$(gh api "repos/$GITHUB_REPOSITORY/commits/gh-pages" --jq .sha)
+          for try in $(seq 1 30); do
+            sleep 10
+            latest=$(gh api "$pages/latest" --jq '.commit + " " + .status')
+            echo "$latest"
+            case "$latest" in
+              "$pushed built") exit 0 ;;
+              "$pushed errored") exit 1 ;;
+              "$pushed "*) ;;
+              *) if [ "$try" = 9 ] || [ "$try" = 18 ]; then gh api --silent --method POST "$pages"; fi ;;
+            esac
+          done
+          echo "The page was not built in five minutes" && exit 1
         env:
           GH_TOKEN: ${{ github.token }}
