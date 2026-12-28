@@ -1,4 +1,5 @@
 import type { Cue, Stage } from '../engine/play';
+import { cellarCues } from './cellar/cues';
 import { kitchenCues } from './kitchen/cues';
 import type { Mood } from './mood';
 import type { SoundName } from './sounds';
@@ -52,6 +53,7 @@ export function createCues(mood: Mood): Record<string, C> {
 
   return {
     ...kitchenCues(mood),
+    ...cellarCues(mood),
     latch: heard('latch', 'The latch of the garden door lifts, and drops', { wait: 1100, pan: 0.5 }),
     bend: async (stage) => {
       stage.sound.hush(0.25, 1.5);

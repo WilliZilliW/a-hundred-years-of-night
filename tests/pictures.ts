@@ -36,15 +36,15 @@ export function missingPictures<S extends Seen>(
   return [...missing];
 }
 
-/** Pictures whose size is not the one in the list. */
-export function wrongSizes(room: string, index: Index): string[] {
+/** Pictures whose size is not the one in the list. `lights` are the room's own, if it has fewer than the others. */
+export function wrongSizes(room: string, index: Index, lights?: string[]): string[] {
   const wrong: string[] = [];
   const check = (file: string, width: number, height: number) => {
     const [w, h] = sizeOf(`public/art/${room}/${file}.webp`);
     if (w !== width || h !== height) wrong.push(`${file}: ${w} x ${h}, not ${width} x ${height}`);
   };
   for (const [key, { parts, swing }] of Object.entries(index)) {
-    const rows = rowsOf(key.split('-')[1] as Seen['time']).length;
+    const rows = rowsOf(key.split('-')[1] as Seen['time'], lights).length;
     check(`oil/${key}`, 1920, 1080 * (rows + (key === DAY_PICTURE ? 1 : 0)));
     for (const [part, values] of Object.entries(parts))
       for (const [value, box] of Object.entries(values ?? {}))

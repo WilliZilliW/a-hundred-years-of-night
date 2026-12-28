@@ -1,4 +1,5 @@
 import type { HotspotDef } from '../../engine/core/types';
+import { comeHomeThird } from '../cellar/above';
 import type { HouseFlags, HouseTurn, State, Time } from '../state';
 import { areaOf, layout, onWall, project } from './layout';
 import { lost, pressureFor } from './state';
@@ -98,6 +99,14 @@ function turnTo(turn: HouseTurn, time: Time): void {
     }
     turn.set({ wentAway: true });
   }
+  if (flags.chapter === 3 && flags.confessed === 'no') {
+    turn.say(
+      flags.lid === 'dust'
+        ? 'It knocks under my sister\u2019s chair, and I stand here looking at a clock. Downstairs first.'
+        : 'Not while there is a trapdoor down there with nothing on it. Downstairs first.',
+    );
+    return;
+  }
   turn.cue(`clock-to-${time}`);
   if (time === 'now') comeBack(turn, variant as Time);
   else if (time === 'before') goBefore(turn);
@@ -130,6 +139,10 @@ function goLater(turn: HouseTurn): void {
 }
 
 function comeBack(turn: HouseTurn, from: Time): void {
+  if (turn.state.flags.chapter === 3) {
+    comeHomeThird(turn);
+    return;
+  }
   if (turn.state.flags.chapter > 1) {
     turn.go({ variant: 'now', view: 'room' });
     turn.vary('arrive-second', [

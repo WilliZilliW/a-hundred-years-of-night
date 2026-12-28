@@ -1,13 +1,16 @@
 import type { Presentation } from '../engine/play';
+import type { Picture } from '../engine/view/picture';
+import { movingIn as movingInCellar } from './cellar/moving';
+import * as cellar from './cellar/sight';
 import { createCues } from './cues';
 import { journal } from './journal';
 import { movingIn as movingInKitchen } from './kitchen/moving';
 import * as kitchen from './kitchen/sight';
-import { LightUniforms, oilLook } from './looks';
+import { LightUniforms, type Moving, oilLook } from './looks';
 import { Mood } from './mood';
-import { RoomArt } from './room-art';
+import { CELLAR_LIGHTS, RoomArt } from './room-art';
 import { loops, sounds } from './sounds';
-import { type HouseFlags, roomOf } from './state';
+import { type HouseFlags, type RoomId, roomOf, type State } from './state';
 import { movingIn as movingInStudy } from './study/moving';
 import * as study from './study/sight';
 import { lost } from './study/state';
@@ -17,17 +20,28 @@ const icon = (room: string, id: string) => `${import.meta.env.BASE_URL}art/${roo
 const rooms = {
   study: new RoomArt<study.Sight>('study', study.partsOf),
   kitchen: new RoomArt<kitchen.Sight>('kitchen', kitchen.partsOf),
+  cellar: new RoomArt<cellar.Sight>('cellar', cellar.partsOf, CELLAR_LIGHTS),
+};
+const moving: Record<RoomId, (state: State) => Moving> = {
+  study: (state) => movingInStudy(state, (view, time) => rooms.study.swing(view, time)),
+  kitchen: movingInKitchen,
+  cellar: movingInCellar,
+};
+type Changes = Record<string, string | number> | undefined;
+const paint: Record<RoomId, (state: State, changes: Changes) => Picture> = {
+  study: (state, changes) =>
+    rooms.study.paint({ ...study.sightOf(state), ...(changes as Partial<study.Sight>) }),
+  kitchen: (state, changes) =>
+    rooms.kitchen.paint({ ...kitchen.sightOf(state), ...(changes as Partial<kitchen.Sight>) }),
+  cellar: (state, changes) =>
+    rooms.cellar.paint({ ...cellar.sightOf(state), ...(changes as Partial<cellar.Sight>) }),
 };
 const mood = new Mood();
-const light = new LightUniforms(mood, (state) =>
-  roomOf(state.view) === 'kitchen'
-    ? movingInKitchen(state)
-    : movingInStudy(state, (view, time) => rooms.study.swing(view, time)),
-);
+const light = new LightUniforms(mood, (state) => moving[roomOf(state.view)](state));
 
 export const presentation: Presentation<HouseFlags> = {
   title: 'A Hundred Years of Night',
-  tagline: 'A diary, a house, and one long night. The first two chapters.',
+  tagline: 'A diary, a house, and one long night. The first three chapters.',
   warnings: [
     'This is a horror game. It has dread, darkness, sudden sounds and one sudden sight. There are no bright flashes.',
     'If you would rather not be startled, turn on \u201cGentler scares\u201d. You lose nothing of the story.',
@@ -38,11 +52,10 @@ export const presentation: Presentation<HouseFlags> = {
     {
       look: oilLook(light),
       load: (state, progress) => rooms[roomOf(state.view)].load(progress),
-      ahead: () => rooms.study.load().then(() => rooms.kitchen.load()),
-      paint: (state, changes) =>
-        roomOf(state.view) === 'kitchen'
-          ? rooms.kitchen.paint({ ...kitchen.sightOf(state), ...(changes as Partial<kitchen.Sight>) })
-          : rooms.study.paint({ ...study.sightOf(state), ...(changes as Partial<study.Sight>) }),
+      ahead: async () => {
+        for (const room of Object.values(rooms)) await room.load();
+      },
+      paint: (state, changes) => paint[roomOf(state.view)](state, changes),
     },
   ],
   icons: {
@@ -53,6 +66,7 @@ export const presentation: Presentation<HouseFlags> = {
     ladle: icon('kitchen', 'ladle'),
     hot: icon('kitchen', 'hot'),
     pencil: icon('kitchen', 'pencil'),
+    chisel: icon('kitchen', 'chisel'),
   },
   sounds,
   loops,

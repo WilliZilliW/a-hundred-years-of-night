@@ -1,5 +1,5 @@
 import type { HotspotDef } from '../../engine/core/types';
-import type { HouseFlags, HouseTurn, State } from '../state';
+import { type HouseFlags, type HouseTurn, inChapter, type State } from '../state';
 import { areaOf } from './layout';
 import { leaded, wished } from './state';
 
@@ -29,6 +29,7 @@ export const beforeSpots: Spot[] = [
   before({
     id: 'cellar-before',
     view: 'kitchen',
+    when: inChapter(2),
     area: areaOf('kitchen', 'cellarDoor'),
     label: 'Cellar door',
     kind: 'look',

@@ -1,5 +1,6 @@
 import type { HotspotDef } from '../../engine/core/types';
-import { type HouseFlags, inChapter } from '../state';
+import { leaveThird, lookAtThird } from '../cellar/above';
+import { type HouseFlags, inChapter, since } from '../state';
 import { areaOf } from './layout';
 
 type Spot = HotspotDef<HouseFlags>;
@@ -48,7 +49,7 @@ export const beforeSpots: Spot[] = [
   before({
     id: 'to-kitchen-before',
     view: 'room',
-    when: inChapter(2),
+    when: since(2),
     area: areaOf('room', 'innerDoor'),
     label: 'The old door, and the steps down to the kitchen',
     kind: 'go',
@@ -129,6 +130,7 @@ export const beforeSpots: Spot[] = [
     label: (s) => (s.flags.stop === 'set' ? 'Stone in the floor' : 'Gap in the floor, wet mortar'),
     kind: 'look',
     click: (turn) => {
+      if (lookAtThird(turn)) return;
       if (turn.state.flags.stop === 'set')
         turn.say(
           'It sits as if it had been meant to. By the time they are back from their dinner it will not come out again.',
@@ -148,6 +150,7 @@ export const beforeSpots: Spot[] = [
           'And now I remember it. Eleven years of it, in the dark, with my bare foot.',
         );
       },
+      chisel: leaveThird,
     },
   }),
   before({
@@ -172,11 +175,18 @@ export const beforeSpots: Spot[] = [
     area: areaOf('door', 'keyWall', 0),
     label: 'Half-built wall',
     kind: 'act',
-    click: (turn) =>
-      turn.vary('stones', [
-        'I try them one by one. Bedded in and set. There is no mark on any of these.',
-        'Set hard. Whoever laid these meant them to stay.',
-      ]),
+    click: (turn) => {
+      if (turn.state.flags.lid === 'held')
+        turn.vary('stones-third', [
+          'No mark on any of these, but for the small flame that I put back myself. I had taken it for the name of a mason.',
+          'Set hard, and as dumb as stones. I find that I like them for it.',
+        ]);
+      else
+        turn.vary('stones', [
+          'I try them one by one. Bedded in and set. There is no mark on any of these.',
+          'Set hard. Whoever laid these meant them to stay.',
+        ]);
+    },
   }),
   before({
     id: 'marked-stone',

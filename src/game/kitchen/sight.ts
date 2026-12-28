@@ -1,3 +1,5 @@
+import { basinStands } from '../cellar/above';
+import { sealed } from '../cellar/state';
 import type { State, Time } from '../state';
 import type { ViewId } from './layout';
 import { leaded, wished } from './state';
@@ -21,6 +23,10 @@ export interface Sight {
   /** How many cups there are. */
   table?: 'one' | 'two';
   plate?: boolean;
+  /** The builders' point and mallet on the boards. */
+  point?: boolean;
+  /** The basin on the floor. A hundred years on there are rings in the dust in it. */
+  basin?: 'none' | 'rings' | 'still' | 'dry';
 }
 
 export function sightOf(state: State): Sight {
@@ -37,6 +43,7 @@ export function sightOf(state: State): Sight {
       window: flags.lead === 'window' ? 'leaded' : 'sagged',
       pencil: flags.pencil === 'ledge',
       ladle: flags.ladle === 'slab',
+      point: flags.chisel !== 'carried',
     };
 
   if (time === 'later')
@@ -48,6 +55,7 @@ export function sightOf(state: State): Sight {
       bar: leaded(flags) ? 'held' : 'fallen',
       chair: flags.hesterOut ? 'two' : 'one',
       plate: !flags.plateFell,
+      basin: basinStands(state) ? 'dry' : 'none',
     };
 
   return {
@@ -58,6 +66,7 @@ export function sightOf(state: State): Sight {
     bolts: flags.bolted ? 'home' : 'drawn',
     chair: flags.hesterOut ? 'hester' : 'empty',
     table: flags.hesterOut ? 'two' : 'one',
+    basin: !basinStands(state) ? 'none' : sealed(flags) ? 'still' : 'rings',
   };
 }
 
@@ -72,7 +81,9 @@ const ORDER = [
   'ladle',
   'plate',
   'chair',
+  'basin',
   'table',
+  'point',
 ] as const;
 
 export function partsOf(sight: Sight): [part: string, value: string][] {

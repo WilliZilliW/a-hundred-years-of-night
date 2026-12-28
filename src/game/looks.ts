@@ -1,7 +1,7 @@
 import type { Look, UniformValue } from '../engine/view/picture';
 import { type Mood, PASSES } from './mood';
 import { type Box, SHAPE_COLUMN } from './room-art';
-import type { State, Time } from './state';
+import { paintedTime, roomOf, type State, type Time } from './state';
 import { paintedCanvas } from './textures';
 
 /**
@@ -180,6 +180,7 @@ export interface Moving {
 export class LightUniforms {
   private moving: Moving = {};
   private time: Time = 'now';
+  private dust = true;
   private swing = 0;
 
   constructor(
@@ -190,7 +191,9 @@ export class LightUniforms {
   /** The moving things are only drawn where they can be seen. */
   follow(state: State): void {
     this.mood.follow(state);
-    this.time = state.variant as Time;
+    this.time = paintedTime(state);
+    // Not a grain of it moves in the great cellar.
+    this.dust = roomOf(state.view) !== 'cellar';
     this.moving = this.movingIn(state);
   }
 
@@ -223,7 +226,7 @@ export class LightUniforms {
       uSteamA: steam[0] ?? [0, 0, 0],
       uSteamB: steam[1] ?? [0, 0, 0],
       uSteamC: steam[2] ?? [0, 0, 0],
-      uDust: { before: 0.5, now: 2.2, later: 0.35 }[this.time],
+      uDust: this.dust ? { before: 0.5, now: 2.2, later: 0.35 }[this.time] : 0,
       uDustColour: { before: [1, 0.95, 0.8], now: [1, 0.7, 0.4], later: [1, 1, 1] }[this.time],
       // 0 before, 1 now, 2 later: the painting has another age in each.
       uWhen: { before: 0, now: 1, later: 2 }[this.time],

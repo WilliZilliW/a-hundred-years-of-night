@@ -1,4 +1,5 @@
-import { presence, type State, type Time } from './state';
+import { leaning } from './cellar/below';
+import { paintedTime, presence, roomOf, type State, type Time } from './state';
 
 /** How strongly each light shines right now. The names are the passes of a picture. */
 export interface Light {
@@ -35,11 +36,21 @@ export class Mood {
   still = 1;
   private wantedCandles = 1;
   private wantedFire = 1;
+  /** No flame gets higher than this while something holds it down. */
+  private held = 1;
   private time: Time = 'now';
   private seconds = 0;
+  /** In the great cellar no flame moves, except for the one that leans. */
+  private air: 'room' | 'dead' | 'breath' = 'room';
+  private lean = 0;
 
   follow(state: State): void {
-    const time = state.variant as Time;
+    const time = paintedTime(state);
+    const air = roomOf(state.view) !== 'cellar' ? 'room' : leaning(state) ? 'breath' : 'dead';
+    // When it stands up again while he looks on, it takes its time.
+    if (this.air === 'room') this.lean = air === 'breath' ? 1 : 0;
+    this.air = air;
+    this.held = 1;
     this.wantedCandles = presence(state) ? 0.3 : 1;
     this.wantedFire = presence(state) ? 0.7 : 1;
     if (time !== this.time) {
@@ -56,19 +67,25 @@ export class Mood {
     this.fire = Math.min(this.fire, fire);
   }
 
+  /** Keeps the light down until it is let go, or until the state changes. */
+  hold(level: number): void {
+    this.held = level;
+  }
+
   light(seconds: number): Light {
     const passed = Math.min(Math.max(seconds - this.seconds, 0), 0.1);
     this.seconds = seconds;
     const ease = (from: number, to: number) =>
       from + (to - from) * (1 - Math.exp(-passed / (to < from ? 0.5 : 1.4)));
-    this.candles = ease(this.candles, this.wantedCandles);
-    this.fire = ease(this.fire, this.wantedFire);
+    this.candles = ease(this.candles, Math.min(this.wantedCandles, this.held));
+    this.fire = ease(this.fire, Math.min(this.wantedFire, this.held));
 
     if (this.time === 'later') return { ...DARK, still: this.still };
     if (this.time === 'before') {
       const cloud = 0.93 + 0.07 * waver(seconds, 0.16, 5);
       return { ...DARK, still: this.still, a: cloud };
     }
+    if (this.air !== 'room') return this.below(seconds, passed);
     // A low flame hardly moves. That is what makes it uneasy.
     const life = Math.min(this.candles, 1);
     const candle = (seed: number) => {
@@ -90,6 +107,21 @@ export class Mood {
         height: Math.sqrt(Math.max(level, 0)),
         lean: lean * 2 - 1,
       })),
+    };
+  }
+
+  /** One candle, and air that does not move. What leans on the flame a hundred years on comes and goes like breath. */
+  private below(seconds: number, passed: number): Light {
+    this.lean += ((this.air === 'breath' ? 1 : 0) - this.lean) * (1 - Math.exp(-passed / 1.2));
+    const breath = 0.72 + 0.28 * Math.sin(seconds * 1.3);
+    const lean = 0.5 - 0.46 * this.lean * breath;
+    const level = this.candles;
+    return {
+      ...DARK,
+      still: this.still,
+      a: level * (1 - lean),
+      a2: level * lean,
+      flames: [{ height: Math.sqrt(Math.max(level, 0)), lean: (lean * 2 - 1) * 1.7 }],
     };
   }
 }

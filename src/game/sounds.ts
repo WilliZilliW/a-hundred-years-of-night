@@ -1,7 +1,9 @@
 import type { SoundFile } from '../engine/view/sound-desk';
+import { leaning } from './cellar/below';
+import { sealed } from './cellar/state';
 import { presence, roomOf, type State } from './state';
 
-const LOOPS = ['clock', 'clock-far', 'wind', 'fire', 'breath', 'presence', 'summer'] as const;
+const LOOPS = ['clock', 'clock-far', 'wind', 'fire', 'breath', 'presence', 'summer', 'drip'] as const;
 const EFFECTS = [
   'latch',
   'bend',
@@ -58,6 +60,32 @@ const EFFECTS = [
   'pencil',
   'plate',
   'plate-soft',
+  'cellar-unlocks',
+  'cellar-steps',
+  'stub',
+  'knock-far',
+  'knock-once',
+  'knock-four',
+  'knock-five',
+  'knock-six',
+  'knock-unsure',
+  'lid-opens',
+  'titter',
+  'lid-falls',
+  'lid-falls-soft',
+  'carry-stone',
+  'stone-down',
+  'knock-lid',
+  'knock-back',
+  'says-yes',
+  'lid-lifts',
+  'take-chisel',
+  'chisel-tries',
+  'chisel',
+  'goes-down',
+  'heel',
+  'log-settles',
+  'water-poured',
 ] as const;
 
 export type SoundName = (typeof EFFECTS)[number];
@@ -74,6 +102,7 @@ export const sounds: Record<string, SoundFile> = Object.fromEntries([
 /** The background follows the state, so it is right after loading a saved game as well. */
 export function loops(state: State): Record<string, number> {
   const { flags, variant, view } = state;
+  if (roomOf(view) === 'cellar') return cellarLoops(state);
   if (roomOf(view) === 'kitchen') return kitchenLoops(state);
   const nearClock = view === 'clock' ? 1.5 : 1;
   if (variant === 'before') return { summer: 1, 'clock-far': 0.5 * nearClock };
@@ -100,5 +129,15 @@ function kitchenLoops({ flags, variant, view }: State): Record<string, number> {
     fire: view === 'kitchen' || view === 'butterydoor' ? 1.3 : 0.9,
     breath: breathing ? (view === 'backdoor' ? 1 : 0.3) : 0,
     presence: flags.breath === 'theirs' || flags.voice === 'asked' ? 0.7 : 0,
+  };
+}
+
+/** One drip, always on the same count, and nothing else. A hundred years on somebody breathes until the ring is cut. */
+function cellarLoops(state: State): Record<string, number> {
+  const near = state.view === 'trap' ? 1 : 0.45;
+  return {
+    drip: state.view === 'cellar' ? 1 : 0.7,
+    breath: leaning(state) ? near * (sealed(state.flags) ? 0 : 0.8) : 0,
+    presence: presence(state) ? 0.9 : 0,
   };
 }

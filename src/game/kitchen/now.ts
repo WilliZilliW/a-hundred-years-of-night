@@ -1,5 +1,6 @@
 import type { HotspotDef } from '../../engine/core/types';
-import { type HouseFlags, type HouseTurn, presence, type State } from '../state';
+import { comeDownThird, hesterThird } from '../cellar/above';
+import { type HouseFlags, type HouseTurn, inChapter, presence, type State, since } from '../state';
 import { areaOf } from './layout';
 import { heardVoice, leaded, wished } from './state';
 
@@ -8,9 +9,15 @@ type Spot = HotspotDef<HouseFlags>;
 const now = (spot: Omit<Spot, 'variants'>): Spot => ({ ...spot, variants: ['now'] });
 const out = (s: State) => s.flags.hesterOut;
 const within = (s: State) => !s.flags.hesterOut;
+const second = inChapter(2);
+const third = since(3);
 
 /** He comes down to the kitchen from the study, tonight. */
 export function comeDown(turn: HouseTurn): void {
+  if (third(turn.state)) {
+    comeDownThird(turn);
+    return;
+  }
   turn.go({ view: 'kitchen' });
   const { flags } = turn.state;
   if (!flags.kitchenMet) {
@@ -64,6 +71,7 @@ export const nowSpots: Spot[] = [
   now({
     id: 'cellar-door',
     view: 'kitchen',
+    when: second,
     area: areaOf('kitchen', 'cellarDoor'),
     label: 'Cellar door',
     kind: 'act',
@@ -139,7 +147,8 @@ export const nowSpots: Spot[] = [
     kind: 'act',
     click: (turn) => {
       const { flags } = turn.state;
-      if (heardVoice(flags))
+      if (third(turn.state)) hesterThird(turn);
+      else if (heardVoice(flags))
         turn.vary('hester-after', [
           {
             speaker: 'Hester',
@@ -191,7 +200,8 @@ export const nowSpots: Spot[] = [
     label: 'Kitchen table',
     kind: 'look',
     click: (turn) => {
-      if (out(turn.state)) turn.say('Two cups. One of them had to be washed first.');
+      if (third(turn.state)) turn.say('Two cups again. One evening is an accident. Two are a habit.');
+      else if (out(turn.state)) turn.say('Two cups. One of them had to be washed first.');
       else
         turn.vary('kitchen-table', [
           'Laid for one. She eats when I have gone up again. It has been so for years, and I do not know which of us began it.',
@@ -206,7 +216,11 @@ export const nowSpots: Spot[] = [
     label: 'Cake',
     kind: 'look',
     click: (turn) => {
-      if (turn.state.flags.dayKnown)
+      if (third(turn.state))
+        turn.say(
+          'Yesterday\u2019s cake. She is keeping the rest of it, she says, until we know whether it is worth keeping.',
+        );
+      else if (turn.state.flags.dayKnown)
         turn.say('Her birthday cake. She has cut herself one slice of it, and eaten half.');
       else
         turn.vary('cake', [

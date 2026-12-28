@@ -13,6 +13,7 @@ import tools  # First: it sets the layout.
 import bpy
 import buttery
 import fixtures
+import furniture
 import kit
 from mathutils import Vector
 
@@ -63,6 +64,13 @@ def pencil():
     return tools.BACK.world((u[0] + u[1]) / 2 + 0.02, 0.275, z[0] + 0.01), 0.31
 
 
+def chisel():
+    """The point and the mallet, as they lie on the builders' boards."""
+    kit.Style.dust = 0.0
+    furniture.point_and_mallet((0, 0, 0))
+    return Vector((0.016, 0.024, 0.03)), 0.35
+
+
 def shoot(make, file):
     """The same light and the same angle as for the study's things."""
     kit.reset()
@@ -96,6 +104,6 @@ def shoot(make, file):
 
 folder = pathlib.Path(sys.argv[sys.argv.index("--") + 1]).resolve()
 folder.mkdir(parents=True, exist_ok=True)
-for name, make in (("lead", lead), ("ladle", ladle), ("hot", lambda: ladle(True)), ("pencil", pencil)):
+for name, make in (("lead", lead), ("ladle", ladle), ("hot", lambda: ladle(True)), ("pencil", pencil), ("chisel", chisel)):
     shoot(make, folder / f"{name}.png")
     print("DONE", name)

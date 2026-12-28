@@ -164,6 +164,8 @@ describe('every order of actions', () => {
     result = explore(house, (s) => s.flags.ninthWritten, {
       limit: 2_000_000,
       from: [evening('opened'), evening('gone')],
+      // The next page is explored by itself, in cellar.test.ts.
+      until: (s) => s.flags.chapter > 2,
     });
     console.info(
       `${result.states} states, ${result.actions} actions, shortest way ${result.shortest?.length} actions`,

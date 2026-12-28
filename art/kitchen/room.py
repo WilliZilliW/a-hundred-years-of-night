@@ -42,6 +42,10 @@ def build(time, **facts):
     fixtures.high_window(time)
     fixtures.dresser(time, see.get("plate"))
     furniture.table(time, see.get("table") == "two")
+    if see.get("point"):
+        furniture.point_and_mallet()
+    if see.get("basin", "none") != "none":
+        furniture.basin(see["basin"])
     furniture.hanging(time)
     furniture.litter(time)
     if time == "now":

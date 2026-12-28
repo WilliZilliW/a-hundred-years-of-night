@@ -1,0 +1,37 @@
+{
+  "note": "Metres, as in the study. There is one cellar for all three times, so there is one set of pictures, and `pictured` has only `now`. The stones are as large as the one in the study floor, because they belong together.",
+  "height": 3.0,
+  "walls": {
+    "left": { "origin": [-5.26, 1.92], "along": [0.6, 0.8], "length": 4.6 },
+    "right": { "origin": [2.5, 5.6], "along": [0.6, -0.8], "length": 4.6 }
+  },
+  "cameras": {
+    "cellar": { "position": [0, -1.2, 1.6], "facing": [0, 1], "focal": 1100, "horizon": 450 },
+    "trap": { "position": [0.0, 0.9, 1.3], "facing": [0, 1], "focal": 1150, "horizon": -310 },
+    "stones": { "position": [1.86, 3.62, 1.1], "facing": [0.8, 0.6], "focal": 1080, "horizon": 60 }
+  },
+  "onWall": {
+    "arch": { "wall": "left", "u": [2.3, 3.8], "z": [0, 2.15], "d": [-0.5, 0] },
+    "carving": { "wall": "left", "u": [2.3, 3.8], "z": [1.78, 2.4], "d": [0, 0.05] },
+    "stairTop": { "wall": "left", "u": [2.45, 3.65], "z": [0.95, 1.75], "d": [-0.5, 0] },
+    "stairFoot": { "wall": "left", "u": [2.45, 3.65], "z": [0, 0.92], "d": [-0.3, 0] },
+    "stepCandle": { "wall": "left", "u": [3.4, 3.48], "z": [0.17, 0.47], "d": [-0.2, -0.12] },
+    "stones": { "wall": "right", "u": [0.3, 2.1], "z": [0, 0.5], "d": [0, 0.3] },
+    "flameStone": { "wall": "right", "u": [0.3, 0.8], "z": [0, 0.13], "d": [0.06, 0.26] },
+    "pairStone": { "wall": "right", "u": [0.95, 1.45], "z": [0, 0.13], "d": [0.06, 0.26] },
+    "thirdPlace": { "wall": "right", "u": [1.6, 2.1], "z": [0, 0.13], "d": [0.06, 0.26] }
+  },
+  "onFloor": {
+    "trapdoor": { "x": [-0.5, 0.5], "y": [2.0, 2.9], "z": [0, 0.02] },
+    "lidRing": { "x": [0.01, 0.15], "y": [2.24, 2.4], "z": [0.02, 0.04] },
+    "flameOnLid": { "x": [-0.25, 0.25], "y": [2.45, 2.65], "z": [0.02, 0.15] },
+    "pairOnLid": { "x": [-0.25, 0.25], "y": [2.45, 2.65], "z": [0.15, 0.28] },
+    "lidCandle": { "x": [-0.78, -0.7], "y": [2.3, 2.38], "z": [0, 0.3] },
+    "pillarA": { "x": [-2.075, -1.525], "y": [5.0, 5.55], "z": [0, 2.1] },
+    "pillarB": { "x": [0.875, 1.425], "y": [5.6, 6.15], "z": [0, 2.1] },
+    "drip": { "x": [-1.2, -0.5], "y": [8.0, 8.6], "z": [0, 2.0] }
+  },
+  "pictured": {
+    "now": { "lid": "bare", "pair": "none", "cut": false, "row": "both" }
+  }
+}

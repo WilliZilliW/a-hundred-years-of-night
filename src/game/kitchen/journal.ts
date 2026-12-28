@@ -16,7 +16,7 @@ export function journal({ flags, variant, view }: State): JournalPage {
         'She says that somebody goes about the house at night in my coat. She does not mind what is at the windows. It is the floor that she does not like.',
       ],
       margin: ['I only looked at the lamp because it was lit.'],
-      footer: 'The next page is still blank. This is where the second chapter ends.',
+      action: { name: 'turn-page', label: 'Turn the page' },
     };
 
   const paragraphs = [

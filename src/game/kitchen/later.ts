@@ -1,5 +1,5 @@
 import type { HotspotDef } from '../../engine/core/types';
-import type { HouseFlags } from '../state';
+import { type HouseFlags, inChapter } from '../state';
 import { areaOf } from './layout';
 import { leaded, wished } from './state';
 
@@ -20,6 +20,7 @@ export const laterSpots: Spot[] = [
   later({
     id: 'cellar-later',
     view: 'kitchen',
+    when: inChapter(2),
     area: areaOf('kitchen', 'cellarDoor'),
     label: 'Cellar door',
     kind: 'look',

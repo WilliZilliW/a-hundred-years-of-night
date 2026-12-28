@@ -1,5 +1,6 @@
 import type { HotspotDef } from '../../engine/core/types';
-import { type HouseFlags, type HouseTurn, inChapter } from '../state';
+import { lookAtThird } from '../cellar/above';
+import { type HouseFlags, type HouseTurn, inChapter, since } from '../state';
 import { areaOf } from './layout';
 import { lost } from './state';
 
@@ -69,7 +70,7 @@ export const laterSpots: Spot[] = [
   later({
     id: 'to-kitchen-later',
     view: 'room',
-    when: inChapter(2),
+    when: since(2),
     area: areaOf('room', 'innerDoor'),
     label: 'The old door, and the stone steps down',
     kind: 'go',
@@ -220,7 +221,9 @@ export const laterSpots: Spot[] = [
     area: areaOf('door', 'stop', 0),
     label: 'Stone in the floor',
     kind: 'look',
-    click: (turn) => turn.say('The stone, up to its shoulders in dust. It has not given at all.'),
+    click: (turn) => {
+      if (!lookAtThird(turn)) turn.say('The stone, up to its shoulders in dust. It has not given at all.');
+    },
   }),
   later({
     id: 'hollow',
@@ -258,7 +261,9 @@ export const laterSpots: Spot[] = [
     kind: 'look',
     click: (turn) =>
       turn.say(
-        'The stone that fell. There is a mark cut in its face, no longer than my thumb. A small flame. Masons sign their work.',
+        turn.state.flags.lid === 'held'
+          ? 'A small flame. I took it for the name of a mason. It is on my clock as well, and on a stone in my cellar. He must have been a very old mason.'
+          : 'The stone that fell. There is a mark cut in its face, no longer than my thumb. A small flame. Masons sign their work.',
       ),
   }),
   later({

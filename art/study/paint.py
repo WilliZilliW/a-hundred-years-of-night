@@ -396,6 +396,16 @@ def make(cache, out, job):
     box = job["region"]
     x0, y0, x1, y1 = box
     cut = (slice(y0, y1), slice(x0, x1))
+    before = None
+    if "over" in job:
+        # This part lies on another one. Only what is different from that one is stored.
+        a, b, c, d = job["over"]["region"]
+        under = fitted(load(cache, {**job, "name": job["over"]["name"]}), base, [a, b, c, d])
+        base_light = [p.copy() for p in base_light]
+        for p, q in zip(base_light, light(under, job)):
+            p[b:d, a:c] = q
+        inside = {k: v[y0 - b : y1 - b, x0 - a : x1 - a] for k, v in under.items()}
+        before = paint(base_light, guide_of(base_light, time), box, np.maximum(signs(inside), accents(inside)))[0]
     part = fitted(part, base, box)
     if job["name"].endswith("-pendulum-away"):
         result["swing"] = swing(base, part, box, out / "swing" / f"{job['view']}-{time}.webp")
@@ -410,6 +420,8 @@ def make(cache, out, job):
     painted, relief = paint(joined, guide_of(joined, time), box, np.maximum(signs(part), accents(part)))
     with np.load(cache / f"{job['view']}-{time}.oil.npz") as z:
         old = [z[f"arr_{i}"].astype(np.float32)[cut] for i in range(len(joined))]
+        if before is not None:
+            old = before
         old_relief = z["relief"].astype(np.float32)[cut]
     # A stroke that has moved is a change too, but only near something that is really different.
     near = smooth(blur(alpha, 14), 0.02, 0.12)

@@ -24,6 +24,8 @@ SPACES = {
     "chair": (None, (-1.75, 1.1), (3.9, 5.3), (0, 1.45)),
     "chairs": (None, (-0.5, 0.45), (3.95, 4.8), (0, 1.12)),
     "table": (None, (0.5, 1.3), (1.5, 2.2), (0.76, 0.98)),
+    "point": (None, (-0.02, 0.56), (1.38, 1.78), (0.76, 0.9)),
+    "basin": (None, (-1.85, -0.85), (2.1, 3.1), (0, 0.2)),
     "plate": ("right", (1.85, 2.75), (0, 1.05), (0, 1.85)),
     "bar": ("larder", (0.7, 1.85), (-0.3, 0.56), (0.8, 2.0)),
     "ladle": ("larder", (0.32, 0.98), (0.14, 0.46), (0.84, 0.97)),
@@ -36,6 +38,7 @@ CHANGES = {
         "door": {v: {"door": v} for v in ("seated", "closed", "barred")},
         "bolts": {"home": {"bolts": "home"}},
         "chair": {"hester": {"chair": "hester", "door": "closed"}},
+        "basin": {v: {"basin": v, "chair": "hester", "door": "closed"} for v in ("rings", "still")},
         "table": {"two": {"table": "two"}},
     },
     "before": {
@@ -44,6 +47,7 @@ CHANGES = {
         "bar": {"leaded": {"bar": "leaded"}},
         "pencil": {"false": {"pencil": False}},
         "ladle": {"false": {"ladle": False}},
+        "point": {"true": {"point": True}},
     },
     "later": {
         "wall": {v: {"wall": v} for v in ("answered", "twelfth")},
@@ -51,6 +55,7 @@ CHANGES = {
         "bar": {"held": {"bar": "held"}},
         "plate": {"false": {"plate": False}},
         "chair": {"two": {"chair": "two"}},
+        "basin": {"dry": {"basin": "dry", "chair": "two"}},
     },
 }
 VIEWS = {
@@ -60,7 +65,7 @@ VIEWS = {
 }
 # The only parts that can be seen in each view, and are large enough to be noticed.
 SEEN = {
-    "kitchen": {"wall", "door", "bolts", "window", "pencil", "chair", "table", "plate"},
+    "kitchen": {"wall", "door", "bolts", "window", "pencil", "chair", "table", "plate", "basin", "point"},
     "butterydoor": {"door", "chair"},
     "backdoor": {"wall", "bolts", "window"},
     "whitewall": {"wall", "pencil"},

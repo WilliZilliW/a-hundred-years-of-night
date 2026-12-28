@@ -45,13 +45,37 @@
     "cake": { "x": [0.44, 0.7], "y": [1.86, 2.12], "z": [0.76, 0.9] },
     "place": { "x": [-0.05, 0.3], "y": [1.55, 1.85], "z": [0.76, 0.8] },
     "dog": { "x": [-1.74, -0.62], "y": [4.92, 5.4], "z": [0, 0.34] },
+    "dogResting": { "x": [-1.48, -0.42], "y": [4.7, 5.05], "z": [0, 0.3] },
+    "basin": { "x": [-1.63, -1.07], "y": [2.32, 2.88], "z": [0, 0.16] },
+    "point": { "x": [0.08, 0.46], "y": [1.5, 1.7], "z": [0.76, 0.84] },
     "burstDoor": { "x": [-2.35, -0.95], "y": [4.15, 5.2], "z": [0, 0.2] },
     "herChair": { "x": [0.35, 0.95], "y": [4.0, 4.6], "z": [0, 1.12] },
     "brazier": { "x": [-0.4, 0.1], "y": [4.5, 5.0], "z": [0, 0.95] }
   },
   "pictured": {
-    "before": { "wall": "bare", "bar": "wedged", "window": "leaded", "pencil": true, "ladle": true },
-    "now": { "wall": "white", "door": "shut", "bolts": "drawn", "chair": "empty", "table": "one" },
-    "later": { "wall": "lines", "door": "burst", "bar": "fallen", "chair": "one", "plate": true }
+    "before": {
+      "wall": "bare",
+      "bar": "wedged",
+      "window": "leaded",
+      "pencil": true,
+      "ladle": true,
+      "point": false
+    },
+    "now": {
+      "wall": "white",
+      "door": "shut",
+      "bolts": "drawn",
+      "chair": "empty",
+      "table": "one",
+      "basin": "none"
+    },
+    "later": {
+      "wall": "lines",
+      "door": "burst",
+      "bar": "fallen",
+      "chair": "one",
+      "plate": true,
+      "basin": "none"
+    }
   }
 }

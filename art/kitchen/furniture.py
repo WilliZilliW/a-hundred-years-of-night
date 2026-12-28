@@ -6,7 +6,7 @@ import random
 import bpy
 import shell
 import things
-from kit import cloth, iron, mesh, place, plain, rough, rusty, wood
+from kit import Nodes, Style, cloth, iron, material, mesh, place, plain, rough, rusty, wood
 from mathutils import Matrix, Vector
 from tools import BACK, FLOOR, LEFT, RIGHT, china, lead, shards
 
@@ -145,6 +145,84 @@ def dinner(top):
         tin = plain("enamel", (0.6, 0.59, 0.54), 0.3, 0, 0.12)
         FLOOR.lathe("mug", (x, y, top), [(0.036, 0), (0.041, 0.004), (0.042, 0.09), (0.038, 0.09), (0.036, 0.074), (0.001, 0.073)], tin, 26)
     FLOOR.box("cheese", (0.02, 0.12), (2.1, 2.17), (top, top + 0.05), plain("cheese", (0.62, 0.42, 0.14), 0.7, 0, 0.08), 0.008)
+
+
+def point_and_mallet(at=None):
+    """What the holes for the bars have been cut with. `at` is the middle, on a table."""
+    x, y, z = place("point")
+    if at is None:
+        at = (sum(x) / 2, sum(y) / 2, z[0])
+    cx, cy, top = at
+    steel = plain("point-steel", (0.3, 0.3, 0.31), 0.34, 0.92, 0.22)
+    bright = plain("point-tip", (0.62, 0.62, 0.62), 0.2, 0.95, 0.05)
+    # The point: eight-sided, spread at the head by the mallet, and bright where it cuts.
+    before = set(bpy.data.objects)
+    FLOOR.lathe("point", (cx, cy, top + 0.011), [(0.0105, -0.105), (0.0128, -0.101), (0.0105, -0.094), (0.0092, -0.088), (0.0092, 0.05), (0.0062, 0.078)], steel, 8, "x")
+    FLOOR.lathe("point-tip", (cx, cy, top + 0.011), [(0.0062, 0.078), (0.0012, 0.104)], bright, 8, "x")
+    move = Matrix.Translation((cx, cy - 0.055, 0)) @ Matrix.Rotation(math.radians(9), 4, "Z") @ Matrix.Translation((-cx, -cy, 0))
+    for obj in set(bpy.data.objects) - before:
+        obj.matrix_world = move @ obj.matrix_world
+    # The mallet: a round head of beech, worn hollow round the middle.
+    before = set(bpy.data.objects)
+    beech, ash = wood("raw", "x"), wood("door", "x")
+    FLOOR.lathe("mallet", (cx + 0.09, cy, top + 0.053), [(0.044, -0.07), (0.05, -0.064), (0.052, -0.04), (0.0475, -0.008), (0.0475, 0.014), (0.052, 0.042), (0.05, 0.062), (0.044, 0.068)], beech, 36, "y")
+    FLOOR.lathe("mallet-handle", (cx + 0.09, cy, top + 0.053), [(0.012, 0.03), (0.0125, -0.05), (0.0105, -0.1), (0.0135, -0.19), (0.0165, -0.215), (0.013, -0.23), (0.004, -0.234)], ash, 20, "x")
+    move = Matrix.Translation((cx + 0.09, cy + 0.035, top + 0.053)) @ Matrix.Rotation(math.radians(-7), 4, "Z") @ Matrix.Rotation(math.radians(-8.5), 4, "Y") @ Matrix.Translation((-cx - 0.09, -cy, -top - 0.053))
+    for obj in set(bpy.data.objects) - before:
+        obj.matrix_world = move @ obj.matrix_world
+
+
+@material
+def ringed(name, level, high, low_colour, top_colour, shine, dusty=True):
+    """What the rings are in. The tops of them catch what light there is, or nobody would see them across a room."""
+    n = Nodes(name)
+    z = n.node("ShaderNodeSeparateXYZ", {0: n.geo.outputs["Position"]}).outputs[2]
+    dust = Style.dust
+    if not dusty:  # What is in it is dust already.
+        Style.dust = 0.0
+    mat = n.finish(n.mix(n.value(z, level + high * 0.1, level + high * 0.75), low_colour, top_colour), shine)
+    Style.dust = dust
+    return mat
+
+
+def basin(state):
+    """The big basin, in the middle of the floor. `rings`, `still` or `dry`."""
+    x, y, z = place("basin")
+    cx, cy, high, big = sum(x) / 2, sum(y) / 2, z[1], (x[1] - x[0]) / 2
+    old = state == "dry"
+    white = plain("basin-white", (0.62, 0.61, 0.56), 0.16, 0, 0.05) if not old else plain("basin-old", (0.42, 0.41, 0.37), 0.8, 0, 0.4)
+    blue = plain("basin-blue", (0.03, 0.055, 0.16), 0.2, 0, 0.05) if not old else plain("basin-chipped", (0.1, 0.075, 0.06), 0.9, 0, 0.5)
+    wall = 0.006
+    outside = [(big * 0.62, 0.0), (big * 0.66, 0.006), (big * 0.8, high * 0.42), (big * 0.9, high * 0.82), (big * 0.94, high - 0.006)]
+    inside = [(big * 0.94 - wall, high - 0.006), (big * 0.9 - wall, high * 0.82), (big * 0.8 - wall, high * 0.42), (big * 0.66 - wall, 0.016), (0.001, 0.012)]
+    FLOOR.lathe("basin", (cx, cy, 0.0), outside + inside, white, 72)
+    # A round thing from the lathe is shut at both ends. The rim must not be, or the water would be under a lid.
+    rim = [(big * 0.94 - wall, -0.008), (big * 0.945, -0.002), (big * 0.985, 0.0), (big, -0.005), (big * 0.985, -0.011), (big * 0.94, -0.012)]
+    turns = [k / 72 * math.tau for k in range(72)]
+    mesh(
+        "basin-rim",
+        [(cx + r * math.cos(a), cy + r * math.sin(a), high + h) for r, h in rim for a in turns],
+        [(j * 72 + i, j * 72 + (i + 1) % 72, (j + 1) * 72 + (i + 1) % 72, (j + 1) * 72 + i) for j in range(len(rim) - 1) for i in range(72)],
+        blue,
+        smooth=True,
+    )
+    for side in (-1, 1):
+        arc = [(cx + side * (big * 0.93 + 0.034 * math.sin(t)), cy + 0.052 * math.cos(t), high * 0.72 + 0.008 * math.sin(t)) for t in [k / 12 * math.pi for k in range(13)]]
+        for a, b in zip(arc, arc[1:]):
+            FLOOR.rod("basin-handle", a, b, 0.0062, blue, 10)
+    level = high * 0.76 if not old else 0.062
+    reach = big * (0.885 if not old else 0.79) - wall
+    rows, sides, verts = 90, 96, []
+    for j in range(rows + 1):
+        r = reach * j / rows
+        # They run out from the middle, where nothing has touched the water.
+        wave = {"rings": 0.0075, "still": 0.0, "dry": 0.0095}[state] * math.cos(r / reach * math.tau * 4.0) * (0.6 + 0.4 * math.exp(-2.0 * r / reach)) * min(1, (reach - r) / 0.02)
+        for i in range(sides):
+            a = i / sides * math.tau
+            verts.append((cx + r * math.cos(a), cy + r * math.sin(a), level + wave + (rough((r * 9 * math.cos(a), r * 9 * math.sin(a), 2), 0.002) if old else 0)))
+    faces = [(j * sides + i, j * sides + (i + 1) % sides, (j + 1) * sides + (i + 1) % sides, (j + 1) * sides + i) for j in range(rows) for i in range(sides)]
+    water = ringed("water", level, 0.0075, (0.008, 0.011, 0.013), (0.15, 0.15, 0.142), 0.07) if not old else ringed("basin-dust", level, 0.0095, (0.1, 0.098, 0.093), (0.46, 0.45, 0.42), 1.0, False)
+    mesh("water", verts, faces, water, smooth=True)
 
 
 def cap(at, mat, turn):
