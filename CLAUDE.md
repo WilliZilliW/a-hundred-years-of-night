@@ -1,6 +1,6 @@
 # A Hundred Years of Night: plan
 
-Working title. The game, code, comments and docs are in English. Talk with Vili in Finnish.
+Working title. The game, code, comments and docs are in English. Talk with the maker in Finnish.
 
 ## Quality before speed
 
@@ -11,7 +11,7 @@ The end result matters more than finishing quickly. Take no shortcuts, however m
 - Placeholders are allowed only as a step on the way. Mark each one and keep a list until it is replaced.
 - Say plainly what is unfinished, untested or not good enough. Never call partial work done.
 - Before calling something done, play it through in a browser, look at it critically and fix what falls short.
-- If a real compromise seems necessary, ask Vili first.
+- If a real compromise seems necessary, ask the maker first.
 
 ## The game
 
@@ -46,7 +46,7 @@ The whole story, chapter by chapter with its places in the book, is in `docs/cha
 
 - Tech: TypeScript + Phaser + Vite, with our own engine. The ready-made tool Quest-n-Click was tried with the same scene, and our own version was better. The trial has been removed, and its last version is in commit `48c3a06`. ScummVM was considered and not used.
 - Developed in parallel with `the-wrong-tree`. Both games use the same engine, which is a repository of its own (see "The engine").
-- Test versions are on GitHub Pages. **A push to `main` publishes the game by itself** (`.github/workflows/publish.yml`), if the checks and the unit tests succeed. The workflow does not play the game, so run `npm run playtest` before pushing, and look afterwards that the run succeeded and the page has the new version. `npm run publish-pages` does the same by hand, and refuses any other branch and anything that is not committed. The repository is public. Commits are made as `WilliZilliW`, set in this repository's own git config. The submodule `src/engine` has a git config of its own: check both in a new clone. The branch `main` is on GitHub with all the sources, and finished work goes there. Do not push other branches without asking Vili.
+- Test versions are on GitHub Pages. **A push to `main` publishes the game by itself** (`.github/workflows/publish.yml`), if the checks and the unit tests succeed. The workflow does not play the game, so run `npm run playtest` before pushing, and look afterwards that the run succeeded and the page has the new version. `npm run publish-pages` does the same by hand, and refuses any other branch and anything that is not committed. The repository is public. Commits are made as `WilliZilliW`, set in this repository's own git config. The submodule `src/engine` has a git config of its own: check both in a new clone. The branch `main` is on GitHub with all the sources, and finished work goes there. Do not push other branches without asking the maker.
 
 ## The engine
 
@@ -71,7 +71,7 @@ Do not run `npm install` in `src/engine`: it uses the packages of the game.
 - Every scene is built in layers so it can have depth, light and ambient movement.
 - Art loads per chapter so the browser game still starts fast.
 - Art is made with AI, without new subscriptions or paid APIs. Use free tools only.
-- Style: an oil painting whose age tells the time. Freshly painted in the past, dry and whole now, faded and finely cracked in the future. Chosen by Vili on 27 December 2026 after a test of several styles (`docs/style-test.md`). The others have been removed.
+- Style: an oil painting whose age tells the time. Freshly painted in the past, dry and whole now, faded and finely cracked in the future. Chosen by the maker on 27 December 2026 after a test of several styles (`docs/style-test.md`). The others have been removed.
 - Next: write a style guide with reference images and fixed prompts so characters and rooms stay consistent.
 - Make one finished-quality scene before producing the rest. It sets the bar for style and workload.
 

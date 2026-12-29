@@ -25,7 +25,7 @@ This is our time mechanic, our art brief for the "after" version of each room, a
 
 ## What the book says about our rules
 
-Vili asked for these four questions to be answered from the book.
+The maker asked for these four questions to be answered from the book.
 
 | Question | The book's answer | Where |
 |---|---|---|

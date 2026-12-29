@@ -1,6 +1,6 @@
 # The study: scene plan
 
-**Status: approved by Vili on 27 December 2026.** Change the plan here first, then the code.
+**Status: approved by the maker on 27 December 2026.** Change the plan here first, then the code.
 
 Line numbers (l. 1539) refer to `docs/source/hodgson-borderland-1908-en.txt`. **[ours]** marks what the book does not have. Sample lines show the tone and are not final.
 

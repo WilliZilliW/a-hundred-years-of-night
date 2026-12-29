@@ -1,6 +1,6 @@
 # The style: an oil painting that ages
 
-Chosen by Vili on 27 December 2026, after the same scene had been played in five styles. The others have been removed from the game. The last version where they can be compared is commit `978acb7`, and the last one with charcoal is `8453a51`.
+Chosen by the maker on 27 December 2026, after the same scene had been played in five styles. The others have been removed from the game. The last version where they can be compared is commit `978acb7`, and the last one with charcoal is `8453a51`.
 
 ## How it looks
 
@@ -10,7 +10,7 @@ One painting in three ages. Its age tells the time, quietly.
 - *Now* it is dry and whole: warm, dark and heavy. No crack runs through the paint, so the crack in the plaster, which is a clue, is the only one.
 - *A hundred years later* the colours have faded and there are fine cracks in the varnish.
 
-Effects stay quiet, above all where the player looks and clicks. In the first version half of the past was bare canvas and the future flaked all over. In the second, both stayed at the edges (commit `a9dc528`). In the third, the future had stronger cracks of its own (commit `62afc60`). Vili found the first two in the way of the play, and chose these fine cracks over the third.
+Effects stay quiet, above all where the player looks and clicks. In the first version half of the past was bare canvas and the future flaked all over. In the second, both stayed at the edges (commit `a9dc528`). In the third, the future had stronger cracks of its own (commit `62afc60`). The maker found the first two in the way of the play, and chose these fine cracks over the third.
 
 ## How it is made
 

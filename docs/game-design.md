@@ -159,7 +159,7 @@ The first milestone is planned scene by scene in `study-scene.md`: layout, puzzl
 
 | Question | Views | Our choice |
 |---|---|---|
-| Length | Gilbert wanted 4-5 hours without padding | 5-8 hours, decided by Vili. S7 applies: if the content runs out earlier, the game is shorter |
+| Length | Gilbert wanted 4-5 hours without padding | 5-8 hours, decided by the maker. S7 applies: if the content runs out earlier, the game is shorter |
 | Sudden events | Accessibility guidelines advise against them | Keep a few, with warnings and a softer mode |
 
 # Sources
