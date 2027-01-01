@@ -16,7 +16,7 @@ export function journal({ flags, variant, view }: State): JournalPage {
         'It has stopped knocking. The dog has his chin on the floor, and his eyes are open.',
       ],
       margin: ['There were three stones. I had used one already.'],
-      footer: 'The next page is still blank. This is where the third chapter ends.',
+      action: { name: 'turn-page', label: 'Turn the page' },
     };
 
   const paragraphs = ['I have slept until dark again. Both doors have held, and so has the bar.'];

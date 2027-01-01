@@ -2,32 +2,38 @@ import type { GameState, Turn } from '../engine/core/types';
 import { CELLAR, type CellarFlags } from './cellar/state';
 import { KITCHEN, type KitchenFlags } from './kitchen/state';
 import { STUDY, type StudyFlags } from './study/state';
+import { besieged, WIND, type WindFlags } from './upstairs/state';
 
 export type Time = 'before' | 'now' | 'later';
+export type Chapter = 1 | 2 | 3 | 4;
 
 /** Every fact in the house. A chapter adds its own, and those of the earlier ones stay. */
 export type HouseFlags = {
   /** The page of the diary that is being lived. */
-  chapter: 1 | 2 | 3;
+  chapter: Chapter;
 } & StudyFlags &
   KitchenFlags &
-  CellarFlags;
+  CellarFlags &
+  WindFlags;
 
 export type State = Readonly<GameState<HouseFlags>>;
 export type HouseTurn = Turn<HouseFlags>;
 
-export const START: HouseFlags = { chapter: 1, ...STUDY, ...KITCHEN, ...CELLAR };
+export const START: HouseFlags = { chapter: 1, ...STUDY, ...KITCHEN, ...CELLAR, ...WIND };
 
 /** The rooms, and the view from which all of each can be seen. */
-export const HUBS = { study: 'room', kitchen: 'kitchen', cellar: 'cellar' } as const;
+export const HUBS = { study: 'room', kitchen: 'kitchen', cellar: 'cellar', upstairs: 'bedroom' } as const;
 export type RoomId = keyof typeof HUBS;
 
-const KITCHEN_VIEWS = ['kitchen', 'butterydoor', 'backdoor', 'whitewall', 'buttery'];
-const CELLAR_VIEWS = ['cellar', 'trap', 'stones'];
+const VIEWS: Record<Exclude<RoomId, 'study'>, string[]> = {
+  kitchen: ['kitchen', 'butterydoor', 'backdoor', 'whitewall', 'buttery'],
+  cellar: ['cellar', 'trap', 'stones'],
+  upstairs: ['bedroom', 'ledge', 'roof'],
+};
 
 export function roomOf(view: string): RoomId {
-  if (CELLAR_VIEWS.includes(view)) return 'cellar';
-  return KITCHEN_VIEWS.includes(view) ? 'kitchen' : 'study';
+  for (const [room, views] of Object.entries(VIEWS)) if (views.includes(view)) return room as RoomId;
+  return 'study';
 }
 
 /** The clock does not reach the great cellar. There it is always tonight, whatever the hands say. */
@@ -39,18 +45,25 @@ export const isHub = (view: string): boolean => HUBS[roomOf(view)] === view;
 /** Something is really there. The candles sink, and only then. */
 export function presence({ variant, flags }: State): boolean {
   if (variant !== 'now') return false;
+  if (flags.chapter === 4) return besieged(flags);
   if (flags.chapter === 3) return flags.lid === 'loose';
   if (flags.chapter === 2) return flags.breath === 'theirs' || flags.voice === 'asked';
   return (flags.bent && !flags.ran) || (flags.planks !== 'inside' && flags.braced < 3);
 }
 
 export const inChapter =
-  (chapter: HouseFlags['chapter']) =>
+  (chapter: Chapter) =>
   ({ flags }: State): boolean =>
     flags.chapter === chapter;
 
 /** From this chapter on. */
 export const since =
-  (chapter: HouseFlags['chapter']) =>
+  (chapter: Chapter) =>
   ({ flags }: State): boolean =>
     flags.chapter >= chapter;
+
+/** Up to this chapter, and with it. */
+export const until =
+  (chapter: Chapter) =>
+  ({ flags }: State): boolean =>
+    flags.chapter <= chapter;

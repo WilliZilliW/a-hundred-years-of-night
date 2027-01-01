@@ -1,4 +1,5 @@
-import type { State } from '../state';
+import type { HouseFlags, State } from '../state';
+import { crept } from '../upstairs/state';
 
 /** The facts of the first chapter: the study and its garden door. */
 export type StudyFlags = {
@@ -62,6 +63,9 @@ export const STUDY: StudyFlags = {
 export function lost({ variant, flags }: State): boolean {
   return variant === 'later' && flags.blind === 0 && !flags.sawBefore;
 }
+
+/** On the fourth evening: it will go in at the top tonight, above the boards. It can be seen a hundred years on. */
+export const forced = (flags: HouseFlags): boolean => flags.chapter === 4 && !crept(flags);
 
 export function pressureFor(flags: StudyFlags): StudyFlags['pressure'] {
   if (flags.braced === 3) return 5;

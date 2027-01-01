@@ -21,6 +21,12 @@ const LIGHTS = {
 /** The great cellar has one candle, and hardly a light of its own. */
 export const CELLAR_LIGHTS = ['still', 'a', 'a2'];
 
+/** Upstairs he has one candle, and on the roof a lantern. */
+export const UPSTAIRS_LIGHTS: RoomLights = { now: CELLAR_LIGHTS, before: LIGHTS.before, later: LIGHTS.later };
+
+/** The lights in the pictures of a room, if they are not those that go with the time. */
+export type RoomLights = string[] | Record<Time, string[]>;
+
 /** In the pass `swing`: the number of the column that holds the shape. The one after it holds the relief. */
 export const SHAPE_COLUMN = LIGHTS.now.length;
 
@@ -31,7 +37,10 @@ interface Layer {
 }
 
 /** The rows in each file, from the top. */
-export const rowsOf = (time: Time, lights: string[] = LIGHTS[time]): string[] => [...lights, 'relief'];
+export const rowsOf = (time: Time, lights: RoomLights = LIGHTS): string[] => [
+  ...(Array.isArray(lights) ? lights : lights[time]),
+  'relief',
+];
 
 /** The only picture with one more row, `day`: the study at night, for the days that run past while the clock runs away. */
 export const DAY_PICTURE = 'room-now';
@@ -57,8 +66,7 @@ export class RoomArt<S extends Seen> {
     room: string,
     /** Which parts have to be drawn over the whole picture. */
     private readonly partsOf: (sight: S) => [part: string, value: string][],
-    /** The lights in its pictures, if they are not those that go with the time. */
-    private readonly lights?: string[],
+    private readonly lights?: RoomLights,
   ) {
     this.folder = `${import.meta.env.BASE_URL}art/${room}`;
   }

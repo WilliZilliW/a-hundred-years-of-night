@@ -1,5 +1,5 @@
 import type { HotspotDef } from '../../engine/core/types';
-import { type HouseFlags, inChapter } from '../state';
+import { type HouseFlags, inChapter, until } from '../state';
 import { areaOf } from './layout';
 import { leaded, wished } from './state';
 
@@ -72,10 +72,14 @@ export const laterSpots: Spot[] = [
     id: 'chair-later',
     view: 'kitchen',
     area: areaOf('kitchen', 'herChair'),
-    label: (s) => (s.flags.hesterOut ? 'Two chairs' : 'Her chair'),
+    label: (s) => (s.flags.hesterOut && !s.flags.agreed ? 'Two chairs' : 'A chair'),
     kind: 'look',
     click: (turn) => {
-      if (turn.state.flags.hesterOut)
+      if (turn.state.flags.agreed)
+        turn.say(
+          'One chair, turned to the hearth. The other one is over by the back door. That was a long evening, then.',
+        );
+      else if (turn.state.flags.hesterOut)
         turn.say(
           'Two frames now, side by side, turned to the hearth. There was one. I do not remember carrying the other down.',
         );
@@ -88,6 +92,7 @@ export const laterSpots: Spot[] = [
   later({
     id: 'back-door-later',
     view: 'kitchen',
+    when: until(3),
     area: areaOf('kitchen', 'backDoor'),
     label: 'Back door',
     kind: 'look',

@@ -1,6 +1,7 @@
 import type { HotspotDef } from '../../engine/core/types';
 import { comeDownThird, hesterThird } from '../cellar/above';
 import { type HouseFlags, type HouseTurn, inChapter, presence, type State, since } from '../state';
+import { hesterFourth } from '../upstairs/evening';
 import { areaOf } from './layout';
 import { heardVoice, leaded, wished } from './state';
 
@@ -11,6 +12,7 @@ const out = (s: State) => s.flags.hesterOut;
 const within = (s: State) => !s.flags.hesterOut;
 const second = inChapter(2);
 const third = since(3);
+const fourth = since(4);
 
 /** He comes down to the kitchen from the study, tonight. */
 export function comeDown(turn: HouseTurn): void {
@@ -143,11 +145,16 @@ export const nowSpots: Spot[] = [
     view: 'kitchen',
     when: out,
     area: areaOf('kitchen', 'herChair'),
-    label: 'Hester',
+    label: (s) => (s.flags.agreed ? 'Where her chair was' : 'Hester'),
     kind: 'act',
     click: (turn) => {
       const { flags } = turn.state;
-      if (third(turn.state)) hesterThird(turn);
+      if (flags.agreed)
+        turn.say(
+          'Four marks in the stone, where her chair has stood for eleven years. I had not known that it could be moved.',
+        );
+      else if (fourth(turn.state)) hesterFourth(turn);
+      else if (third(turn.state)) hesterThird(turn);
       else if (heardVoice(flags))
         turn.vary('hester-after', [
           {
@@ -176,6 +183,7 @@ export const nowSpots: Spot[] = [
   now({
     id: 'back-door',
     view: 'kitchen',
+    when: (s) => !s.flags.agreed,
     area: areaOf('kitchen', 'backDoor'),
     label: (s) => (s.flags.bolted ? 'Back door' : 'Back door. Two bolts are drawn'),
     kind: 'go',
@@ -200,7 +208,9 @@ export const nowSpots: Spot[] = [
     label: 'Kitchen table',
     kind: 'look',
     click: (turn) => {
-      if (third(turn.state)) turn.say('Two cups again. One evening is an accident. Two are a habit.');
+      if (fourth(turn.state))
+        turn.say('Two cups, upside down, so that the soot shall not get into them. The chimney is singing.');
+      else if (third(turn.state)) turn.say('Two cups again. One evening is an accident. Two are a habit.');
       else if (out(turn.state)) turn.say('Two cups. One of them had to be washed first.');
       else
         turn.vary('kitchen-table', [
@@ -216,7 +226,9 @@ export const nowSpots: Spot[] = [
     label: 'Cake',
     kind: 'look',
     click: (turn) => {
-      if (third(turn.state))
+      if (fourth(turn.state))
+        turn.say('There is one slice left. Neither of us is going to be the one who takes it.');
+      else if (third(turn.state))
         turn.say(
           'Yesterday\u2019s cake. She is keeping the rest of it, she says, until we know whether it is worth keeping.',
         );
@@ -235,11 +247,19 @@ export const nowSpots: Spot[] = [
     area: areaOf('kitchen', 'candleA'),
     label: 'Candles',
     kind: 'look',
-    click: (turn) =>
+    click: (turn) => {
+      if (fourth(turn.state)) {
+        turn.vary('kitchen-candles-wind', [
+          'They duck, and come up again. That is only the wind. I had not thought that I should ever say only.',
+          'As long as they flicker there is nobody here but us.',
+        ]);
+        return;
+      }
       turn.vary('kitchen-candles', [
         'Straight up, and not a flicker. Whatever is in the house tonight, it is not in this room.',
         'Tall and steady. I look at them oftener than I look at the doors.',
-      ]),
+      ]);
+    },
   }),
 
   // The back door

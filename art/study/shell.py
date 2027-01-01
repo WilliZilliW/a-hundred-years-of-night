@@ -551,6 +551,8 @@ def garden_door(time, state, floor_state):
     timber = wood("dark" if time == "now" else "rotten")
     door_frame(RIGHT, u, top, timber)
     kind = "door" if time == "now" else "rotten"
+    if state == "forced":
+        folded_door(u, top)
     if state.startswith("shut") or state.startswith("boards") or state == "standing":
         level = int(state[4:]) if state.startswith("shut") else 0
         amount = {0: 0.0, 1: 0.055, 2: 0.095, 3: 0.13, 4: 0.17}[level] if state.startswith("shut") else 0.03
@@ -562,14 +564,54 @@ def garden_door(time, state, floor_state):
         # The latch that lifts and drops.
         RIGHT.box("latch", (u[1] - 0.2, u[1] + 0.03), (d(1.2, 1.36) + 0.03, d(1.2, 1.36) + 0.042), (1.34, 1.365), metal, 0.003)
         RIGHT.rod("latch-ring", (u[1] - 0.15, d(1.15, 1.32) + 0.03, 1.31), (u[1] - 0.15, d(1.15, 1.32) + 0.075, 1.29), 0.008, metal)
-    if state.startswith("boards") or state == "standing":
+    if state.startswith("boards") or state in ("standing", "forced"):
         new = "raw" if time == "now" else "rotten"
         shoe = iron() if time == "now" else rusty()
         cross_boards(new, None)
-        count = 2 if state == "standing" else int(state[6:])
+        count = 2 if state in ("standing", "forced") else int(state[6:])
         props(new, shoe, count, 2 - count if time == "now" else 0)
     if state in ("fallen", "tilted"):
         lying_door(u, state == "tilted")
+
+
+def folded_door(u, top):
+    """Held as high as the boards go. Above them something has leaned on it until it lay over into the room."""
+    metal, timber, across = iron(), wood("rotten", "z"), wood("rotten", "x")
+    rng = random.Random(31)
+    planks, fold = 6, 1.64
+    w = (u[1] - u[0]) / planks
+    flat = lambda x, y: 0.0
+    # The hinge holds its side for longest.
+    leans = (14, 31, 58, 74, 69, 81)
+    for i, lean in enumerate(leans):
+        a, b = u[0] + i * w + 0.002, u[0] + (i + 1) * w - 0.002
+        torn = 0.03 * rng.random()
+        slab(RIGHT, f"plank{i}", (a, b), (-0.045, 0.0), (0.014, fold - 0.02 - torn), timber, flat)
+        turn = (-math.radians(lean), "X", (a, 0.0, fold))
+        high = top - 0.01 - rng.uniform(0, 0.03)
+        RIGHT.box(f"plank-over{i}", (a, b), (-0.045, 0.0), (fold + 0.01, high), timber, 0.004, turn=turn, rough=0.003, seed=i)
+        if i != 3:
+            RIGHT.box("ledge", (a + (0.03 if i == 0 else -0.004), b + (0.004 if i < 5 else -0.03)), (0.0, 0.028), (1.71, 1.85), across, 0.004, turn=turn, rough=0.004, seed=i)
+        if i < 3:
+            RIGHT.box("strap", (a - (0.03 if i == 0 else 0.004), b + 0.004), (0.028, 0.035), (1.73, 1.785), metal, 0.002, turn=turn)
+        # Old wood does not break across. It goes into long splinters.
+        for _ in range(9):
+            x, s = rng.uniform(a + 0.008, b - 0.008), rng.uniform(0.004, 0.012)
+            foot, long, bow = fold - 0.05, rng.uniform(0.05, 0.16), math.radians(lean) * rng.uniform(0.2, 0.75)
+            d = rng.uniform(-0.04, -0.004)
+            RIGHT.beam("splinter", (x, d, foot), (x + rng.uniform(-0.01, 0.01), d + long * math.sin(bow), foot + long * math.cos(bow)), s, s * 0.6, timber, 0.001)
+    for y in (0.22, 0.94):
+        slab(RIGHT, "ledge", (u[0] + 0.03, u[1] - 0.03), (0.0, 0.028), (y, y + 0.14), across, flat, (18, 2))
+    slab(RIGHT, "strap", (u[0] - 0.03, u[0] + 0.62), (0.028, 0.035), (0.25, 0.305), metal, flat, (14, 1))
+    for y in (0.63, 1.16):
+        bolt(RIGHT, u[1], y, lambda x: 0.0, metal, 0)
+    # The top bolt is still shot. It holds a piece of wood as long as a hand.
+    RIGHT.box("keeper", (u[1] + 0.02, u[1] + 0.065), (0.026, 0.064), (1.6, 1.66), metal, 0.005)
+    RIGHT.rod("bolt", (u[1] - 0.07, 0.07, 1.6), (u[1] + 0.055, 0.046, 1.63), 0.0125, metal, 12)
+    RIGHT.box("latch", (u[1] - 0.2, u[1] + 0.03), (0.03, 0.042), (1.34, 1.365), metal, 0.003)
+    for _ in range(26):
+        x, d, t, long = rng.uniform(0.1, 1.7), rng.uniform(0.25, 1.5), rng.uniform(0, 3.1), rng.uniform(0.05, 0.26)
+        RIGHT.beam("chip", (x, d, 0.008), (x + long * math.cos(t), d + long * math.sin(t), 0.012), rng.uniform(0.008, 0.03), 0.008, timber, 0.002)
 
 
 def lying_door(u, tilted):

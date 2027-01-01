@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { DAY_PICTURE, type Index, rowsOf, type Seen } from '../src/game/room-art';
+import { DAY_PICTURE, type Index, type RoomLights, rowsOf, type Seen } from '../src/game/room-art';
 
 /** Width and height from the first bytes of a WebP file, in each of its three forms. */
 function sizeOf(file: string): [number, number] {
@@ -37,7 +37,7 @@ export function missingPictures<S extends Seen>(
 }
 
 /** Pictures whose size is not the one in the list. `lights` are the room's own, if it has fewer than the others. */
-export function wrongSizes(room: string, index: Index, lights?: string[]): string[] {
+export function wrongSizes(room: string, index: Index, lights?: RoomLights): string[] {
   const wrong: string[] = [];
   const check = (file: string, width: number, height: number) => {
     const [w, h] = sizeOf(`public/art/${room}/${file}.webp`);

@@ -4,6 +4,7 @@ import { kitchenCues } from './kitchen/cues';
 import type { Mood } from './mood';
 import type { SoundName } from './sounds';
 import type { HouseFlags } from './state';
+import { windCues } from './upstairs/cues';
 
 type S = Stage<HouseFlags>;
 export type C = Cue<HouseFlags>;
@@ -54,6 +55,7 @@ export function createCues(mood: Mood): Record<string, C> {
   return {
     ...kitchenCues(mood),
     ...cellarCues(mood),
+    ...windCues(mood),
     latch: heard('latch', 'The latch of the garden door lifts, and drops', { wait: 1100, pan: 0.5 }),
     bend: async (stage) => {
       stage.sound.hush(0.25, 1.5);

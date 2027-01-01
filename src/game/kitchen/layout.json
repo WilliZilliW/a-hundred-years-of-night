@@ -23,6 +23,7 @@
     "writing": { "wall": "back", "u": [3.8, 4.7], "z": [0.98, 1.9], "d": [0, 0.01] },
     "flatPencil": { "wall": "back", "u": [4.3, 4.62], "z": [0.72, 0.84], "d": [0.1, 0.36] },
     "backDoor": { "wall": "right", "u": [0.25, 1.2], "z": [0, 1.95], "d": [-0.12, 0] },
+    "bell": { "wall": "right", "u": [0.56, 0.9], "z": [2.03, 2.5], "d": [0, 0.2] },
     "houseBolts": { "wall": "right", "u": [0.88, 1.26], "z": [0.4, 1.75], "d": [0, 0.05] },
     "keyhole": { "wall": "right", "u": [1.0, 1.12], "z": [0.92, 1.06], "d": [0, 0.03] },
     "bag": { "wall": "right", "u": [1.3, 1.74], "z": [0, 0.46], "d": [0.06, 0.4] },
@@ -59,7 +60,8 @@
       "window": "leaded",
       "pencil": true,
       "ladle": true,
-      "point": false
+      "point": false,
+      "bell": "none"
     },
     "now": {
       "wall": "white",
@@ -67,7 +69,8 @@
       "bolts": "drawn",
       "chair": "empty",
       "table": "one",
-      "basin": "none"
+      "basin": "none",
+      "bell": "none"
     },
     "later": {
       "wall": "lines",
@@ -75,7 +78,9 @@
       "bar": "fallen",
       "chair": "one",
       "plate": true,
-      "basin": "none"
+      "basin": "none",
+      "bell": "none",
+      "back": "shut"
     }
   }
 }

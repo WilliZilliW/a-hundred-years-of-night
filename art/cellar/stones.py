@@ -194,15 +194,5 @@ def candle(name, base):
     frame = rock.LEFT if name == "stepCandle" else FLOOR
     p = frame.world(sum(x) / 2, sum(y) / 2, 0)
     with borrow.dust(0.0):
-        things.tallow = lambda group: tallow(z[1])
         things.candlestick((p.x, p.y), base, z[1], "a")
     return Vector((p.x, p.y, z[1]))
-
-
-def tallow(top):
-    n = Nodes("wax")
-    z = n.node("ShaderNodeSeparateXYZ", {0: n.geo.outputs["Position"]}).outputs[2]
-    warm = n.value(z, top - 0.11, top + 0.004)
-    strength = n.math("MULTIPLY", n.math("POWER", warm, 2.4), 1.5)
-    n.finish((0.74, 0.62, 0.4), 0.45, **{"Subsurface Weight": 0.35, "Subsurface Radius": (0.02, 0.008, 0.003), "Emission Color": (1.0, 0.42, 0.1, 1), "Emission Strength": strength})
-    return n.mat

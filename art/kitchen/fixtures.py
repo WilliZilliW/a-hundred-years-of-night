@@ -9,6 +9,7 @@ import things
 from kit import Style, brass, cloth, glow, iron, lamp, pane, place, plain, plaster, rough, rusty, stone, wood
 from borrow import ROOT
 from mathutils import Matrix, Vector
+from shapes import bell, poker
 from tools import BACK, FLOOR, LEFT, RIGHT, china, coat, copper, flat, leaning, limewash, lofted, nails, pen, ring, shards, untouched
 
 TIMBER = {"before": "oak", "now": "dark", "later": "rotten"}
@@ -260,6 +261,44 @@ def pencils(time, there):
 
 
 # Doors
+
+
+def over_the_door(time, state):
+    """A wire out of the wall, from the empty bedroom, and sooner or later a bell on it."""
+    if state == "none":
+        return
+    u, _, z = place("bell")
+    x, top = sum(u) / 2, z[1] - 0.06
+    old = {"before": False, "now": True, "later": True}[time]
+    wire = plain("wire", (0.3, 0.13, 0.06) if not old else (0.1, 0.075, 0.05), 0.5, 0.8, 0.2) if time != "later" else iron()
+    # Where it comes out there is a little plate, and above that it runs in the plaster.
+    RIGHT.lathe("wire-plate", (x - 0.06, 0.0, top + 0.02), [(0.018, 0), (0.016, 0.005), (0.001, 0.006)], iron(), 18, "y").scale.y = -1
+    if state == "wire":
+        # Nobody cut it straight, and it has been bending down ever since.
+        points = [(x - 0.06, 0.004, top + 0.02), (x - 0.05, 0.06, top + 0.016), (x - 0.02, 0.1, top - 0.02), (x + 0.02, 0.105, top - 0.09), (x + 0.03, 0.09, top - 0.17), (x + 0.065, 0.085, top - 0.215), (x + 0.1, 0.1, top - 0.19)]
+        for a, b in zip(points, points[1:]):
+            RIGHT.rod("wire", a, b, 0.004, wire, 7)
+        return
+    board = wood({"before": "raw", "now": "dark", "later": "rotten"}[time], "z")
+    RIGHT.box("bell-board", (x - 0.035, x + 0.07), (0.0, 0.022), (top - 0.1, top + 0.045), board, 0.006)
+    bell(RIGHT, (x + 0.02, 0.03, top - 0.02), 1.9, 0.0, time == "later")
+    for a, b in (((x - 0.06, 0.004, top + 0.02), (x - 0.055, 0.1, top + 0.03)), ((x - 0.055, 0.1, top + 0.03), (x + 0.03, 0.095, top + 0.05))):
+        RIGHT.rod("wire", a, b, 0.0032, wire, 7)
+
+
+def standing_open():
+    """Nobody broke it. The bolts are drawn, one after the other, and it has been pulled inwards like any door."""
+    u, _, _ = place("backDoor")
+    hinge = RIGHT.matrix @ RIGHT.local(u[0], 0.0, 0)
+    turn = Matrix.Translation(hinge) @ Matrix.Rotation(math.radians(-74), 4, "Z") @ Matrix.Translation(-hinge)
+    bpy.context.view_layer.update()
+    swings = ("oak", "strap", "studs", "bolt", "staple", "knob", "lock", "keyhole")
+    for o in bpy.data.objects:
+        if o.name.startswith(swings):
+            o.matrix_world = turn @ o.matrix_world
+    e = RIGHT.box("void", (u[0] - 0.6, u[1] + 0.8), (-1.3, -1.28), (-0.4, 2.4), glow("void", (0.8, 0.83, 0.83), 0.62), 0)
+    e.lightgroup = "still"
+    poker(RIGHT, (u[1] + 0.02, 0.34, 0.012), (u[1] - 0.52, 0.62, 0.012), iron())
 
 
 def studded(time, drawn, chalked=False):

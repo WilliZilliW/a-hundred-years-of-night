@@ -36,7 +36,10 @@ def build(time, **facts):
     fixtures.hearth(time)
     fixtures.white_wall(time, see["wall"])
     fixtures.pencils(time, see.get("pencil", True))
-    fixtures.studded(time, see.get("bolts") == "drawn")
+    fixtures.studded(time, see.get("bolts") == "drawn" or see.get("back") == "open")
+    if see.get("back") == "open":
+        fixtures.standing_open()
+    fixtures.over_the_door(time, see["bell"])
     fixtures.cellar_door(time)
     fixtures.steps(time)
     fixtures.high_window(time)
@@ -61,6 +64,8 @@ def build(time, **facts):
         fixtures.buttery_door(time, see["door"])
         buttery.buttery(time, see, BEHIND, 1.8)
         furniture.her_chair(time, 2 if see["chair"] == "two" else 1)
+        if see["back"] == "guarded":
+            furniture.where_she_sat()
         grey()
 
 
@@ -70,8 +75,11 @@ def now(see):
     fixtures.bag()
     furniture.coats()
     furniture.second_chair()
-    furniture.her_chair("now")
-    if see["chair"] == "hester":
+    if see["chair"] != "guard":
+        furniture.her_chair("now")
+    if see["chair"] == "guard":
+        creatures.on_guard()
+    elif see["chair"] == "hester":
         creatures.hester()
         creatures.dog((-0.42, 4.78), (-1.48, 4.98), False)
     else:

@@ -4,6 +4,7 @@ python3 art/study/jobs.py <folder> [samples]   writes <folder>/jobs-*.json
 """
 
 import json
+import math
 import pathlib
 import sys
 
@@ -17,11 +18,15 @@ def on_wall(wall, u, d, z):
 
 
 def project(view, p):
+    """The same as in `src/game/layout.ts`. A camera with a tilt looks down by so many degrees."""
     c = LAYOUT["cameras"][view]
     (cx, cy, cz), (fx, fy) = c["position"], c["facing"]
-    depth = max((p[0] - cx) * fx + (p[1] - cy) * fy, 0.15)
+    level, rise = (p[0] - cx) * fx + (p[1] - cy) * fy, p[2] - cz
+    tilt = math.radians(c.get("tilt", 0))
+    depth = max(level * math.cos(tilt) - rise * math.sin(tilt), 0.15)
+    up = level * math.sin(tilt) + rise * math.cos(tilt)
     right = (p[0] - cx) * fy - (p[1] - cy) * fx
-    return 960 + right * c["focal"] / depth, c["horizon"] + (cz - p[2]) * c["focal"] / depth
+    return 960 + right * c["focal"] / depth, c["horizon"] - up * c["focal"] / depth
 
 
 def region(view, wall, u, d, z, pad=36):
@@ -75,7 +80,7 @@ CHANGES = {
         "floor": {"stop": {"floor": "stop"}},
     },
     "later": {
-        "door": {"tilted": {"door": "tilted", "floor": "stop"}, "standing": HELD},
+        "door": {"tilted": {"door": "tilted", "floor": "stop"}, "standing": HELD, "forced": {**HELD, "door": "forced"}},
         "cabinet": {v: {"cabinet": v} for v in ("shoes", "bare")},
         "wall": {v: {"wall": v} for v in ("stain", "hollow")},
         "pendulum": {"away": {"pendulum": False}, "awayHeld": {**HELD, "pendulum": False}},

@@ -1,6 +1,6 @@
 import type { HotspotDef } from '../../engine/core/types';
 import { leaveThird, lookAtThird } from '../cellar/above';
-import { type HouseFlags, inChapter, since } from '../state';
+import { type HouseFlags, inChapter, since, until } from '../state';
 import { areaOf } from './layout';
 
 type Spot = HotspotDef<HouseFlags>;
@@ -49,7 +49,7 @@ export const beforeSpots: Spot[] = [
   before({
     id: 'to-kitchen-before',
     view: 'room',
-    when: since(2),
+    when: (s) => since(2)(s) && until(3)(s),
     area: areaOf('room', 'innerDoor'),
     label: 'The old door, and the steps down to the kitchen',
     kind: 'go',

@@ -419,7 +419,7 @@ def candlestick(at, base, top, group=None):
     FLOOR.lathe("stick", (x, y, base), [(0.052, 0), (0.056, 0.004), (0.05, 0.012), (0.022, 0.02), (0.013, 0.034), (0.02, 0.05), (0.011, 0.066), (0.012, 0.12), (0.021, 0.128), (0.021, 0.134), (0.014, 0.142), (0.017, 0.166), (0.027, 0.17), (0.027, 0.174)], metal, 32)
     if top is None:
         return
-    wax = tallow(group)
+    wax = tallow(group, top)
     r = 0.0125
     sides, rows = 28, 24
     rng = random.Random(int((x + 5) * 1000))
@@ -448,16 +448,15 @@ def candlestick(at, base, top, group=None):
     FLOOR.rod("wick", (x, y, top - 0.006), (x + 0.0015, y, top + 0.01), 0.0011, plain("wick", (0.01, 0.008, 0.006), 1.0), 6)
 
 
-def tallow(group):
+def tallow(group, top):
     """The top of a burning candle is lit from inside."""
     from kit import Nodes
 
-    name = f"wax-{group}"
+    name = f"wax-{group}-{top:.3f}"
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     n = Nodes(name)
     z = n.node("ShaderNodeSeparateXYZ", {0: n.geo.outputs["Position"]}).outputs[2]
-    top = place("candleA" if group == "a" else "candleB")[2][1]
     warm = n.value(z, top - 0.11, top + 0.004)
     strength = n.math("MULTIPLY", n.math("POWER", warm, 2.4), 1.5)
     n.finish((0.74, 0.62, 0.4), 0.45, **{"Subsurface Weight": 0.35, "Subsurface Radius": (0.02, 0.008, 0.003), "Emission Color": (1.0, 0.42, 0.1, 1), "Emission Strength": strength})

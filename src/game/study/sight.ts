@@ -1,5 +1,6 @@
 import type { State, Time } from '../state';
 import type { ViewId } from './layout';
+import { forced } from './state';
 
 /**
  * What can be seen, as plain facts. Every kind of art draws from these and never from the rules, so
@@ -21,7 +22,8 @@ export interface Sight {
     | 'boards2'
     | 'fallen'
     | 'tilted'
-    | 'standing';
+    | 'standing'
+    | 'forced';
   floor: 'plain' | 'mortar' | 'stop';
   /** The dressed stone lying about, before it is wanted. */
   looseStone: boolean;
@@ -72,7 +74,7 @@ export function sightOf(state: State): Sight {
     return {
       ...base,
       pendulum: held ? 'awayHeld' : 'away',
-      door: held ? 'standing' : stop ? 'tilted' : 'fallen',
+      door: forced(flags) ? 'forced' : held ? 'standing' : stop ? 'tilted' : 'fallen',
       floor: stop ? 'stop' : 'plain',
       wall: flags.keyStone === 'empty' ? 'hollow' : flags.rust ? 'stain' : 'key',
       cabinet: flags.planks !== 'inside' ? 'bare' : flags.cabinetOpen ? 'shoes' : 'fallen',
@@ -117,7 +119,7 @@ const ORDER_LATER = ['door', 'cabinet', 'wall', 'pendulum'] as const satisfies (
 /** Which parts have to be drawn over the whole picture. */
 export function partsOf(sight: Sight): [part: string, value: string][] {
   const { door, time } = sight;
-  if (time === 'later' && door === 'standing')
+  if (time === 'later' && (door === 'standing' || door === 'forced'))
     return [
       ['door', door],
       ['pendulum', sight.pendulum],

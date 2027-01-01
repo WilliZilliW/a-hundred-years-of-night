@@ -1,6 +1,7 @@
 import type { HotspotDef } from '../../engine/core/types';
 import { comeHomeThird } from '../cellar/above';
 import type { HouseFlags, HouseTurn, State, Time } from '../state';
+import { comeHomeFourth, goLaterFourth } from '../upstairs/evening';
 import { areaOf, layout, onWall, project } from './layout';
 import { lost, pressureFor } from './state';
 
@@ -107,6 +108,10 @@ function turnTo(turn: HouseTurn, time: Time): void {
     );
     return;
   }
+  if (flags.night === 'rung') {
+    turn.say('Not before I have been down to her.');
+    return;
+  }
   turn.cue(`clock-to-${time}`);
   if (time === 'now') comeBack(turn, variant as Time);
   else if (time === 'before') goBefore(turn);
@@ -128,6 +133,10 @@ function goBefore(turn: HouseTurn): void {
 }
 
 function goLater(turn: HouseTurn): void {
+  if (turn.state.flags.chapter === 4) {
+    goLaterFourth(turn);
+    return;
+  }
   turn.go({ variant: 'later', view: 'room' });
   if (turn.state.flags.braced === 3)
     turn.vary('arrive-held', [
@@ -139,6 +148,10 @@ function goLater(turn: HouseTurn): void {
 }
 
 function comeBack(turn: HouseTurn, from: Time): void {
+  if (turn.state.flags.chapter === 4) {
+    comeHomeFourth(turn);
+    return;
+  }
   if (turn.state.flags.chapter === 3) {
     comeHomeThird(turn);
     return;

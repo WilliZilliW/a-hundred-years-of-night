@@ -12,10 +12,19 @@ interface Range {
   d: number[];
 }
 
+interface Camera {
+  position: number[];
+  facing: number[];
+  focal: number;
+  horizon: number;
+  /** Degrees downwards. Most cameras look straight ahead, and the picture is moved instead. */
+  tilt?: number;
+}
+
 /** The measures of a room, in metres. The game and the Blender model read the same file. */
 export interface RoomLayout {
   walls: Record<string, { origin: number[]; along: number[]; length: number }>;
-  cameras: Record<string, { position: number[]; facing: number[]; focal: number; horizon: number }>;
+  cameras: Record<string, Camera>;
   onWall: Record<string, Range & { wall: string }>;
   onFloor: Record<string, { x: number[]; y: number[]; z: number[] }>;
 }
@@ -81,22 +90,29 @@ export function measured<D extends RoomLayout>(data: D) {
     return floorBox(data.onFloor[place] as RoomLayout['onFloor'][string]);
   }
 
-  /** Distance in front of the camera. */
-  function depthOf(view: ViewId, [x, y]: Point3): number {
+  /** A point as the camera sees it: how far ahead, to the right and up. */
+  function seenFrom(view: ViewId, [x, y, z]: Point3): { ahead: number; right: number; up: number } {
     const camera = cameraOf(view);
     const [cx, cy] = pair(camera.position);
     const [fx, fy] = pair(camera.facing);
-    return (x - cx) * fx + (y - cy) * fy;
+    const level = (x - cx) * fx + (y - cy) * fy;
+    const rise = z - (camera.position[2] ?? 0);
+    const tilt = ((camera.tilt ?? 0) * Math.PI) / 180;
+    return {
+      ahead: level * Math.cos(tilt) - rise * Math.sin(tilt),
+      right: (x - cx) * fy - (y - cy) * fx,
+      up: level * Math.sin(tilt) + rise * Math.cos(tilt),
+    };
   }
+
+  /** Distance in front of the camera. */
+  const depthOf = (view: ViewId, point: Point3): number => seenFrom(view, point).ahead;
 
   function project(view: ViewId, point: Point3): Point2 {
     const camera = cameraOf(view);
-    const [cx, cy] = pair(camera.position);
-    const [fx, fy] = pair(camera.facing);
-    const depth = Math.max(depthOf(view, point), 0.05);
-    const right = (point[0] - cx) * fy - (point[1] - cy) * fx;
-    const scale = camera.focal / depth;
-    return [960 + right * scale, camera.horizon + ((camera.position[2] ?? 0) - point[2]) * scale];
+    const { ahead, right, up } = seenFrom(view, point);
+    const scale = camera.focal / Math.max(ahead, 0.05);
+    return [960 + right * scale, camera.horizon - up * scale];
   }
 
   /** A rectangle around a place as seen in a view, grown until it is easy to hit. */

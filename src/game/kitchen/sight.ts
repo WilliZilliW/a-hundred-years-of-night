@@ -1,6 +1,7 @@
 import { basinStands } from '../cellar/above';
 import { sealed } from '../cellar/state';
 import type { State, Time } from '../state';
+import { hung } from '../upstairs/state';
 import type { ViewId } from './layout';
 import { leaded, wished } from './state';
 
@@ -19,7 +20,8 @@ export interface Sight {
   bar?: 'wedged' | 'leaded' | 'fallen' | 'held';
   pencil?: boolean;
   ladle?: boolean;
-  chair?: 'empty' | 'hester' | 'one' | 'two';
+  /** `guard`: she has carried her chair to the back door, and sits with her back against it. */
+  chair?: 'empty' | 'hester' | 'guard' | 'one' | 'two';
   /** How many cups there are. */
   table?: 'one' | 'two';
   plate?: boolean;
@@ -27,12 +29,17 @@ export interface Sight {
   point?: boolean;
   /** The basin on the floor. A hundred years on there are rings in the dust in it. */
   basin?: 'none' | 'rings' | 'still' | 'dry';
+  /** Over the back door, on the wire from the empty bedroom. */
+  bell: 'wire' | 'hung';
+  /** The back door, a hundred years on. */
+  back?: 'shut' | 'open' | 'guarded';
 }
 
 export function sightOf(state: State): Sight {
   const { flags } = state;
   const view = state.view as ViewId;
   const time = state.variant as Time;
+  const bell = hung(flags) ? 'hung' : 'wire';
 
   if (time === 'before')
     return {
@@ -44,6 +51,7 @@ export function sightOf(state: State): Sight {
       pencil: flags.pencil === 'ledge',
       ladle: flags.ladle === 'slab',
       point: flags.chisel !== 'carried',
+      bell,
     };
 
   if (time === 'later')
@@ -53,9 +61,11 @@ export function sightOf(state: State): Sight {
       wall: !wished(flags) ? 'lines' : flags.hesterOut ? 'twelfth' : 'answered',
       door: leaded(flags) ? 'standing' : 'burst',
       bar: leaded(flags) ? 'held' : 'fallen',
-      chair: flags.hesterOut ? 'two' : 'one',
+      chair: flags.hesterOut && !flags.agreed ? 'two' : 'one',
       plate: !flags.plateFell,
       basin: basinStands(state) ? 'dry' : 'none',
+      bell,
+      back: flags.chapter < 4 ? 'shut' : flags.agreed ? 'guarded' : 'open',
     };
 
   return {
@@ -64,9 +74,10 @@ export function sightOf(state: State): Sight {
     wall: wished(flags) ? 'framed' : 'white',
     door: flags.barred ? 'barred' : flags.hesterOut ? 'closed' : leaded(flags) ? 'seated' : 'shut',
     bolts: flags.bolted ? 'home' : 'drawn',
-    chair: flags.hesterOut ? 'hester' : 'empty',
+    chair: flags.agreed ? 'guard' : flags.hesterOut ? 'hester' : 'empty',
     table: flags.hesterOut ? 'two' : 'one',
     basin: !basinStands(state) ? 'none' : sealed(flags) ? 'still' : 'rings',
+    bell,
   };
 }
 
@@ -75,6 +86,8 @@ const ORDER = [
   'wall',
   'door',
   'bolts',
+  'bell',
+  'back',
   'window',
   'bar',
   'pencil',

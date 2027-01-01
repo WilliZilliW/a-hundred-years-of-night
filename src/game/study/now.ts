@@ -1,8 +1,9 @@
 import type { HotspotDef } from '../../engine/core/types';
 import { leaveThird, lookAtThird } from '../cellar/above';
 import { comeDown } from '../kitchen/now';
-import { heardVoice } from '../kitchen/state';
-import { type HouseFlags, type HouseTurn, inChapter, presence, type State, since } from '../state';
+import { unwritten } from '../pages';
+import { type HouseFlags, type HouseTurn, inChapter, presence, type State, since, until } from '../state';
+import { sitFourth } from '../upstairs/evening';
 import { areaOf } from './layout';
 
 type Spot = HotspotDef<HouseFlags>;
@@ -12,13 +13,6 @@ const bent = (s: State) => s.flags.bent;
 /** The evenings after. The door is braced, and what matters is downstairs. */
 const dayAfter = since(2);
 const third = inChapter(3);
-
-const canWrite = ({ flags }: State) =>
-  ({
-    1: flags.braced === 3 && !flags.written,
-    2: heardVoice(flags) && !flags.ninthWritten,
-    3: flags.quiet && !flags.tenthWritten,
-  })[flags.chapter];
 
 const doorLines: Record<number, string[]> = {
   1: [
@@ -132,7 +126,7 @@ export const nowSpots: Spot[] = [
   now({
     id: 'to-kitchen',
     view: 'room',
-    when: dayAfter,
+    when: (s) => dayAfter(s) && until(3)(s),
     area: areaOf('room', 'innerDoor'),
     label: 'The old door, and the steps down to the kitchen',
     kind: 'go',
@@ -248,7 +242,8 @@ export const nowSpots: Spot[] = [
     kind: 'act',
     click: (turn) => {
       const { flags } = turn.state;
-      if (third(turn.state)) {
+      if (since(4)(turn.state)) sitFourth(turn);
+      else if (third(turn.state)) {
         turn.vary('armchair-third', [
           'I have slept in it for two days. My neck and I are no longer on speaking terms.',
           ...(turn.state.flags.confessed === 'no'
@@ -315,7 +310,7 @@ export const nowSpots: Spot[] = [
     id: 'diary',
     view: 'room',
     area: areaOf('room', 'diary'),
-    label: (s) => (canWrite(s) ? 'Write the page' : 'My diary'),
+    label: (s) => (unwritten(s) ? 'Write the page' : 'My diary'),
     kind: 'look',
     click: (turn) => turn.cue('journal'),
   }),
@@ -332,7 +327,7 @@ export const nowSpots: Spot[] = [
       const { flags } = turn.state;
       if (flags.stop === 'set')
         turn.vary('stop-now', [
-          `I set that stone ${third(turn.state) ? 'the other night' : dayAfter(turn.state) ? 'last night' : 'an hour ago'}. I have also been stubbing my foot on it for eleven years. Both are true.`,
+          `I set that stone ${since(3)(turn.state) ? 'the other night' : dayAfter(turn.state) ? 'last night' : 'an hour ago'}. I have also been stubbing my foot on it for eleven years. Both are true.`,
           'It is worn already, on the side towards the door. I do not look into that too closely.',
         ]);
       else if (flags.floorMet)
@@ -403,7 +398,7 @@ export const nowSpots: Spot[] = [
       const { flags } = turn.state;
       if (flags.keyStone === 'empty')
         turn.say(
-          `A crack in the plaster, about the size of one stone. I have looked at it every evening for eleven years, since ${third(turn.state) ? 'the day before yesterday' : dayAfter(turn.state) ? 'yesterday' : 'this afternoon'}.`,
+          `A crack in the plaster, about the size of one stone. I have looked at it every evening for eleven years, since ${since(4)(turn.state) ? 'earlier this week' : third(turn.state) ? 'the day before yesterday' : dayAfter(turn.state) ? 'yesterday' : 'this afternoon'}.`,
         );
       else if (flags.ran && !flags.cabinetOpen)
         turn.vary('key-wall', [

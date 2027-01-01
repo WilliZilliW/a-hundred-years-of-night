@@ -1,0 +1,65 @@
+{
+  "note": "Metres, as in the study. z is measured from the bedroom floor. The roof stands far away from the bedroom in the model, because it is only ever seen by itself, and there z is measured from the leads. A camera with a tilt looks down by so many degrees.",
+  "height": 2.5,
+  "walls": {
+    "back": { "origin": [-1.9, 4.6], "along": [1, 0], "length": 3.8 },
+    "right": { "origin": [1.9, 4.6], "along": [0.6, -0.8], "length": 4.2 },
+    "left": { "origin": [-4.42, 1.24], "along": [0.6, 0.8], "length": 4.2 },
+    "outside": { "origin": [5.0, 5.0], "along": [-1, 0], "length": 10.0 },
+    "parapet": { "origin": [95.9, 4.2], "along": [1, 0], "length": 8.2 }
+  },
+  "cameras": {
+    "bedroom": { "position": [0, -1.0, 1.5], "facing": [0, 1], "focal": 1150, "horizon": 500 },
+    "ledge": { "position": [0.3, 5.75, 1.75], "facing": [-1, 0], "focal": 950, "horizon": 540, "tilt": 47 },
+    "roof": { "position": [100, 0, 1.75], "facing": [0, 1], "focal": 1100, "horizon": 430 }
+  },
+  "onWall": {
+    "window": { "wall": "back", "u": [1.35, 2.45], "z": [0.8, 2.05], "d": [-0.4, 0] },
+    "sill": { "wall": "back", "u": [1.35, 2.45], "z": [0.74, 0.95], "d": [-0.38, 0.06] },
+    "glass": { "wall": "back", "u": [1.2, 2.5], "z": [0, 0.05], "d": [0.15, 1.0] },
+    "rungs": { "wall": "back", "u": [2.85, 3.45], "z": [0.1, 2.5], "d": [0, 0.14] },
+    "grate": { "wall": "left", "u": [2.1, 3.0], "z": [0, 0.98], "d": [-0.3, 0.14] },
+    "candle": { "wall": "left", "u": [2.2, 2.28], "z": [1.0, 1.22], "d": [0.03, 0.11] },
+    "crank": { "wall": "left", "u": [3.35, 3.67], "z": [1.05, 1.4], "d": [0, 0.1] },
+    "sack": { "wall": "back", "u": [0.3, 0.88], "z": [0, 0.8], "d": [0.08, 0.5] },
+    "bedstead": { "wall": "right", "u": [1.42, 2.15], "z": [0, 1.3], "d": [0.02, 0.4] },
+    "stairDoor": { "wall": "right", "u": [0.35, 1.25], "z": [0, 1.9], "d": [-0.12, 0] },
+    "pipe": { "wall": "outside", "u": [5.84, 6.0], "z": [-4.2, 2.4], "d": [0.05, 0.21] },
+    "trench": { "wall": "outside", "u": [4.6, 8.6], "z": [-4.5, -4.2], "d": [0.05, 0.8] },
+    "cornerStone": { "wall": "parapet", "u": [1.15, 2.15], "z": [0.9, 1.12], "d": [-0.45, 0.1] },
+    "cornerWord": { "wall": "parapet", "u": [1.2, 2.1], "z": [0.34, 0.76], "d": [0, 0.01] },
+    "doorStone": { "wall": "parapet", "u": [5.15, 6.15], "z": [0.9, 1.12], "d": [-0.45, 0.1] },
+    "doorWord": { "wall": "parapet", "u": [5.2, 6.1], "z": [0.34, 0.76], "d": [0, 0.01] },
+    "turret": { "wall": "parapet", "u": [6.9, 8.1], "z": [0, 3.35], "d": [-1.5, -0.3] },
+    "beyond": { "wall": "parapet", "u": [2.4, 4.9], "z": [1.15, 1.95], "d": [-0.4, -0.3] }
+  },
+  "onFloor": {
+    "box": { "x": [-0.95, -0.35], "y": [3.0, 3.4], "z": [0, 0.3] },
+    "hatch": { "x": [100.95, 101.75], "y": [2.75, 3.45], "z": [0, 0.34] },
+    "lantern": { "x": [98.95, 99.13], "y": [3.3, 3.48], "z": [0, 0.36] },
+    "lump": { "x": [99.72, 99.86], "y": [4.24, 4.36], "z": [0.9, 0.98] },
+    "sheet": { "x": [98.9, 99.6], "y": [3.3, 3.65], "z": [0, 0.16] },
+    "ready": { "x": [99.75, 100.75], "y": [3.25, 3.75], "z": [0, 0.24] }
+  },
+  "pictured": {
+    "before": {
+      "sack": true,
+      "box": true,
+      "trench": "open",
+      "word": "corner",
+      "lump": true
+    },
+    "now": {
+      "window": "glass",
+      "sack": true,
+      "ends": false,
+      "pipe": "firm",
+      "coping": "corner"
+    },
+    "later": {
+      "window": "broken",
+      "pipe": "irons",
+      "coping": "corner"
+    }
+  }
+}

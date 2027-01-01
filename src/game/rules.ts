@@ -1,9 +1,21 @@
-import type { Action, GameDef, GameState, Handler, HintTopic } from '../engine/core/types';
+import type { Action, GameDef, GameState, Handler, HintTopic, HotspotDef } from '../engine/core/types';
 import * as cellar from './cellar';
 import * as kitchen from './kitchen';
-import { heardVoice } from './kitchen/state';
-import { type HouseFlags, type HouseTurn, HUBS, inChapter, isHub, roomOf, START, type State } from './state';
+import { canTurn, canWrite, turnPage, write } from './pages';
+import {
+  type Chapter,
+  type HouseFlags,
+  type HouseTurn,
+  HUBS,
+  inChapter,
+  isHub,
+  roomOf,
+  START,
+  type State,
+} from './state';
 import * as study from './study';
+import * as upstairs from './upstairs';
+import { comeThroughHatch, quietly } from './upstairs/night';
 
 const emptyHands = (turn: HouseTurn) =>
   turn.vary('empty-hands', [
@@ -14,7 +26,7 @@ const emptyHands = (turn: HouseTurn) =>
 /** The whole game. A chapter is a page of the diary, and each adds its own facts and rooms to the house. */
 export const house: GameDef<HouseFlags> = {
   id: 'hundred-years',
-  version: 4,
+  version: 5,
   migrate: (saved, from) => {
     const state = saved as GameState<HouseFlags>;
     // Every version since has added a chapter, whose facts begin as in a new game. Version 1 did not have the moment in which he understands either, and
@@ -32,7 +44,13 @@ export const house: GameDef<HouseFlags> = {
     turn.cue('latch');
     turn.tell('That was the garden door.');
   },
-  hotspots: [...study.hotspots, ...kitchen.hotspots, ...cellar.hotspots],
+  hotspots: [
+    ...upstairs.eveningSpots,
+    ...calm([...study.hotspots, ...kitchen.hotspots]),
+    ...upstairs.frontSpots,
+    ...cellar.hotspots,
+    ...upstairs.hotspots,
+  ],
   items: {
     key: {
       name: 'cabinet key',
@@ -100,14 +118,45 @@ export const house: GameDef<HouseFlags> = {
       // Beyond the arch there is no hundred years, and he has what he carries.
       blocked: (s) => (roomOf(s.view) === 'cellar' ? undefined : inTheRuin(s)),
     },
+    lump: {
+      name: 'lump of chalk',
+      look: (turn) =>
+        turn.say(
+          'A lump of chalk, worn to the shape of the foreman\u2019s thumb. It has decided more about this house than I have.',
+        ),
+      blocked: inTheRuin,
+    },
+    rose: {
+      name: 'rose in a wet sack',
+      look: (turn) =>
+        turn.vary('rose-look', [
+          'THE ROSE FROM HOME. TO GO IN THE GROUND AT ONCE. It has three buds and a great many thorns, and all of them have found my sleeve.',
+          'It is from the wall by our father\u2019s door. I know that rose. I fell into it when I was six.',
+        ]),
+      blocked: inTheRuin,
+    },
+    bell: {
+      name: 'bell on a spring',
+      look: (turn) =>
+        turn.say(
+          'A small brass bell on a coiled spring, with a loop to hang it by. KITCHEN. NOT WANTED. I carry it with my hand round it, like an egg.',
+        ),
+      blocked: inTheRuin,
+    },
   },
-  talks: { ...kitchen.talks, ...cellar.talks },
-  hints: [...ofChapter(1, study.hints), ...ofChapter(2, kitchen.hints), ...ofChapter(3, cellar.hints)],
+  talks: { ...kitchen.talks, ...cellar.talks, ...upstairs.talks },
+  hints: [
+    ...ofChapter(1, study.hints),
+    ...ofChapter(2, kitchen.hints),
+    ...ofChapter(3, cellar.hints),
+    ...ofChapter(4, upstairs.hints),
+  ],
   actions: {
     back: {
       when: (s) => !isHub(s.view),
       run: (turn) => {
-        turn.go({ view: HUBS[roomOf(turn.state.view)] });
+        if (turn.state.view === 'roof') comeThroughHatch(turn);
+        else turn.go({ view: HUBS[roomOf(turn.state.view)] });
         kitchen.leaveKeyhole(turn);
       },
     },
@@ -128,6 +177,11 @@ export const house: GameDef<HouseFlags> = {
       turn.say('It is a cabinet key. It is made for one lock in this house, and that is not here.');
     else if (item === 'planks')
       turn.say('No. These are for the garden door, and I have carried them far enough.');
+    else if (item === 'lump')
+      turn.say('I could write on that. I have nothing to say to it that would be worth the chalk.');
+    else if (item === 'rose') turn.say('It wants earth, and a wall to climb. That is neither.');
+    else if (item === 'bell')
+      turn.say('It says nothing there. It wants a wire to hang on, and somebody to pull.');
     else turn.say('It would only lie there. A stone like this has to be let into a floor.');
   },
   after,
@@ -137,70 +191,19 @@ function inTheRuin(s: State): Handler<HouseFlags> | undefined {
   return s.variant === 'later' ? emptyHands : undefined;
 }
 
+/** What belongs to a quiet evening is out of reach while the house is besieged. */
+function calm(spots: HotspotDef<HouseFlags>[]): HotspotDef<HouseFlags>[] {
+  return spots.map((spot) => ({ ...spot, when: (s) => quietly(s) && (spot.when?.(s) ?? true) }));
+}
+
 /** The margin only speaks of the page that is open. */
-function ofChapter(chapter: HouseFlags['chapter'], topics: HintTopic<HouseFlags>[]): HintTopic<HouseFlags>[] {
+function ofChapter(chapter: Chapter, topics: HintTopic<HouseFlags>[]): HintTopic<HouseFlags>[] {
   const here = inChapter(chapter);
   return topics.map((topic) => ({
     ...topic,
     open: (s) => here(s) && topic.open(s),
     solved: (s) => here(s) && topic.solved(s),
   }));
-}
-
-/** A page can be written when the night it tells about is over, at the table in the study. */
-function canWrite({ flags, variant, view }: State): boolean {
-  if (variant !== 'now') return false;
-  if (flags.chapter === 1) return flags.braced === 3 && !flags.written;
-  if (roomOf(view) !== 'study') return false;
-  if (flags.chapter === 2) return heardVoice(flags) && !flags.ninthWritten;
-  return flags.quiet && !flags.tenthWritten;
-}
-
-function write(turn: HouseTurn): void {
-  const { chapter } = turn.state.flags;
-  turn.set(
-    chapter === 1 ? { written: true } : chapter === 2 ? { ninthWritten: true } : { tenthWritten: true },
-  );
-  turn.go({ view: 'room' });
-  turn.cue('write');
-  turn.cue('journal');
-}
-
-/** A written page can be turned, if there is another one after it. */
-function canTurn({ flags }: State): boolean {
-  return flags.chapter === 1 ? flags.written : flags.chapter === 2 && flags.ninthWritten;
-}
-
-function turnPage(turn: HouseTurn): void {
-  if (turn.state.flags.chapter === 1) openSecond(turn);
-  else cellar.openThird(turn);
-}
-
-/**
- * The next page. What the first night left behind is put in one order here, whichever way it went, so that every
- * later chapter begins from one of very few houses.
- */
-function openSecond(turn: HouseTurn): void {
-  const { alarm } = turn.state.flags;
-  turn.cue('page-turns');
-  turn.set({
-    chapter: 2,
-    rust: true,
-    cabinetMet: true,
-    floorMet: true,
-    returned: true,
-    restless: 0,
-    bolts: 0,
-    blind: 0,
-    alarm: alarm === 'opened' ? 'opened' : 'gone',
-  });
-  turn.go({ view: 'room', variant: 'now' });
-  turn.cue('page-opens');
-  turn.tell('I wrote until it was light. Then I sat down for a minute, and now it is dark again.');
-  turn.cue('steps-down');
-  turn.tell('Somebody goes past my door, and down to the kitchen. They are trying not to be heard.');
-  turn.cue('bolts-below');
-  turn.tell('Below me a bolt is drawn, and then another. That is the back door.');
 }
 
 /** Things that happen by themselves. They follow what the player does and never a clock. */

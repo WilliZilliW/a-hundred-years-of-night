@@ -1,8 +1,8 @@
 import type { HotspotDef } from '../../engine/core/types';
 import { lookAtThird } from '../cellar/above';
-import { type HouseFlags, type HouseTurn, inChapter, since } from '../state';
+import { type HouseFlags, type HouseTurn, inChapter, since, until } from '../state';
 import { areaOf } from './layout';
-import { lost } from './state';
+import { forced, lost } from './state';
 
 type Spot = HotspotDef<HouseFlags>;
 
@@ -32,7 +32,12 @@ export const laterSpots: Spot[] = [
     id: 'right-wall-later',
     view: 'room',
     area: areaOf('room', ['gardenDoor', 'keyWall', 'sideWindow']),
-    label: (s) => (s.flags.braced === 3 ? 'The garden door. It is standing' : 'Where the garden door was'),
+    label: (s) =>
+      forced(s.flags)
+        ? 'The garden door. It has gone in at the top'
+        : s.flags.braced === 3
+          ? 'The garden door. It is standing'
+          : 'Where the garden door was',
     kind: 'go',
     click: (turn) => turn.go({ view: 'door' }),
   }),
@@ -70,7 +75,7 @@ export const laterSpots: Spot[] = [
   later({
     id: 'to-kitchen-later',
     view: 'room',
-    when: since(2),
+    when: (s) => since(2)(s) && until(3)(s),
     area: areaOf('room', 'innerDoor'),
     label: 'The old door, and the stone steps down',
     kind: 'go',
@@ -208,11 +213,21 @@ export const laterSpots: Spot[] = [
     area: areaOf('door', 'gardenDoor', 0),
     label: 'The garden door',
     kind: 'look',
-    click: (turn) =>
-      turn.vary('standing-door', [
-        'It is standing. A hundred years, and it is standing.',
-        'The boards have gone grey, and the iron feet have rusted to the stone. I did that. Tonight, with my own hands.',
-      ]),
+    click: (turn) => {
+      if (forced(turn.state.flags))
+        turn.vary('forced-door', [
+          [
+            'My boards have held. So have the props, and the stone. It went in above them, where there is only door. Something leaned on the top of it until it folded.',
+            'Whoever did that was standing on the step outside, and was taller than I am.',
+          ],
+          'Last night it was whole, a hundred years on. I have no more boards, and there is nothing to nail them to up there. It would have to be kept off the step.',
+        ]);
+      else
+        turn.vary('standing-door', [
+          'It is standing. A hundred years, and it is standing.',
+          'The boards have gone grey, and the iron feet have rusted to the stone. I did that, with my own hands.',
+        ]);
+    },
   }),
   later({
     id: 'stop-later',

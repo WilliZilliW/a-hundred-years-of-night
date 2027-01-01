@@ -1122,6 +1122,332 @@ def water_poured(rng):
     return room(out * shape, rng, 0.7, 0.2)
 
 
+# The fourth chapter: a wind, a bell, and what comes up the wall
+
+
+def open_air(x, rng, late=0.34, wet=0.12):
+    """Out of doors. Nothing comes back but one wall, a good way off."""
+    out = np.concatenate([x, np.zeros(int((late + 0.5) * RATE))])
+    far = band(x, 120, 900)
+    left, right = out.copy(), out.copy()
+    put(left, far, late, wet)
+    put(right, far, late + 0.013, wet * 0.8)
+    return wide(left, right)
+
+
+def storm(rng):
+    """What the wind does when it means it: it goes over a house with eight sides, and every edge has its own note."""
+    length = 28
+    sides = []
+    gust = np.clip(smooth_random(length, 0.32, rng) * 0.7 + 0.5, 0.03, 1.2) ** 1.5
+    for shift in (1.0, 1.09):
+        own = np.clip(smooth_random(length, 1.1, rng) * 0.3 + 0.8, 0.2, 1.2)
+        roar = band(noise(length, rng), 45, 200) * 1.5
+        rush = band(noise(length, rng), 300, 1500) * 0.35 * gust
+        howl = sum(
+            band(noise(length, rng), f * shift * 0.975, f * shift * 1.025, 4) * np.clip(gust - at, 0, 1) * g
+            for f, at, g in ((236, 0.3, 3.2), (318, 0.5, 3.4), (512, 0.7, 2.4))
+        )
+        sides.append((roar + rush + howl) * gust * own)
+    return loop(wide(*sides), 2)
+
+
+def leaves_far(rng):
+    """Leaves that move against a wall outside. Now and then a thorn finds the glass."""
+    length = 21
+    left, right = np.zeros(int(length * RATE)), np.zeros(int(length * RATE))
+    for at in np.sort(rng.uniform(0.1, length - 1.6, 16)):
+        long, pan = rng.uniform(0.5, 1.4), rng.uniform(0.15, 0.85)
+        x = band(noise(long, rng), 1700, 6500) * (0.35 + np.abs(smooth_random(long, 22, rng))) * np.hanning(int(long * RATE))
+        put(left, x, at, 0.16 * (1 - pan))
+        put(right, x, at + 0.0005, 0.16 * pan)
+    for at in (4.3, 11.8, 12.3, 17.1):
+        scratch = squeal(rng, 0.22, 2700, 0.02)
+        put(left, scratch, at, 0.03)
+        put(right, scratch, at, 0.06)
+    return loop(wide(left, right), 1)
+
+
+def squeal(rng, length, pitch, rise=0.05):
+    """Iron or a thorn that slips over something harder."""
+    t = seconds(length)
+    f = pitch * (1 + rise * np.sin(np.pi * t / length)) * (1 + 0.01 * smooth_random(length, 50, rng))
+    phase = 2 * np.pi * np.cumsum(f) / RATE
+    x = np.sin(phase) + 0.5 * np.sin(2.01 * phase) + 0.3 * np.sin(3.03 * phase)
+    return x * np.clip(smooth_random(length, 26, rng) * 0.7 + 0.6, 0.05, 1.3) * np.sin(np.pi * t / length) ** 0.6
+
+
+def brass_bell(rng, length=2.0, pitch=1870.0, ring=0.75, hard=1.0):
+    """A servants' bell: small, quick, and a little cracked."""
+    hit = np.zeros(int(length * RATE))
+    n = int(0.0009 * RATE / hard)
+    hit[:n] = rng.standard_normal(n)
+    parts = np.array([0.502, 1, 1.006, 1.52, 2.04, 2.74, 3.9])
+    out = modes(hit, pitch * parts, ring / parts**0.8, [0.35, 1, 0.8, 0.5, 0.42, 0.3, 0.16])
+    return out / np.max(np.abs(out))
+
+
+def jangle(rng, out, at, gain=1.0, pitch=1870.0, strokes=5):
+    """It hangs on a spring, so one pull is never one stroke."""
+    when = at
+    for i in range(strokes):
+        put(out, brass_bell(rng, 2.0, pitch * (1 + 0.002 * (i % 2)), 0.75, 1 - 0.1 * i), when, gain * 0.74**i * (1.0 if i % 2 == 0 else 0.8))
+        when += 0.135 + 0.012 * i
+
+
+def dog_walks(rng):
+    """Four feet and their claws: over the flags, down the stairs, and back."""
+    length = 7.0
+    left, right = np.zeros(int(length * RATE)), np.zeros(int(length * RATE))
+    at = 0.05
+    while at < length - 0.5:
+        part = at / (length - 0.5)
+        far = np.sin(np.pi * part)
+        pan = 0.25 + 0.5 * part
+        for foot, lag in enumerate((0, 0.085)):
+            paw = band(knock(rng, 1.1, 0.5, 0.2), 60, 1100 - 700 * far) * 0.4
+            put(paw, grains(rng, 0.03, 4, 1900, 6000, 0.002), 0.004, 0.35 * (1 - 0.75 * far))
+            gain = (1 - 0.72 * far) * (1 if foot else 0.8)
+            put(left, paw, at + lag, gain * (1 - pan))
+            put(right, paw, at + lag, gain * pan)
+        at += 0.27 + 0.05 * far
+    return 0.5 * (room(left, rng, 0.9, 0.25) + room(right, rng, 0.9, 0.25)[::-1])
+
+
+def crank(rng):
+    out = np.zeros(int(1.6 * RATE))
+    for i in range(7):
+        put(out, iron(rng, 0.55, 0.15, 0.02), 0.03 + i * 0.045, 0.3)
+    put(out, knock(rng, 0.7, 1.0, 0.2), 0.36, 0.5)
+    t = seconds(0.9)
+    wire = np.sin(2 * np.pi * np.cumsum(310 - 90 * t) / RATE) * np.exp(-t / 0.2) + 0.4 * band(noise(0.9, rng), 700, 2600) * np.exp(-t / 0.16)
+    put(out, wire, 0.37, 0.16)
+    return room(out, rng, 0.5, 0.2)
+
+
+def bell_once(rng):
+    out = np.zeros(int(3.0 * RATE))
+    jangle(rng, out, 0.02)
+    return room(out, rng, 0.8, 0.2)
+
+
+def bell_far(rng):
+    """Two floors down, behind a shut door."""
+    out = np.zeros(int(3.0 * RATE))
+    jangle(rng, out, 0.02)
+    return hall(band(out, 200, 2100), rng, 0.5, 1.9, 1600)
+
+
+def bell_three(rng):
+    """In a house where nobody breathes. There is no mistaking how many."""
+    out = np.zeros(int(7.0 * RATE))
+    for i in range(3):
+        jangle(rng, out, 0.05 + 1.35 * i, 1.0, 1870.0, 3)
+    return hall(band(out, 200, 2900), rng, 0.4, 2.8, 2200)
+
+
+def bell_hangs(rng):
+    out = np.zeros(int(1.8 * RATE))
+    put(out, iron(rng, 0.5, 0.2, 0.03), 0.02, 0.4)
+    put(out, brass_bell(rng, 1.4, 1870, 0.4, 0.6), 0.28, 0.6)
+    put(out, brass_bell(rng, 1.0, 1874, 0.2, 0.5), 0.45, 0.3)
+    return room(out, rng, 0.7, 0.18)
+
+
+def wire_snaps(rng):
+    out = np.zeros(int(1.5 * RATE))
+    t = seconds(1.0)
+    twang = np.sin(2 * np.pi * np.cumsum(760 * np.exp(-t / 0.12) + 190) / RATE) * np.exp(-t / 0.09)
+    put(out, twang, 0.02, 0.8)
+    for at in (0.09, 0.17, 0.3, 0.38, 0.52):
+        put(out, iron(rng, 0.35, 0.2, 0.03), at, rng.uniform(0.1, 0.35))
+    return room(out, rng, 0.6, 0.2)
+
+
+def take_rose(rng):
+    out = np.zeros(int(1.5 * RATE))
+    put(out, band(noise(0.5, rng), 180, 1300) * np.hanning(int(0.5 * RATE)), 0.02, 0.5)
+    tear = band(noise(0.3, rng), 900, 6000) * (np.abs(band(noise(0.3, rng), 20, 130)) * 4)
+    put(out, fade(tear, 0.01, 0.1), 0.52, 0.16)
+    put(out, band(noise(0.4, rng), 150, 900) * np.hanning(int(0.4 * RATE)), 0.9, 0.35)
+    return room(out, rng, 0.5, 0.15)
+
+
+def sack_falls(rng):
+    """It takes longer than one likes."""
+    out = np.zeros(int(2.2 * RATE))
+    put(out, band(noise(0.35, rng), 300, 1800) * np.hanning(int(0.35 * RATE)), 0.02, 0.1)
+    t = seconds(0.7)
+    thud = np.sin(2 * np.pi * np.cumsum(78 - 40 * t) / RATE) * np.exp(-t / 0.09)
+    put(out, thud, 1.18, 1.0)
+    put(out, band(noise(0.5, rng), 90, 800) * np.exp(-seconds(0.5) / 0.07), 1.18, 0.5)
+    put(out, grains(rng, 0.4, 24, 500, 2600, 0.006), 1.22, 0.1)
+    return open_air(out, rng)
+
+
+def chalk(rng):
+    """Scratching out, and then eight letters and an arrow."""
+    out = np.zeros(int(3.6 * RATE))
+
+    def line(at, long, force):
+        x = band(noise(long, rng), 1700, 7500) * (0.4 + np.abs(band(noise(long, rng), 30, 220)) * 3)
+        put(out, x * np.sin(np.pi * seconds(long) / long) ** 0.5, at, 0.5 * force)
+        put(out, knock(rng, 0.45, 1.2, 0.1), at, 0.12 * force)
+
+    for i in range(6):
+        line(0.03 + 0.14 * i, 0.12, 1.0)
+    at = 1.15
+    for i in range(18):
+        line(at, rng.uniform(0.05, 0.11), 0.7)
+        at += rng.uniform(0.09, 0.14) + (0.14 if i % 4 == 3 else 0)
+    return open_air(out, rng, 0.2, 0.06)
+
+
+def stone_grates(rng):
+    out = np.zeros(int(1.7 * RATE))
+    put(out, scrape(rng, 1.0, 140, 1700, 55), 0.02, 0.9)
+    put(out, squeal(rng, 0.3, 610, -0.1), 0.3, 0.04)
+    put(out, stone(rng, 2.4, 0.6), 1.0, 0.6)
+    return open_air(out, rng)
+
+
+def pipe_grates(rng):
+    out = np.zeros(int(2.0 * RATE))
+    put(out, squeal(rng, 0.5, 830, 0.12), 0.05, 0.14)
+    put(out, scrape(rng, 0.7, 500, 3400, 120), 0.05, 0.35)
+    put(out, iron(rng, 2.6, 0.9, 0.2), 0.62, 0.7)
+    put(out, band(noise(1.1, rng), 1500, 6500) * np.hanning(int(1.1 * RATE)) * np.abs(smooth_random(1.1, 20, rng)), 0.5, 0.22)
+    return open_air(out, rng)
+
+
+def chair_carried(rng):
+    """Lifted, and taken across the room, and set against a door with its back to the handle."""
+    out = np.zeros(int(2.6 * RATE))
+    put(out, creak(rng, 0.3, (40, 80), 0.9), 0.02, 0.3)
+    for i in range(4):
+        put(out, step(rng, 0.9), 0.25 + 0.36 * i, 0.4)
+    put(out, knock(rng, 1.5, 0.9), 1.75, 1.0)
+    put(out, knock(rng, 1.4, 1.0), 1.83, 0.7)
+    put(out, knock(rng, 1.0, 1.2), 2.05, 0.5)
+    return room(out, rng, 0.8, 0.25)
+
+
+def wind_drops(rng):
+    """It falls like somebody who has been told to be quiet."""
+    length = 3.4
+    t = seconds(length)
+    sides = []
+    for shift in (1.0, 1.06):
+        x = band(noise(length, rng), 60, 300) * 1.5
+        x += band(noise(length, rng), 300 * shift, 330 * shift, 4) * 2.6 * np.clip(1 - t / 1.3, 0, 1)
+        sides.append(x * np.clip(1 - t / 2.9, 0, 1) ** 2.2)
+    return wide(*sides)
+
+
+def pushes(rng):
+    """Three times, and each time it has learned something."""
+    length = 5.2
+    out = np.zeros(int(length * RATE))
+    for i, at in enumerate((0.05, 1.55, 3.05)):
+        long = 1.1 + 0.15 * i
+        t = seconds(long)
+        lean = np.sin(2 * np.pi * np.cumsum(44 + 5 * i - 6 * t) / RATE) * np.sin(np.pi * t / long) ** 1.5
+        put(out, lean, at, 0.5 + 0.2 * i)
+        put(out, creak(rng, long, (18 + 6 * i, 40 + 14 * i), 2.3), at + 0.08, 0.5 + 0.3 * i)
+        put(out, knock(rng, 4.4, 0.4, 0.7), at + long - 0.1, 0.35 + 0.2 * i)
+    return room(out, rng, 1.0, 0.25)
+
+
+def door_gives(rng):
+    """The top of it, where nobody has set a stone."""
+    out = np.zeros(int(2.4 * RATE))
+    put(out, creak(rng, 0.5, (60, 150), 1.9), 0.02, 0.8)
+    for i in range(9):
+        at = 0.5 + 0.9 * (i / 9) ** 1.6
+        put(out, knock(rng, rng.uniform(0.7, 1.8), 1.6, 0.3), at, rng.uniform(0.5, 1.1))
+        put(out, grains(rng, 0.1, 16, 1200, 7000, 0.003), at, 0.4)
+    put(out, knock(rng, 4.6, 0.8, 1.2), 0.56, 1.9)
+    put(out, iron(rng, 2.0, 0.6, 0.12), 0.58, 0.3)
+    return room(out, rng, 1.1, 0.3)
+
+
+def stone_falls_far(rng):
+    """It slides, and then there are two floors of nothing, and then the yard."""
+    out = np.zeros(int(4.2 * RATE))
+    put(out, scrape(rng, 1.0, 120, 1500, 45), 0.02, 0.8)
+    t = seconds(1.2)
+    thud = np.sin(2 * np.pi * np.cumsum(61 - 22 * t) / RATE) * np.exp(-t / 0.22)
+    put(out, thud, 2.0, 2.0)
+    put(out, stone(rng, 2.6, 0.9), 2.0, 1.4)
+    put(out, grains(rng, 1.0, 50, 500, 3200, 0.007), 2.05, 0.25)
+    return open_air(out, rng, 0.41, 0.3)
+
+
+def glass_breaks(rng):
+    out = np.zeros(int(2.6 * RATE))
+    put(out, knock(rng, 0.9, 1.8, 0.3), 0.01, 0.8)
+    put(out, glass(rng, 1.9), 0.014, 1.0)
+    for at in np.sort(rng.uniform(0.3, 1.9, 14)):
+        put(out, iron(rng, rng.uniform(0.12, 0.3), 0.25, 0.04), at, rng.uniform(0.05, 0.3) * (2.2 - at) / 2)
+    return hall(band(out, 200, 4200), rng, 0.25, 1.5, 2600)
+
+
+def leaves_move(rng):
+    """Up, and wait. Up, and wait."""
+    out = np.zeros(int(3.4 * RATE))
+    for i, at in enumerate((0.02, 1.0, 1.95)):
+        long = 0.7
+        x = band(noise(long, rng), 1300 - 250 * i, 6800) * (0.3 + np.abs(smooth_random(long, 26, rng))) * np.hanning(int(long * RATE)) ** 0.7
+        put(out, x, at, 0.4 + 0.3 * i)
+        put(out, creak(rng, 0.35, (50, 90), 0.8), at + 0.2, 0.25 + 0.15 * i)
+    return open_air(out, rng, 0.18, 0.06)
+
+
+def pipe_falls(rng):
+    """Five irons, one after the other, and all that grew on them."""
+    length = 5.2
+    out = np.zeros(int(length * RATE))
+    for i in range(5):
+        at = 0.1 + 0.33 * i - 0.02 * i * i
+        put(out, squeal(rng, 0.34, 1150 - 120 * i, 0.25), at, 0.3)
+        put(out, iron(rng, 1.4 + 0.3 * i, 0.7, 0.13), at + 0.27, 0.9)
+        put(out, stone(rng, 0.9, 0.3), at + 0.27, 0.5)
+    tear = band(noise(2.1, rng), 800, 6000) * (0.3 + np.abs(band(noise(2.1, rng), 12, 70)) * 3) * np.sin(np.linspace(0, np.pi, int(2.1 * RATE)))
+    put(out, tear, 0.3, 0.5)
+    for at, g in ((2.5, 1.6), (2.72, 1.0), (3.05, 0.6)):
+        put(out, iron(rng, 3.6, 1.2, 0.3), at, g)
+        put(out, knock(rng, 3.4, 0.7, 0.7), at, 0.8 * g)
+    put(out, band(noise(1.2, rng), 300, 3800) * np.exp(-seconds(1.2) / 0.3), 2.5, 0.5)
+    return open_air(out, rng, 0.38, 0.25)
+
+
+def own_voice(rng):
+    """Three words and a name, and only the tune of them. An old man, out of breath, a good way down."""
+    out = np.zeros(int(2.9 * RATE))
+    tune = ((0.05, 0.3, 118, 128, (560, 1180, 2450)), (0.42, 0.24, 130, 122, (420, 1750, 2500)), (0.74, 0.5, 148, 112, (640, 1080, 2400)), (1.55, 0.26, 134, 138, (380, 2000, 2700)), (1.84, 0.62, 142, 96, (500, 1500, 2500)))
+    for at, long, a, b, mouth in tune:
+        put(out, voice(rng, long, (a, b), mouth, 0.5), at, 1.0)
+        put(out, band(noise(0.05, rng), 1500, 5000) * np.hanning(int(0.05 * RATE)), at - 0.03, 0.25)
+    return open_air(band(out, 170, 2300), rng, 0.3, 0.2)
+
+
+def two_heels(rng):
+    """She brings it down twice, like a full stop."""
+    out = np.zeros(int(1.6 * RATE))
+    for at in (0.02, 0.56):
+        put(out, knock(rng, 1.2, 1.4), at, 1.0)
+        put(out, stone(rng, 0.8, 0.4), at + 0.002, 0.6)
+    return hall(out, rng, 0.25, 1.6, 2200)
+
+
+def one_bolt_more(rng):
+    """Through a floor and a door. One, and then another, and one does not count them gladly."""
+    out = np.zeros(int(3.2 * RATE))
+    bolt(rng, out, 0.05, 0.8)
+    bolt(rng, out, 1.35, 1.0)
+    return behind(out, rng, 600, 0.45)
+
+
 SOUNDS = {
     "clock-loop": (clock_tick, -14, 1),
     "clock-far-loop": (lambda r: clock_tick(r, True), -15, 2),
@@ -1212,6 +1538,31 @@ SOUNDS = {
     "heel": (heel, -8, 104),
     "log-settles": (log_settles, -15, 105),
     "water-poured": (water_poured, -13, 106),
+    "storm-loop": (storm, -9, 110),
+    "leaves-far-loop": (leaves_far, -24, 111),
+    "dog-walks": (dog_walks, -13, 112),
+    "crank": (crank, -13, 113),
+    "bell-once": (bell_once, -10, 114),
+    "bell-far": (bell_far, -15, 115),
+    "bell-three": (bell_three, -7, 116),
+    "bell-hangs": (bell_hangs, -15, 117),
+    "wire-snaps": (wire_snaps, -13, 118),
+    "take-rose": (take_rose, -16, 119),
+    "sack-falls": (sack_falls, -10, 120),
+    "chalk": (chalk, -17, 121),
+    "stone-grates": (stone_grates, -9, 122),
+    "pipe-grates": (pipe_grates, -9, 123),
+    "chair-carried": (chair_carried, -9, 124),
+    "wind-drops": (wind_drops, -13, 125),
+    "pushes": (pushes, -6, 126),
+    "door-gives": (door_gives, -3, 127),
+    "stone-falls-far": (stone_falls_far, -4, 128),
+    "glass-breaks": (glass_breaks, -5, 129),
+    "leaves-move": (leaves_move, -13, 130),
+    "pipe-falls": (pipe_falls, -3, 131),
+    "own-voice": (own_voice, -10, 132),
+    "two-heels": (two_heels, -7, 133),
+    "one-bolt-more": (one_bolt_more, -11, 134),
 }
 
 

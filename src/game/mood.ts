@@ -1,5 +1,8 @@
 import { leaning } from './cellar/below';
-import { paintedTime, presence, roomOf, type State, type Time } from './state';
+import { type HouseFlags, paintedTime, presence, roomOf, type State, type Time } from './state';
+import { begun } from './upstairs/state';
+
+const windy = (flags: HouseFlags): boolean => flags.chapter === 4 && !begun(flags);
 
 /** How strongly each light shines right now. The names are the passes of a picture. */
 export interface Light {
@@ -43,6 +46,8 @@ export class Mood {
   /** In the great cellar no flame moves, except for the one that leans. */
   private air: 'room' | 'dead' | 'breath' = 'room';
   private lean = 0;
+  /** How restless the flames are. On the fourth evening there is wind in the house. */
+  private gust = 1;
 
   follow(state: State): void {
     const time = paintedTime(state);
@@ -51,6 +56,7 @@ export class Mood {
     if (this.air === 'room') this.lean = air === 'breath' ? 1 : 0;
     this.air = air;
     this.held = 1;
+    this.gust = windy(state.flags) ? (state.view === 'roof' ? 2.1 : 1.5) : 1;
     this.wantedCandles = presence(state) ? 0.3 : 1;
     this.wantedFire = presence(state) ? 0.7 : 1;
     if (time !== this.time) {
@@ -90,9 +96,10 @@ export class Mood {
     const life = Math.min(this.candles, 1);
     const candle = (seed: number) => {
       const level =
-        this.candles * (1 + life * (0.05 * waver(seconds, 1.6, seed) + 0.03 * waver(seconds, 4.3, seed + 9)));
-      const lean = 0.5 + life * (0.34 * waver(seconds, 0.7, seed + 3) + 0.14 * waver(seconds, 2.1, seed + 5));
-      return { level, lean };
+        this.candles *
+        (1 + life * this.gust * (0.05 * waver(seconds, 1.6, seed) + 0.03 * waver(seconds, 4.3, seed + 9)));
+      const sway = 0.34 * waver(seconds, 0.7, seed + 3) + 0.14 * waver(seconds, 2.1, seed + 5);
+      return { level, lean: Math.min(Math.max(0.5 + life * this.gust * sway, 0.02), 0.98) };
     };
     const [a, b] = [candle(1), candle(2)];
     const embers = this.fire * (0.88 + 0.09 * waver(seconds, 1.1, 21) + 0.05 * waver(seconds, 3.1, 22));

@@ -8,6 +8,7 @@ import shell
 import things
 from kit import Nodes, Style, cloth, iron, material, mesh, place, plain, rough, rusty, wood
 from mathutils import Matrix, Vector
+from shapes import poker
 from tools import BACK, FLOOR, LEFT, RIGHT, china, lead, shards
 
 
@@ -346,6 +347,18 @@ def frame_of_a_chair(at, turn, which):
     for _ in range(46):
         x, y, t, s = at[0] + rng.gauss(0, 0.13), at[1] + rng.gauss(0, 0.13), rng.uniform(0, 3), rng.uniform(0.04, 0.13)
         FLOOR.rod("old-rush", (x, y, 0.006), (x + s * math.cos(t), y + s * math.sin(t), 0.008 + 0.02 * rng.random()), 0.003, straw, 4)
+
+
+def where_she_sat():
+    """The frame of it, with its back to the door, and a poker as thin as a knitting needle."""
+    u, _, _ = place("backDoor")
+    at = RIGHT.world(sum(u) / 2, 0.36, 0)
+    turn = math.atan2(0.8, -0.6)
+    frame_of_a_chair((at[0], at[1]), turn, 0)
+    along, out = Vector((math.cos(turn), math.sin(turn), 0)), Vector((-0.8, -0.6, 0))
+    a, b = Vector(at) - along * 0.42 + out * 0.02, Vector(at) + along * 0.46 + out * 0.1
+    a.z, b.z = 0.475, 0.47
+    poker(FLOOR, tuple(a), tuple(b), iron())
 
 
 def behind_her_chair(z):

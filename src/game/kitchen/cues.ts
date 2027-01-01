@@ -2,7 +2,11 @@ import { type C, heard, sink } from '../cues';
 import type { Mood } from '../mood';
 
 /** What the next page says at the top, by the chapter that ends. */
-const NEXT_PAGE: Record<number, string> = { 1: 'The ninth of November', 2: 'The tenth of November' };
+const NEXT_PAGE: Record<number, string> = {
+  1: 'The ninth of November',
+  2: 'The tenth of November',
+  3: 'The eleventh of November',
+};
 
 /** What is heard and seen in the second chapter. */
 export function kitchenCues(mood: Mood): Record<string, C> {
