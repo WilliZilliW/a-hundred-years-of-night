@@ -1,6 +1,6 @@
 # The whole game, chapter by chapter
 
-**Status: 2 January 2027.** Chapters 1 to 6 are built. The rest is an outline that may change as chapters are built.
+**Status: 2 January 2027.** Chapters 1 to 7 are built. The rest is an outline that may change as chapters are built.
 
 Based on reading the whole source text again. Line numbers (l. 1796) refer to `docs/source/hodgson-borderland-1908-en.txt`, more of them in `chapter-notes.md`. **[ours]** marks what the book does not have.
 
@@ -103,10 +103,12 @@ He is unconscious, and the diary is silent. The page is hers, and so are all the
 **For later chapters:** the sign that she will know it by (a cup upside down on its saucer), what she was told about the key (`keySafe`), and the advice that the player gave (`advice`).
 **Full plan:** `household-scene.md`.
 
-### 7. The pages that are missing
-**Room:** the study, emptied by a white mist, and a shore. **New:** filling in what is gone.
+### 7. The pages that are missing *(built)*
+**Rooms:** the study, emptied by a white mist, and a shore. **New:** filling in what is gone.
 **From the book:** the shore, the one he lost, the crushed leaves (l. 2883-2986).
 He writes what she told him, and the paper is ruined exactly there. The player puts the page together again, by the way the ink pales from one dip of the pen to the next. Three words are gone for good, and the player has to choose them. What they put in is what he believes from then on, and comes back at the end. She is a voice. She has no face. A quiet chapter after a hard one.
+**For later chapters:** what stands in the gaps (`must`, `trust`, `again`), and a clock that has begun to gain forty minutes a day.
+**Full plan:** `shore-scene.md`.
 
 ### 8. The long run
 **Rooms:** study, kitchen. **New:** the clock moves by itself, one step for everything the player does.
