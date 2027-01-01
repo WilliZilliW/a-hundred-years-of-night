@@ -4,7 +4,7 @@ A point-and-click horror adventure for the browser.
 
 A diary turns up in the ruins of a house. Every page takes you back inside, where an old man is trying to survive the night.
 
-Status: the first four chapters can be played. See [CLAUDE.md](CLAUDE.md) for the plan, [docs/chapters.md](docs/chapters.md) for the whole story, and [docs/study-scene.md](docs/study-scene.md), [docs/kitchen-scene.md](docs/kitchen-scene.md), [docs/cellar-scene.md](docs/cellar-scene.md) and [docs/wind-scene.md](docs/wind-scene.md) for the chapters.
+Status: the first six chapters can be played. See [CLAUDE.md](CLAUDE.md) for the plan, [docs/chapters.md](docs/chapters.md) for the whole story, and [docs/study-scene.md](docs/study-scene.md), [docs/kitchen-scene.md](docs/kitchen-scene.md), [docs/cellar-scene.md](docs/cellar-scene.md), [docs/wind-scene.md](docs/wind-scene.md), [docs/ravine-scene.md](docs/ravine-scene.md) and [docs/household-scene.md](docs/household-scene.md) for the chapters.
 
 ## Play it
 
@@ -70,6 +70,6 @@ blender -b --factory-startup --python art/cellar/render.py -- art/cache/cellar a
 <the Python inside Blender> art/cellar/pictures.py art/cache/cellar public/art/cellar
 ```
 
-The empty bedroom, the wall outside it and the roof are made in the same way from `art/upstairs/`.
+The empty bedroom, the wall outside it and the roof are made in the same way from `art/upstairs/`, the ravine and what is under it from `art/ravine/`, and Hester's room from `art/household/`.
 
 `jobs-0.json` and `jobs-1.json` hold half of the list each, for two renders at the same time.

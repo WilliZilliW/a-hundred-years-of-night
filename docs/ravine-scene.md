@@ -1,6 +1,6 @@
 # The ravine: plan of chapter 5
 
-**Status: being built.** What is missing is listed at the end. Change the plan here first, then the code. The place of this chapter in the whole game is in `chapters.md`.
+**Status: built.** What could still be better is listed at the end. Change the plan here first, then the code. The place of this chapter in the whole game is in `chapters.md`.
 
 Line numbers (l. 2393) refer to `docs/source/hodgson-borderland-1908-en.txt`. **[ours]** marks what the book does not have. Sample lines show the tone and are not final.
 
@@ -120,4 +120,7 @@ The page is not written at the table. He pulls, and Argus's nose comes over the 
 
 ## What is still missing
 
-Everything.
+Nothing that the chapter needs. For later:
+
+- The sounds are made from arithmetic like all the others. Nobody has compared them with real ones.
+- Only Chrome on a desktop has been tried.

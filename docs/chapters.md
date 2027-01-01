@@ -1,6 +1,6 @@
 # The whole game, chapter by chapter
 
-**Status: 1 January 2027.** Chapters 1 to 4 are built. The rest is an outline that may change as chapters are built.
+**Status: 2 January 2027.** Chapters 1 to 6 are built. The rest is an outline that may change as chapters are built.
 
 Based on reading the whole source text again. Line numbers (l. 1796) refer to `docs/source/hodgson-borderland-1908-en.txt`, more of them in `chapter-notes.md`. **[ours]** marks what the book does not have.
 
@@ -49,9 +49,9 @@ Few, and each used again (B1). The study is one click away from all of them.
 | Kitchen, with the back door and the buttery | 2, 4, 6, 10, 11 | built |
 | Great cellar | 3, 4, 11 | built. One picture for all three times |
 | The empty bedroom, and the wall under its window | 4, 9 | built |
-| Hester's room | 6 | now only |
+| Hester's room | 6 | built. Now only |
 | Roof | 4, 9 | built |
-| Ravine and what is under it | 5 | now only |
+| Ravine and what is under it | 5 | built. Now only |
 | The other house | 9 | the rooms above in another light |
 | The ruin where the diary is found | prologue, 11 | one picture |
 
@@ -88,17 +88,20 @@ The only siege in the game. Tonight it will come at every way in, and a hundred 
 **Cost:** the rose goes with the pipe, after eleven years. "It will come again from the root. They do."
 **Full plan:** `wind-scene.md`.
 
-### 5. The ravine
+### 5. The ravine *(built)*
 **Rooms:** the edge of the ravine, the arched hole, the passage, the pit. **New:** no clock. What is done here is done.
 **From the book:** the arched hole, his own breath coming back to him, the round pit, fifteen candles, the water, the dog (l. 2393-2708).
 The first chapter out of reach of the clock, and it is felt. Argus does not want him to go. Fifteen candles are set round the pit, and by their light he sees the roof of it: a square of black oak, from below. It is his own trapdoor. What knocked on it had nothing to stand on. On the narrow ledge the key to the great cellar is pulled out of his waistcoat and falls. He listens, and it does not land. Then the water comes, and the candles that stand low go out.
 **Fear:** the dark, distance from home, and being glad of a dog.
+**Full plan:** `ravine-scene.md`.
 
-### 6. The household book
+### 6. The household book *(built)*
 **Rooms:** Hester's room, kitchen, study. **New:** Hester tells it.
 **From the book:** two weeks of fever, nursed by a sister he does not ask about (l. 2741-2753). She screams when he bends over her (l. 1364), and tries to get out of the house (l. 1769).
-He is unconscious, and the diary is silent. The page is hers, and so are all the words, also the names of the things under the cursor. The player clicks, and in her handwriting an unconscious man gets out of bed and does what the player clicked on. Three nights. In the first she finds out that it is not he. In the second she is asleep, something lifts the latch, and the player has to shut the house with his hands while she wakes and sees him. In the third she leaves her book open with a question in it, and asks the one who moves him. The only words the player has are things: a blind up or down, a candle lit or put out. **Here the player understands what she has seen all along, before he does.** They make a bargain, and he is never told.
+He is unconscious, and the diary is silent. The page is hers, and so are all the words, also the names of the things under the cursor. The player clicks, and in her handwriting an unconscious man gets out of bed and does what the player clicked on. Three nights. In the first she finds out that it is not he. In the second she has packed her bag and falls asleep with the bolts drawn, and the player has to shut the house with his hands, and then to stand aside when she wakes and sees him at the door. In the third she leaves her book open with a question in it, and asks the one who moves him. The only words the player has are things: two candles, a glass of water, a waistcoat, a cup. **Here the player understands what she has seen all along, before he does.** They make a bargain, and he is never told.
 **Fear:** ourselves.
+**For later chapters:** the sign that she will know it by (a cup upside down on its saucer), what she was told about the key (`keySafe`), and the advice that the player gave (`advice`).
+**Full plan:** `household-scene.md`.
 
 ### 7. The pages that are missing
 **Room:** the study, emptied by a white mist, and a shore. **New:** filling in what is gone.
