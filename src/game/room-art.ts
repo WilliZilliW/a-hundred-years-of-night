@@ -1,4 +1,5 @@
 import type { Paint, Picture } from '../engine/view/picture';
+import { PASSES_IN } from './ravine/light';
 import type { Time } from './state';
 
 export type Box = [x: number, y: number, w: number, h: number];
@@ -24,8 +25,11 @@ export const CELLAR_LIGHTS = ['still', 'a', 'a2'];
 /** Upstairs he has one candle, and on the roof a lantern. */
 export const UPSTAIRS_LIGHTS: RoomLights = { now: CELLAR_LIGHTS, before: LIGHTS.before, later: LIGHTS.later };
 
-/** The lights in the pictures of a room, if they are not those that go with the time. */
-export type RoomLights = string[] | Record<Time, string[]>;
+/** The lights in the pictures of a room, if they are not those that go with the time. Under the hill they go with the view. */
+export type RoomLights = string[] | Record<Time, string[]> | ((view: string) => string[]);
+
+/** Out on the grass there is only the day. Inside there are more lights the further he goes. */
+export const RAVINE_LIGHTS: RoomLights = (view) => LIGHTS.now.slice(0, PASSES_IN[view]?.length ?? 1);
 
 /** In the pass `swing`: the number of the column that holds the shape. The one after it holds the relief. */
 export const SHAPE_COLUMN = LIGHTS.now.length;
@@ -37,8 +41,8 @@ interface Layer {
 }
 
 /** The rows in each file, from the top. */
-export const rowsOf = (time: Time, lights: RoomLights = LIGHTS): string[] => [
-  ...(Array.isArray(lights) ? lights : lights[time]),
+export const rowsOf = (time: Time, lights: RoomLights = LIGHTS, view = ''): string[] => [
+  ...(typeof lights === 'function' ? lights(view) : Array.isArray(lights) ? lights : lights[time]),
   'relief',
 ];
 
@@ -146,7 +150,7 @@ export class RoomArt<S extends Seen> {
 
   paint(sight: S): Picture {
     const key = `${sight.view}-${sight.time}`;
-    const lit = rowsOf(sight.time, this.lights);
+    const lit = rowsOf(sight.time, this.lights, sight.view);
     const rows = key === DAY_PICTURE ? [...lit, 'day'] : lit;
     const layers: Layer[] = [];
     const base = this.images.get(key);

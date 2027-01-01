@@ -115,7 +115,10 @@ export function measured<D extends RoomLayout>(data: D) {
     return [960 + right * scale, camera.horizon - up * scale];
   }
 
-  /** A rectangle around a place as seen in a view, grown until it is easy to hit. */
+  /**
+   * A rectangle around a place as seen in a view, grown until it is easy to hit. The upper edge of the picture belongs
+   * to nobody: a click there only moves a text on.
+   */
   function areaOf(view: ViewId, places: PlaceId | PlaceId[], pad = 10): Extract<Area, { x: number }> {
     const points = [places].flat().flatMap((place) => placeBox(place).map((p) => project(view, p)));
     const grow = (values: number[], limit: number): [number, number] => {
@@ -132,10 +135,11 @@ export function measured<D extends RoomLayout>(data: D) {
       points.map((p) => p[0]),
       1920,
     );
-    const [y0, y1] = grow(
+    const [top, y1] = grow(
       points.map((p) => p[1]),
       1080,
     );
+    const y0 = Math.max(top, 16);
     return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
   }
 

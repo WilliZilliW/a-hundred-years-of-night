@@ -13,6 +13,7 @@ export interface Sight {
   wall: 'bare' | 'mine' | 'white' | 'framed' | 'lines' | 'answered' | 'twelfth';
   /** The buttery door. While she is in there the dog lies in front of it, and there is light under it. */
   door?: 'shut' | 'seated' | 'closed' | 'barred' | 'burst' | 'standing';
+  /** `drawn`: only the middle one is home. */
   bolts?: 'drawn' | 'home';
   /** The old window that the builders took out. */
   window?: 'leaded' | 'sagged';
@@ -21,7 +22,7 @@ export interface Sight {
   pencil?: boolean;
   ladle?: boolean;
   /** `guard`: she has carried her chair to the back door, and sits with her back against it. */
-  chair?: 'empty' | 'hester' | 'guard' | 'one' | 'two';
+  chair?: 'empty' | 'hester' | 'guard' | 'bare' | 'one' | 'two';
   /** How many cups there are. */
   table?: 'one' | 'two';
   plate?: boolean;
@@ -31,8 +32,12 @@ export interface Sight {
   basin?: 'none' | 'rings' | 'still' | 'dry';
   /** Over the back door, on the wire from the empty bedroom. */
   bell: 'wire' | 'hung';
-  /** The back door, a hundred years on. */
-  back?: 'shut' | 'open' | 'guarded';
+  /**
+   * The back door, a hundred years on. On Hester's second night too, with its bolts, her bag and the dog: `in` is shut,
+   * and nothing holds it. `outer`: all bolts but the middle one. `watched`: bolted, and Hester on the stairs with a
+   * candle. `felt`: she has her hand on the bolts.
+   */
+  back?: 'shut' | 'open' | 'guarded' | 'ajar' | 'in' | 'outer' | 'watched' | 'felt';
 }
 
 export function sightOf(state: State): Sight {
@@ -67,6 +72,15 @@ export function sightOf(state: State): Sight {
       bell,
       back: flags.chapter < 4 ? 'shut' : flags.agreed ? 'guarded' : 'open',
     };
+
+  // The night that Hester slept through. Her candle lights the whole room, so then it is one picture.
+  if (flags.chapter === 6) {
+    const back = ({ ajar: 'ajar', shut: 'in', outer: 'outer', home: 'felt' } as const)[flags.backDoor];
+    const seen = { view, time, wall: 'framed', door: 'barred', bell, table: 'one', basin: 'none' } as const;
+    return back === 'felt'
+      ? { ...seen, back: flags.hester === 'stairs' ? 'watched' : 'felt' }
+      : { ...seen, back, chair: 'bare' };
+  }
 
   return {
     view,

@@ -15,6 +15,10 @@ const LOOPS = [
   'drip',
   'storm',
   'leaves-far',
+  'water-far',
+  'rain',
+  'hill',
+  'river-in',
 ] as const;
 const EFFECTS = [
   'latch',
@@ -121,6 +125,58 @@ const EFFECTS = [
   'own-voice',
   'two-heels',
   'one-bolt-more',
+  'dog-pulls',
+  'rope-tied',
+  'climb',
+  'hill-breathes',
+  'match',
+  'pebble',
+  'feet-behind',
+  'dog-barks',
+  'throw-stone',
+  'candle-set',
+  'thread',
+  'wax',
+  'key-falls',
+  'round-the-pit',
+  'goes-round',
+  'howl',
+  'roar-far',
+  'roar',
+  'wave',
+  'into-water',
+  'barks-right',
+  'barks-far',
+  'hester-calls',
+  'sleeve-pulls',
+  'wades',
+  'falls-in',
+  'washed-back',
+  'wrong-hand',
+  'haul',
+  'haul-slips',
+  'nose',
+  'knocks-below',
+  'bed-creaks',
+  'blind-up',
+  'ewer-lifted',
+  'fire-hisses',
+  'her-door-locks',
+  'three-bolts-below',
+  'puff',
+  'argus-hoarse',
+  'door-past-her',
+  'stands-ajar',
+  'door-on-bag',
+  'bag-drags',
+  'leans-on-it',
+  'take-pot',
+  'bolt-greased',
+  'her-steps-down',
+  'bare-feet',
+  'feels-bolts',
+  'carrier',
+  'cup-turned',
 ] as const;
 
 export type SoundName = (typeof EFFECTS)[number];
@@ -139,7 +195,9 @@ export function loops(state: State): Record<string, number> {
   const { flags, variant, view } = state;
   if (roomOf(view) === 'cellar') return cellarLoops(state);
   if (roomOf(view) === 'upstairs') return upstairsLoops(state);
+  if (flags.chapter === 6) return herLoops(state);
   if (roomOf(view) === 'kitchen') return kitchenLoops(state);
+  if (roomOf(view) === 'ravine') return ravineLoops(state);
   const nearClock = view === 'clock' ? 1.5 : 1;
   if (variant === 'before') return { summer: 1, 'clock-far': 0.5 * nearClock };
   if (variant === 'later') return { clock: 0.9 * nearClock };
@@ -186,6 +244,38 @@ function upstairsLoops(state: State): Record<string, number> {
     ...gale(state, outside),
     'leaves-far': grown(flags) && !begun(flags) && view !== 'roof' ? 0.8 : 0,
     presence: presence(state) ? 0.8 : 0,
+  };
+}
+
+/** The nights that Hester wrote down. No clock is heard in them but the one in the study. */
+function herLoops(state: State): Record<string, number> {
+  const { flags, view } = state;
+  const room = roomOf(view);
+  if (room === 'study') return { wind: 0.5, fire: 0.8, clock: 0.6 };
+  if (room === 'kitchen')
+    return {
+      wind: flags.backDoor === 'ajar' ? 1.1 : 0.35,
+      fire: 0.9,
+      breath: presence(state) ? 0.6 : 0,
+      presence: presence(state) ? 0.7 : 0,
+    };
+  return { wind: 0.4, fire: flags.hester === 'below' ? 0 : 0.6 };
+}
+
+/** Out of doors there is water, and later rain. Inside there is hardly anything, until all of it comes at once. */
+function ravineLoops(state: State): Record<string, number> {
+  const { flags, view } = state;
+  const river = flags.river === 'in';
+  if (view === 'edge' || view === 'mouth')
+    return river
+      ? { rain: 1, 'water-far': 0, 'river-in': view === 'mouth' ? 0.9 : 0.35 }
+      : { rain: 0, 'water-far': view === 'mouth' ? 0.6 : 1, wind: 0.3, hill: view === 'mouth' ? 0.3 : 0 };
+  if (river) return { hill: 0.3, 'river-in': 1 };
+  return {
+    hill: flags.feet === 'near' ? 0.3 : view === 'passage' ? 0.7 : 1,
+    drip: flags.lights >= 1 ? 0.35 : 0,
+    presence: presence(state) ? 0.8 : 0,
+    'river-in': flags.river === 'comes' ? 0.12 : 0,
   };
 }
 

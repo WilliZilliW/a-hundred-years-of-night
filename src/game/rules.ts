@@ -1,7 +1,9 @@
 import type { Action, GameDef, GameState, Handler, HintTopic, HotspotDef } from '../engine/core/types';
 import * as cellar from './cellar';
+import * as household from './household';
 import * as kitchen from './kitchen';
 import { canTurn, canWrite, turnPage, write } from './pages';
+import * as ravine from './ravine';
 import {
   type Chapter,
   type HouseFlags,
@@ -12,6 +14,7 @@ import {
   roomOf,
   START,
   type State,
+  until,
 } from './state';
 import * as study from './study';
 import * as upstairs from './upstairs';
@@ -26,7 +29,7 @@ const emptyHands = (turn: HouseTurn) =>
 /** The whole game. A chapter is a page of the diary, and each adds its own facts and rooms to the house. */
 export const house: GameDef<HouseFlags> = {
   id: 'hundred-years',
-  version: 5,
+  version: 7,
   migrate: (saved, from) => {
     const state = saved as GameState<HouseFlags>;
     // Every version since has added a chapter, whose facts begin as in a new game. Version 1 did not have the moment in which he understands either, and
@@ -46,10 +49,12 @@ export const house: GameDef<HouseFlags> = {
   },
   hotspots: [
     ...upstairs.eveningSpots,
+    ...household.hotspots,
     ...calm([...study.hotspots, ...kitchen.hotspots]),
     ...upstairs.frontSpots,
     ...cellar.hotspots,
     ...upstairs.hotspots,
+    ...ravine.hotspots,
   ],
   items: {
     key: {
@@ -143,18 +148,23 @@ export const house: GameDef<HouseFlags> = {
         ),
       blocked: inTheRuin,
     },
+    ...ravine.items,
+    ...household.items,
   },
-  talks: { ...kitchen.talks, ...cellar.talks, ...upstairs.talks },
+  talks: { ...kitchen.talks, ...cellar.talks, ...upstairs.talks, ...ravine.talks },
   hints: [
     ...ofChapter(1, study.hints),
     ...ofChapter(2, kitchen.hints),
     ...ofChapter(3, cellar.hints),
     ...ofChapter(4, upstairs.hints),
+    ...ofChapter(5, ravine.hints),
+    ...ofChapter(6, household.hints),
   ],
   actions: {
     back: {
-      when: (s) => !isHub(s.view),
+      when: (s) => (roomOf(s.view) === 'ravine' ? ravine.backFrom(s) !== undefined : !isHub(s.view)),
       run: (turn) => {
+        if (roomOf(turn.state.view) === 'ravine') return ravine.goBack(turn);
         if (turn.state.view === 'roof') comeThroughHatch(turn);
         else turn.go({ view: HUBS[roomOf(turn.state.view)] });
         kitchen.leaveKeyhole(turn);
@@ -164,6 +174,7 @@ export const house: GameDef<HouseFlags> = {
     'turn-page': { when: canTurn, run: turnPage },
   },
   useAnything: (turn, item) => {
+    if (ravine.useAnything(turn, item) || household.useAnything(turn, item)) return;
     if (item === 'lead')
       turn.say('It is lead. It would stay where I put it, and that is all that it would do.');
     else if (item === 'ladle')
@@ -191,9 +202,12 @@ function inTheRuin(s: State): Handler<HouseFlags> | undefined {
   return s.variant === 'later' ? emptyHands : undefined;
 }
 
-/** What belongs to a quiet evening is out of reach while the house is besieged. */
+/** What belongs to a quiet evening of the first pages is out of reach while the house is besieged, and when somebody else tells of it. */
 function calm(spots: HotspotDef<HouseFlags>[]): HotspotDef<HouseFlags>[] {
-  return spots.map((spot) => ({ ...spot, when: (s) => quietly(s) && (spot.when?.(s) ?? true) }));
+  return spots.map((spot) => ({
+    ...spot,
+    when: (s) => until(5)(s) && quietly(s) && (spot.when?.(s) ?? true),
+  }));
 }
 
 /** The margin only speaks of the page that is open. */
@@ -208,6 +222,7 @@ function ofChapter(chapter: Chapter, topics: HintTopic<HouseFlags>[]): HintTopic
 
 /** Things that happen by themselves. They follow what the player does and never a clock. */
 function after(turn: HouseTurn, action: Action): void {
+  if (turn.state.flags.chapter === 6) household.afterwards(turn, action);
   if (action.type === 'hint' || turn.state.variant !== 'now' || turn.state.flags.chapter > 1) return;
   const { flags } = turn.state;
 

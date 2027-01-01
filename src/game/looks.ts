@@ -21,6 +21,7 @@ uniform vec4 uPendulum;
 uniform vec3 uPivot;
 uniform float uHangNear;
 uniform vec3 uSteamA, uSteamB, uSteamC, uDustColour;
+uniform float uRain;
 
 vec3 open(vec4 stored) {
   vec3 c = stored.rgb * stored.rgb;
@@ -147,6 +148,26 @@ float dust(vec2 uv) {
   return sum;
 }
 
+// Rain, in three sheets one behind another. Each drop is a short stroke, as a painter would put it.
+float rain(vec2 uv) {
+  float sum = 0.0;
+  for (int i = 0; i < 3; i++) {
+    float k = float(i);
+    vec2 p = stage(uv);
+    p.x += p.y * 0.17 + k * 311.0;
+    vec2 size = vec2(46.0 - 12.0 * k, 330.0 - 80.0 * k);
+    p /= size;
+    float column = floor(p.x);
+    p.y -= uTime * (3.4 - 0.5 * k) * (0.85 + 0.3 * hash(vec2(column, k)));
+    p.y += hash(vec2(column, k + 5.0)) * 9.0;
+    vec2 cell = vec2(column, floor(p.y)), f = fract(p);
+    float across = abs(f.x - 0.2 - 0.6 * hash(cell + k)) * size.x;
+    float stroke = 0.16 + 0.16 * hash(cell + 3.0);
+    sum += smoothstep(1.5, 0.3, across) * smoothstep(0.0, 0.05, f.y) * smoothstep(stroke, stroke - 0.1, f.y) * step(0.35, hash(cell + 9.0)) * (1.0 - 0.24 * k);
+  }
+  return sum;
+}
+
 float grey(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 // Holds back the brightest places, so that a table right under a candle keeps its colour.
 vec3 held(vec3 c) { return c / (1.0 + 0.4 * grey(c)); }
@@ -154,6 +175,8 @@ vec3 film(vec3 x) { return pow(clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 
 
 vec3 air(vec2 uv, vec3 light) {
   if (uDust > 0.0) light += dust(uv) * uDust * uDustColour * (0.04 + light);
+  // It takes its light from what is behind it, and is never brighter than the sky.
+  if (uRain > 0.0) light = light * (1.0 - 0.1 * uRain) + rain(uv) * uRain * (0.03 + 0.4 * light) * vec3(0.9, 0.97, 1.0);
   light += (steam(uv, uSteamA) + steam(uv, uSteamB) + steam(uv, uSteamC)) * vec3(0.95, 0.97, 1.0);
   return light;
 }
@@ -174,6 +197,8 @@ export interface Moving {
   hearth?: [x: number, y: number, w: number, h: number];
   hearthNear?: number;
   steam?: [x: number, y: number, size: number][];
+  /** How hard it rains, from 0 to 1. */
+  rain?: number;
   pendulum?: { at: Box; pivot: [number, number]; near: number; swings: boolean };
 }
 
@@ -192,8 +217,8 @@ export class LightUniforms {
   follow(state: State): void {
     this.mood.follow(state);
     this.time = paintedTime(state);
-    // Not a grain of it moves in the great cellar.
-    this.dust = roomOf(state.view) !== 'cellar';
+    // Not a grain of it moves in the great cellar, and under the hill the air is wet.
+    this.dust = !['cellar', 'ravine'].includes(roomOf(state.view));
     this.moving = this.movingIn(state);
   }
 
@@ -226,6 +251,7 @@ export class LightUniforms {
       uSteamA: steam[0] ?? [0, 0, 0],
       uSteamB: steam[1] ?? [0, 0, 0],
       uSteamC: steam[2] ?? [0, 0, 0],
+      uRain: this.moving.rain ?? 0,
       uDust: this.dust ? { before: 0.5, now: 2.2, later: 0.35 }[this.time] : 0,
       uDustColour: { before: [1, 0.95, 0.8], now: [1, 0.7, 0.4], later: [1, 1, 1] }[this.time],
       // 0 before, 1 now, 2 later: the painting has another age in each.

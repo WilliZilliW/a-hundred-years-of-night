@@ -1,0 +1,26 @@
+import { question } from './household/questions';
+import { roomOf, type State } from './state';
+
+/** How strong the two candles and the fire are in themselves, before anything comes near them. */
+export interface Own {
+  a: number;
+  b: number;
+  fire: number;
+}
+
+const LIT: Own = { a: 1, b: 1, fire: 1 };
+
+/** Which of the lights in a room are lit. On most evenings all of them are. */
+export function strengths({ view, flags }: State): Own {
+  const room = roomOf(view);
+  if (flags.chapter === 6) {
+    // Nobody is up. There is the candle that he carries, what is left of the fires, and in the end Hester's candle.
+    if (room === 'study') return { a: 0, b: 0, fire: 1 };
+    if (room === 'kitchen') return { a: 1, b: flags.backDoor === 'home' ? 1 : 0, fire: 0.85 };
+    if (flags.hester === 'below') return { ...LIT, fire: 0 };
+    // She blew out the candles on the table when she had asked enough.
+    if (flags.watch === 'over' || (flags.watch === 'third' && !question(flags.asked)))
+      return { ...LIT, a: 0 };
+  }
+  return LIT;
+}

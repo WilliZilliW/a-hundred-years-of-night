@@ -1,4 +1,6 @@
 import { leaning } from './cellar/below';
+import { type Own, strengths } from './lights';
+import { type Lamps, lampsIn, PASSES_IN, ROUND, slowEyes } from './ravine/light';
 import { type HouseFlags, paintedTime, presence, roomOf, type State, type Time } from './state';
 import { begun } from './upstairs/state';
 
@@ -43,13 +45,31 @@ export class Mood {
   private held = 1;
   private time: Time = 'now';
   private seconds = 0;
+  /** How strong each candle and the fire are in themselves. Most are lit, and some are out. */
+  private own: Own = { a: 1, b: 1, fire: 1 };
+  private wantedOwn: Own = { a: 1, b: 1, fire: 1 };
+  private place = '';
   /** In the great cellar no flame moves, except for the one that leans. */
   private air: 'room' | 'dead' | 'breath' = 'room';
   private lean = 0;
   /** How restless the flames are. On the fourth evening there is wind in the house. */
   private gust = 1;
+  /** Under the hill every light has a strength of its own. `lamps` is how they are, and `wantedLamps` how they will be. */
+  private lamps?: Lamps;
+  private wantedLamps?: Lamps;
+  private lampView = '';
+  /** Something goes round the pit, and each flame bows as it goes by. */
+  private circling = false;
+  private round = 0;
+  /** How far the flame in his hand leans in at the hole, before it stands up. */
+  private bent = 0;
 
   follow(state: State): void {
+    this.followLamps(state);
+    this.wantedOwn = strengths(state);
+    // In another place they have been like that for a while.
+    if (state.view !== this.place) this.own = { ...this.wantedOwn };
+    this.place = state.view;
     const time = paintedTime(state);
     const air = roomOf(state.view) !== 'cellar' ? 'room' : leaning(state) ? 'breath' : 'dead';
     // When it stands up again while he looks on, it takes its time.
@@ -57,8 +77,9 @@ export class Mood {
     this.air = air;
     this.held = 1;
     this.gust = windy(state.flags) ? (state.view === 'roof' ? 2.1 : 1.5) : 1;
-    this.wantedCandles = presence(state) ? 0.3 : 1;
-    this.wantedFire = presence(state) ? 0.7 : 1;
+    const near = presence(state) && !this.wantedLamps;
+    this.wantedCandles = near ? 0.3 : 1;
+    this.wantedFire = near ? 0.7 : 1;
     if (time !== this.time) {
       this.time = time;
       this.still = 1;
@@ -67,10 +88,47 @@ export class Mood {
     }
   }
 
+  private followLamps(state: State): void {
+    const { view } = state;
+    if (roomOf(view) !== 'ravine') {
+      this.lamps = this.wantedLamps = undefined;
+      this.circling = false;
+      this.lampView = '';
+      return;
+    }
+    const wanted = lampsIn(state);
+    const slow = slowEyes(state);
+    if (view !== this.lampView) {
+      // Another place. Only his eyes need time, and they keep what they have when he looks up from the pit.
+      const still = !slow ? wanted.still : this.seeing ? (this.lamps?.still ?? 0) : 0.12;
+      this.lamps = { ...wanted, still };
+    }
+    this.seeing = slow;
+    this.lampView = view;
+    this.wantedLamps = wanted;
+    this.circling = presence(state);
+  }
+  private seeing = false;
+
+  /** From now on something goes round the pit. The state has the last word. */
+  circle(on: boolean): void {
+    this.circling = on;
+  }
+
+  /** The flame leans inwards a little, and then it stands up. */
+  bow(): void {
+    this.bent = 1;
+  }
+
   /** Sets the light at once. It goes back to normal by itself, slowly. */
   drop(candles: number, fire = candles): void {
     this.candles = Math.min(this.candles, candles);
     this.fire = Math.min(this.fire, fire);
+  }
+
+  /** Puts out one of the lights, or lights it. The state has the last word. */
+  put(light: keyof Own, level: number): void {
+    this.wantedOwn = { ...this.wantedOwn, [light]: level };
   }
 
   /** Keeps the light down until it is let go, or until the state changes. */
@@ -85,7 +143,13 @@ export class Mood {
       from + (to - from) * (1 - Math.exp(-passed / (to < from ? 0.5 : 1.4)));
     this.candles = ease(this.candles, Math.min(this.wantedCandles, this.held));
     this.fire = ease(this.fire, Math.min(this.wantedFire, this.held));
+    for (const name of ['a', 'b', 'fire'] as const) {
+      const [from, to] = [this.own[name], this.wantedOwn[name]];
+      const time = name === 'fire' ? 0.7 : to < from ? 0.07 : 0.45;
+      this.own[name] = from + (to - from) * (1 - Math.exp(-passed / time));
+    }
 
+    if (this.lamps && this.wantedLamps) return this.underHill(seconds, passed, this.lamps, this.wantedLamps);
     if (this.time === 'later') return { ...DARK, still: this.still };
     if (this.time === 'before') {
       const cloud = 0.93 + 0.07 * waver(seconds, 0.16, 5);
@@ -94,15 +158,17 @@ export class Mood {
     if (this.air !== 'room') return this.below(seconds, passed);
     // A low flame hardly moves. That is what makes it uneasy.
     const life = Math.min(this.candles, 1);
-    const candle = (seed: number) => {
+    const candle = (seed: number, own: number) => {
       const level =
+        own *
         this.candles *
         (1 + life * this.gust * (0.05 * waver(seconds, 1.6, seed) + 0.03 * waver(seconds, 4.3, seed + 9)));
       const sway = 0.34 * waver(seconds, 0.7, seed + 3) + 0.14 * waver(seconds, 2.1, seed + 5);
       return { level, lean: Math.min(Math.max(0.5 + life * this.gust * sway, 0.02), 0.98) };
     };
-    const [a, b] = [candle(1), candle(2)];
-    const embers = this.fire * (0.88 + 0.09 * waver(seconds, 1.1, 21) + 0.05 * waver(seconds, 3.1, 22));
+    const [a, b] = [candle(1, this.own.a), candle(2, this.own.b)];
+    const embers =
+      this.own.fire * this.fire * (0.88 + 0.09 * waver(seconds, 1.1, 21) + 0.05 * waver(seconds, 3.1, 22));
     return {
       still: this.still,
       a: a.level * (1 - a.lean),
@@ -115,6 +181,52 @@ export class Mood {
         lean: lean * 2 - 1,
       })),
     };
+  }
+
+  /** Many lights, and each of them by itself. There is no draught, so they hardly move unless something goes by. */
+  private underHill(seconds: number, passed: number, lamps: Lamps, wanted: Lamps): Light {
+    for (const name of Object.keys(wanted) as (keyof Lamps)[]) {
+      const [from, to] = [lamps[name], wanted[name]];
+      const time = name === 'still' && this.seeing ? 2.6 : to < from ? 0.5 : 1.1;
+      lamps[name] = from + (to - from) * (1 - Math.exp(-passed / time));
+    }
+    this.bent *= Math.exp(-passed / 1.1);
+    this.round = this.circling ? (this.round + passed / CIRCLE) % 1 : 0;
+    const level = (name: keyof Lamps, seed: number): number => {
+      if (name === 'still') return lamps.still * this.still;
+      const alive = 1 + 0.035 * waver(seconds, 1.4, seed) + 0.02 * waver(seconds, 3.9, seed + 7);
+      return lamps[name] * alive * Math.min(this.candles, 1) * this.bowing(name);
+    };
+    const hand = level('hand', 1);
+    const niche = level('niche', 2);
+    const lean = Math.min(
+      Math.max(0.5 + 0.07 * waver(seconds, 0.6, 4) - 0.42 * Math.sin(this.bent * Math.PI), 0.02),
+      0.98,
+    );
+    const light: Light = {
+      ...DARK,
+      flames: [
+        { height: Math.sqrt(hand), lean: lean * 2 - 1 },
+        { height: Math.sqrt(niche), lean: 0.06 * waver(seconds, 0.5, 8) },
+      ],
+    };
+    const held = PASSES_IN[this.lampView] ?? ['still'];
+    const twice = held.filter((name) => name === 'hand').length === 2;
+    for (const [i, name] of held.entries()) {
+      const pass = PASSES[i];
+      if (!pass) continue;
+      const share = name === 'hand' && twice ? (pass === 'a' ? 1 - lean : lean) : 1;
+      light[pass] = (name === 'hand' ? hand : name === 'niche' ? niche : level(name, 11 + i)) * share;
+    }
+    return light;
+  }
+
+  /** How low a group of candles burns while it goes by them. */
+  private bowing(name: keyof Lamps): number {
+    const i = (ROUND as readonly string[]).indexOf(name);
+    if (!this.circling || i < 0) return 1;
+    const away = Math.abs(((this.round - (PLACE[i] ?? 0) + 1.5) % 1) - 0.5);
+    return 1 - 0.74 * Math.exp(-((away / 0.12) ** 2));
   }
 
   /** One candle, and air that does not move. What leans on the flame a hundred years on comes and goes like breath. */
@@ -132,6 +244,11 @@ export class Mood {
     };
   }
 }
+
+/** It takes as many seconds to go round the pit once, and there is no hurry in it. */
+const CIRCLE = 13;
+/** Where the groups of candles are on that way, from the passage and back to it. */
+const PLACE = [0.07, 0.3, 0.7, 0.93];
 
 const DARK: Light = { still: 0, a: 0, a2: 0, b: 0, b2: 0, fire: 0, flames: [] };
 

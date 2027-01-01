@@ -44,7 +44,8 @@ export function wrongSizes(room: string, index: Index, lights?: RoomLights): str
     if (w !== width || h !== height) wrong.push(`${file}: ${w} x ${h}, not ${width} x ${height}`);
   };
   for (const [key, { parts, swing }] of Object.entries(index)) {
-    const rows = rowsOf(key.split('-')[1] as Seen['time'], lights).length;
+    const [view, time] = key.split('-');
+    const rows = rowsOf(time as Seen['time'], lights, view).length;
     check(`oil/${key}`, 1920, 1080 * (rows + (key === DAY_PICTURE ? 1 : 0)));
     for (const [part, values] of Object.entries(parts))
       for (const [value, box] of Object.entries(values ?? {}))

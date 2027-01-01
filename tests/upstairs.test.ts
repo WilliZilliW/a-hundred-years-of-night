@@ -154,6 +154,7 @@ describe('every order of actions', () => {
     result = explore(house, (s) => s.flags.eleventhWritten, {
       limit: 2_000_000,
       from: [evening({ plateFell: true })],
+      until: (s) => s.flags.chapter > 4,
     });
     console.info(
       `${result.states} states, ${result.actions} actions, shortest way ${result.shortest?.length} actions`,

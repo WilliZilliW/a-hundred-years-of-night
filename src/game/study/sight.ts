@@ -36,6 +36,8 @@ export interface Sight {
   pendulum: 'hanging' | 'away' | 'awayHeld';
   rug: 'flat' | 'hollow';
   plate: boolean;
+  /** Hester's goose fat, on the floor by the garden door. */
+  pot?: boolean;
   /** `dark`, `near` and `face` are only ever shown for a moment, by a cue. */
   sideWindow: 'clean' | 'lights' | 'dark' | 'near' | 'face' | 'broken' | 'dirty' | 'dirtyBroken';
   /** Daylight behind the blind, while the clock runs away. */
@@ -96,6 +98,7 @@ export function sightOf(state: State): Sight {
     // The next evening the dog has gone downstairs, and so has the plate.
     rug: flags.returned && flags.chapter === 1 ? 'hollow' : 'flat',
     plate: flags.alarm === 'opened' && flags.chapter === 1,
+    ...(flags.chapter === 6 && flags.fat === 'study' && { pot: true }),
     sideWindow: held ? 'broken' : 'lights',
   };
 }
@@ -112,6 +115,7 @@ const ORDER = [
   'floor',
   'rug',
   'plate',
+  'pot',
   'pendulum',
 ] as const satisfies (keyof Sight)[];
 const ORDER_LATER = ['door', 'cabinet', 'wall', 'pendulum'] as const satisfies (keyof Sight)[];
@@ -126,6 +130,6 @@ export function partsOf(sight: Sight): [part: string, value: string][] {
     ];
   const braced = door.startsWith('boards');
   return (time === 'later' ? ORDER_LATER : ORDER)
-    .filter((part) => !(braced && (part === 'floor' || part === 'wall')))
+    .filter((part) => sight[part] !== undefined && !(braced && (part === 'floor' || part === 'wall')))
     .map((part) => [part, String(sight[part])]);
 }

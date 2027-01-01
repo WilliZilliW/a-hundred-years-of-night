@@ -17,7 +17,7 @@ export function journal({ flags, variant, view }: State): JournalPage {
         'Nineteen times she has gone up to that room, because a bell rang. I never knew. I should have liked to be somebody who would have known.',
       ],
       margin: ['It was I who rang.'],
-      footer: 'The next page is still blank. This is where the fourth chapter ends.',
+      action: { name: 'turn-page', label: 'Turn the page' },
     };
 
   const paragraphs = ['It has been quiet under the floor since last night. Now there is wind.'];

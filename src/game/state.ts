@@ -1,11 +1,13 @@
 import type { GameState, Turn } from '../engine/core/types';
 import { CELLAR, type CellarFlags } from './cellar/state';
+import { HOUSEHOLD, type HouseholdFlags } from './household/state';
 import { KITCHEN, type KitchenFlags } from './kitchen/state';
+import { RAVINE, type RavineFlags } from './ravine/state';
 import { STUDY, type StudyFlags } from './study/state';
 import { besieged, WIND, type WindFlags } from './upstairs/state';
 
 export type Time = 'before' | 'now' | 'later';
-export type Chapter = 1 | 2 | 3 | 4;
+export type Chapter = 1 | 2 | 3 | 4 | 5 | 6;
 
 /** Every fact in the house. A chapter adds its own, and those of the earlier ones stay. */
 export type HouseFlags = {
@@ -14,21 +16,41 @@ export type HouseFlags = {
 } & StudyFlags &
   KitchenFlags &
   CellarFlags &
-  WindFlags;
+  WindFlags &
+  RavineFlags &
+  HouseholdFlags;
 
 export type State = Readonly<GameState<HouseFlags>>;
 export type HouseTurn = Turn<HouseFlags>;
 
-export const START: HouseFlags = { chapter: 1, ...STUDY, ...KITCHEN, ...CELLAR, ...WIND };
+export const START: HouseFlags = {
+  chapter: 1,
+  ...STUDY,
+  ...KITCHEN,
+  ...CELLAR,
+  ...WIND,
+  ...RAVINE,
+  ...HOUSEHOLD,
+};
 
-/** The rooms, and the view from which all of each can be seen. */
-export const HUBS = { study: 'room', kitchen: 'kitchen', cellar: 'cellar', upstairs: 'bedroom' } as const;
+/** The rooms, and the view from which all of each can be seen. The ravine is no room, and has to be walked through step by step. */
+export const HUBS = {
+  study: 'room',
+  kitchen: 'kitchen',
+  cellar: 'cellar',
+  upstairs: 'bedroom',
+  ravine: 'edge',
+  household: 'hers',
+} as const;
 export type RoomId = keyof typeof HUBS;
 
-const VIEWS: Record<Exclude<RoomId, 'study'>, string[]> = {
+/** No two rooms may have a view of the same name. */
+export const VIEWS: Record<Exclude<RoomId, 'study'>, string[]> = {
   kitchen: ['kitchen', 'butterydoor', 'backdoor', 'whitewall', 'buttery'],
   cellar: ['cellar', 'trap', 'stones'],
   upstairs: ['bedroom', 'ledge', 'roof'],
+  ravine: ['edge', 'mouth', 'passage', 'behind', 'pit', 'narrow', 'above', 'dark'],
+  household: ['hers', 'hertable'],
 };
 
 export function roomOf(view: string): RoomId {
@@ -43,8 +65,13 @@ export const paintedTime = ({ view, variant }: State): Time =>
 export const isHub = (view: string): boolean => HUBS[roomOf(view)] === view;
 
 /** Something is really there. The candles sink, and only then. */
-export function presence({ variant, flags }: State): boolean {
+export function presence({ view, variant, flags }: State): boolean {
   if (variant !== 'now') return false;
+  // Something stands outside, and the door is not shut.
+  if (flags.chapter === 6)
+    return flags.watch === 'second' && flags.backDoor !== 'home' && roomOf(view) === 'kitchen';
+  // Under the hill they do not all sink. They bow one after another, where it goes by.
+  if (flags.chapter === 5) return flags.river === 'comes' && (view === 'pit' || view === 'above');
   if (flags.chapter === 4) return besieged(flags);
   if (flags.chapter === 3) return flags.lid === 'loose';
   if (flags.chapter === 2) return flags.breath === 'theirs' || flags.voice === 'asked';

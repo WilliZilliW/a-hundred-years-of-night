@@ -1,6 +1,8 @@
 import { openThird } from './cellar';
+import { openSixth } from './household';
 import { openSecond } from './kitchen/evening';
 import { heardVoice } from './kitchen/state';
+import { openFifth } from './ravine';
 import { type Chapter, type HouseFlags, type HouseTurn, roomOf, type State } from './state';
 import { openFourth } from './upstairs/evening';
 
@@ -18,6 +20,10 @@ const PAGES: Record<Chapter, Page> = {
   2: { over: heardVoice, written: 'ninthWritten', open: openSecond },
   3: { over: (f) => f.quiet, written: 'tenthWritten', open: openThird },
   4: { over: (f) => f.night === 'over', written: 'eleventhWritten', open: openFourth },
+  // It stops by itself, out on the grass, in the middle of a word.
+  5: { over: () => false, written: 'nineteenthWritten', open: openFifth },
+  // These nights are in another book, and she writes them herself.
+  6: { over: () => false, written: 'sixthWritten', open: openSixth },
 };
 
 /** The page that is waiting to be written, wherever he is. */
