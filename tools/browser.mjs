@@ -68,6 +68,31 @@ export const START = {
   agreed: false,
   night: 'none',
   eleventhWritten: false,
+  rope: 'coil',
+  sleeve: 'free',
+  echo: 'none',
+  feet: 'none',
+  fathom: false,
+  lights: 0,
+  cellarKey: 'pocket',
+  squareSeen: false,
+  river: 'low',
+  way: 0,
+  haul: 0,
+  nineteenthWritten: false,
+  watch: 'none',
+  risen: false,
+  hester: 'chair',
+  yard: false,
+  ewer: 'stand',
+  backDoor: 'ajar',
+  fat: 'study',
+  asked: 0,
+  pocket: false,
+  advice: 'none',
+  keySafe: 'none',
+  sign: false,
+  sixthWritten: false,
 };
 
 /** Everything done except the last prop. */
@@ -143,6 +168,52 @@ export const FOURTH = {
   tenthWritten: true,
 };
 
+/** The afternoon of the fifth page, before he has gone down. */
+export const FIFTH = {
+  ...FOURTH,
+  chapter: 5,
+  eveMet: true,
+  doorSeen: true,
+  glassSeen: true,
+  openSeen: true,
+  word: 'door',
+  lump: 'back',
+  rose: 'planted',
+  bell: 'hung',
+  bellHeard: true,
+  agreed: true,
+  night: 'over',
+  eleventhWritten: true,
+};
+
+/** The night of the sixth page, before the other book is opened. */
+export const SIXTH = {
+  ...FIFTH,
+  rope: 'end',
+  sleeve: 'let-go',
+  echo: 'known',
+  feet: 'past',
+  fathom: true,
+  lights: 4,
+  cellarKey: 'lost',
+  squareSeen: true,
+  river: 'in',
+  way: 4,
+  haul: 2,
+  nineteenthWritten: true,
+};
+
+const HERS = { ...SIXTH, chapter: 6 };
+/** Hester's three nights, each from its beginning. */
+export const NIGHTS = {
+  first: { ...HERS, watch: 'first' },
+  second: { ...HERS, watch: 'second', risen: true, hester: 'door' },
+  third: { ...HERS, watch: 'third', risen: true, hester: 'table', backDoor: 'home', fat: 'used' },
+};
+
+/** He stands at the pit, and Argus is with him. */
+export const UNDER = { ...FIFTH, rope: 'oak', sleeve: 'let-go', echo: 'known', feet: 'past', fathom: true };
+
 /**
  * Opens this game in a browser, see the engine for what can be done with it. With `flags` it begins in the middle:
  * they are changes to a new game, and `place` says where he is and what he carries.
@@ -153,7 +224,7 @@ export function openGame(url, { settings = {}, flags, place = {}, ...window } = 
   if (flags) {
     const { items = [], ...at } = place;
     const state = { view: 'room', variant: 'now', items, talk: null, counts: {}, hints: {}, ...at, flags: { ...START, ...flags } };
-    stored['hundred-years.save.auto'] = { game: 'hundred-years', version: 5, state };
+    stored['hundred-years.save.auto'] = { game: 'hundred-years', version: 7, state };
   }
   return open(url, { ...window, stored });
 }

@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { ALMOST, EVENING, FOURTH, openGame, THIRD } from './browser.mjs';
+import { ALMOST, EVENING, FIFTH, FOURTH, NIGHTS, openGame, THIRD, UNDER } from './browser.mjs';
 
 /**
  * Takes pictures of the game in every view and time.
@@ -76,6 +76,55 @@ for (const [night, view] of [
   ['over', 'kitchen'],
 ])
   scenes[`fourth-night-${night}-${view}`] = { flags: { ...prepared, night }, place: { view } };
+
+const wave = { ...UNDER, lights: 4, squareSeen: true, cellarKey: 'lost', river: 'in' };
+for (const [name, view, flags] of [
+  ['first', 'edge', FIFTH],
+  ['tied', 'edge', { ...FIFTH, rope: 'oak' }],
+  ['first', 'mouth', { ...FIFTH, rope: 'oak', sleeve: 'let-go', echo: 'heard' }],
+  ['lit', 'mouth', { ...UNDER, feet: 'none' }],
+  ['first', 'passage', { ...UNDER, feet: 'none' }],
+  ['first', 'behind', { ...UNDER, feet: 'near' }],
+  ['dog', 'passage', UNDER],
+  ['first', 'pit', UNDER],
+  ['two', 'pit', { ...UNDER, lights: 1 }],
+  ['one', 'narrow', { ...UNDER, lights: 1 }],
+  ['three', 'narrow', { ...UNDER, lights: 2 }],
+  ['fourteen', 'pit', { ...UNDER, lights: 3 }],
+  ['fourteen', 'passage', { ...UNDER, lights: 3 }],
+  ['fifteen', 'passage', { ...UNDER, lights: 4 }],
+  ['fifteen', 'pit', { ...UNDER, lights: 4 }],
+  ['round', 'pit', { ...UNDER, lights: 4, squareSeen: true, river: 'comes' }],
+  ['round', 'above', { ...UNDER, lights: 4, squareSeen: true, river: 'comes' }],
+  ['river', 'pit', wave],
+  ['river', 'dark', { ...wave, way: 1 }],
+  ['river', 'mouth', { ...wave, way: 4 }],
+  ['tied', 'mouth', { ...wave, way: 4, rope: 'dog' }],
+  ['river', 'edge', { ...wave, way: 4, rope: 'dog' }],
+  ['safe', 'edge', { ...wave, way: 4, rope: 'turn', nineteenthWritten: true }],
+])
+  scenes[`fifth-${view}-${name}`] = { flags, place: { view } };
+
+const { first, second, third } = NIGHTS;
+for (const [name, view, flags] of [
+  ['first', 'hers', first],
+  ['window', 'hers', { ...first, risen: true, hester: 'window', yard: true }],
+  ['taken', 'hers', { ...first, risen: true, hester: 'window', yard: true, ewer: 'carried' }],
+  ['carried', 'hers', { ...first, risen: true, ewer: 'carried' }],
+  ['alone', 'hers', { ...first, risen: true, hester: 'below', ewer: 'poured' }],
+  ['second', 'hers', second],
+  ['study', 'room', second],
+  ['ajar', 'kitchen', second],
+  ['shut', 'kitchen', { ...second, backDoor: 'shut' }],
+  ['outer', 'kitchen', { ...second, backDoor: 'outer', fat: 'carried' }],
+  ['watched', 'kitchen', { ...second, backDoor: 'home', fat: 'used', hester: 'stairs' }],
+  ['felt', 'kitchen', { ...second, backDoor: 'home', fat: 'used', hester: 'backdoor' }],
+  ['third', 'hers', third],
+  ['asking', 'hertable', third],
+  ['sign', 'hertable', { ...third, asked: 9, sign: true }],
+  ['asked', 'hers', { ...third, asked: 10, sign: true }],
+])
+  scenes[`sixth-${view}-${name}`] = { flags, place: { view } };
 
 const matches = (name) => wanted.split(',').some((w) => (w.endsWith('*') ? name.startsWith(w.slice(0, -1)) : name === w));
 const names = Object.keys(scenes).filter((name) => !wanted || matches(name));

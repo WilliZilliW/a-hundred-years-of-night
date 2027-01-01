@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { ALMOST, FOURTH, inTurns, openGame, START, THIRD } from './browser.mjs';
+import { ALMOST, FIFTH, FOURTH, inTurns, openGame, SIXTH, START, THIRD } from './browser.mjs';
 
 /**
  * Plays the whole game with a mouse and saves pictures on the way. Every chapter has a browser of its own and they
@@ -322,6 +322,137 @@ const chapters = {
       await game.settle();
       await shot('fourth-page-written');
       if (!(await game.state()).flags.eleventhWritten) throw new Error('The fourth page was not written');
+    },
+  },
+  ravine: {
+    from: { flags: { ...FIFTH, chapter: 4 } },
+    async play(game, shot) {
+      await open(game);
+      await game.begin();
+      await game.settle();
+      await game.spot('diary');
+      await game.tap('.journal-panel .main');
+      await game.settle(40_000);
+      await shot('the-ravine');
+      await game.spot('house-far', 'argus-edge', 'hold:rope', 'ash', 'hold:rope', 'oak');
+      await shot('rope-on-the-oak');
+      await game.spot('hole');
+      await shot('argus-has-the-sleeve');
+      await game.say(1, 3);
+      await game.leaveTalk();
+      await shot('the-word');
+      await game.spot('hole');
+      await shot('the-hole');
+      await game.spot('dark-inside', 'dark-inside', 'hold:candles', 'dark-inside');
+      await shot('the-flame-stands');
+      await game.spot('dark-inside');
+      await shot('passage');
+      await game.spot('prints', 'passage-niche', 'onward');
+      await shot('two-lights');
+      await game.spot('two-lights');
+      await shot('argus-is-back');
+      await game.spot('onward');
+      await shot('pit');
+      await game.spot('void', 'hold:candles', 'near-niches');
+      await shot('pit-two-candles');
+      await game.spot('to-ledge');
+      await shot('ledge');
+      await game.spot('tooth', 'hold:candles', 'ledge-niche');
+      await shot('ledge-candle');
+      await game.spot('round');
+      await shot('pit-fourteen');
+      await game.spot('roof-above', 'argus-pit', 'pit-out');
+      await shot('passage-wet');
+      await game.spot('hold:candle', 'passage-niche');
+      await shot('fifteen');
+      await game.spot('onward');
+      await shot('the-eyes-open');
+      await game.spot('roof-above');
+      await game.settle(60_000);
+      await shot('the-square');
+      await game.spot('back');
+      await shot('it-goes-round');
+      await game.spot('pit-out');
+      await game.settle(40_000);
+      await shot('the-lake-comes-in');
+      await game.spot('pit-out-wet');
+      await shot('dark');
+      await game.spot('listen', 'bark-left', 'bark-right');
+      await game.settle(40_000);
+      await shot('dark-voice');
+      await game.spot('hester-hand', 'bark-ahead');
+      await shot('dark-sleeve');
+      await game.spot('by-the-sleeve');
+      await game.settle(40_000);
+      await shot('rain');
+      await game.spot('rope-in', 'rope-in', 'hold:rope-end', 'argus-mouth');
+      await shot('argus-on-the-rope');
+      await game.spot('rope-in');
+      await shot('up-in-the-rain');
+      await game.spot('rope-over-edge', 'oak', 'rope-over-edge', 'rope-over-edge', 'rope-over-edge');
+      await game.settle(40_000);
+      await shot('fifth-page');
+      if (!(await game.state()).flags.nineteenthWritten) throw new Error('The fifth page was not written');
+      await game.press('Escape');
+      await game.settle();
+      await shot('both-safe');
+    },
+  },
+  household: {
+    from: { flags: SIXTH, place: { view: 'edge' } },
+    async play(game, shot) {
+      await open(game);
+      await game.begin();
+      await game.settle();
+      await game.press('j');
+      await game.tap('.journal-panel .main');
+      await game.settle(60_000);
+      await shot('the-other-book');
+      await game.spot('ewer', 'sampler', 'argus-basket', 'her-door');
+      await shot('he-is-up');
+      await game.spot('her-blind');
+      await shot('at-the-window');
+      await game.spot('ewer');
+      await shot('took-the-ewer');
+      await game.spot('wardrobe');
+      await shot('back-in-her-chair');
+      await game.spot('hold:ewer', 'her-fire');
+      await game.settle(40_000);
+      await shot('alone');
+      await game.spot('her-book');
+      await game.settle(60_000);
+      await shot('second-night');
+      await game.spot('her-book-open', 'me-door', 'her-door-out');
+      await shot('the-door-is-ajar');
+      await game.spot('back-door', 'her-bag-ajar');
+      await shot('the-bag-is-in');
+      await game.spot('back-door', 'back-door');
+      await shot('two-bolts');
+      await game.spot('argus-back-door', 'up-to-study');
+      await shot('the-pot');
+      await game.spot('his-clock', 'his-diary', 'goose-fat', 'down-to-kitchen', 'hold:fat', 'back-door');
+      await game.settle(40_000);
+      await shot('hester-with-the-poker');
+      await game.spot('me-stairs', 'back-door', 'kitchen-hearth');
+      await game.settle(60_000);
+      await shot('third-night');
+      await game.spot('her-table');
+      await shot('her-table');
+      await game.spot('word-right', 'word-left', 'word-right', 'word-left', 'word-left', 'word-right', 'word-left');
+      await shot('where-is-the-key');
+      await game.spot('word-waistcoat', 'word-glass', 'word-left', 'word-right');
+      await shot('something-the-wind-would-not-do');
+      await game.spot('word-cup');
+      await game.settle(40_000);
+      await shot('agreed');
+      await game.spot('her-bed');
+      await game.settle(40_000);
+      await shot('sixth-page');
+      const { flags } = await game.state();
+      if (!flags.sixthWritten || !flags.sign) throw new Error('The sixth page was not written');
+      await game.press('Escape');
+      await game.settle();
+      await shot('her-book-is-shut');
     },
   },
 };

@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { flashesIn } from '../src/engine/tools/film.mjs';
-import { ALMOST, EVENING, FOURTH, openGame, THIRD } from './browser.mjs';
+import { ALMOST, EVENING, FIFTH, FOURTH, NIGHTS, openGame, THIRD, UNDER } from './browser.mjs';
 
 /**
  * Measures real frames against the rule that nothing may flash more than three times in a second.
@@ -36,6 +36,18 @@ const scenes = {
   'pipe-falls': { flags: { ...prepared, night: 'climb' }, place: { view: 'bedroom' }, spot: 'night-window' },
   'rings-three-times': { flags: { ...prepared, night: 'voice' }, place: { view: 'bedroom' }, spot: 'night-crank' },
   'on-the-roof': { flags: prepared, place: { view: 'roof' } },
+  'feet-behind': { flags: { ...FIFTH, rope: 'oak', sleeve: 'let-go', echo: 'known' }, place: { view: 'passage', items: ['candles', 'candle'] }, spot: 'onward' },
+  'argus-leaps': { flags: { ...UNDER, fathom: false, feet: 'near' }, place: { view: 'behind', items: ['candles', 'candle'] }, spot: 'two-lights' },
+  'goes-round': { flags: { ...UNDER, lights: 4 }, place: { view: 'pit' }, spot: 'roof-above' },
+  'keeps-going-round': { flags: { ...UNDER, lights: 4, squareSeen: true, river: 'comes' }, place: { view: 'pit' } },
+  'the-wave': { flags: { ...UNDER, lights: 4, squareSeen: true, river: 'comes' }, place: { view: 'pit' }, spot: 'pit-out' },
+  'in-the-dark': { flags: { ...UNDER, lights: 4, squareSeen: true, river: 'in', way: 1 }, place: { view: 'dark' }, spot: 'bark-right' },
+  rain: { flags: { ...UNDER, lights: 4, squareSeen: true, river: 'in', way: 4, rope: 'dog' }, place: { view: 'edge' } },
+  'pours-it-out': { flags: { ...NIGHTS.first, risen: true, ewer: 'carried' }, place: { view: 'hers', items: ['ewer'] }, hold: 'ewer', spot: 'her-fire' },
+  'she-comes-up': { flags: { ...NIGHTS.first, risen: true, hester: 'below', ewer: 'poured' }, place: { view: 'hers' }, spot: 'her-book' },
+  'the-last-bolt': { flags: { ...NIGHTS.second, backDoor: 'outer', fat: 'carried' }, place: { view: 'kitchen', items: ['fat'] }, hold: 'fat', spot: 'back-door' },
+  'stands-aside': { flags: { ...NIGHTS.second, backDoor: 'home', fat: 'used', hester: 'stairs' }, place: { view: 'kitchen' }, spot: 'kitchen-hearth' },
+  'says-yes': { flags: NIGHTS.third, place: { view: 'hertable' }, spot: 'word-left' },
   'nothing-answers': { flags: { ...met, pair: 'held', ring: true, chisel: 'returned' }, place: { view: 'room' }, spot: 'to-kitchen' },
 };
 /** `SCENES=clock-runs` measures only some of them. */
