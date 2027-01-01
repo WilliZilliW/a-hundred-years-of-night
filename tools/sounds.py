@@ -2169,6 +2169,205 @@ def cup_turned(rng):
     return room(out, rng, 0.4, 0.14)
 
 
+def a_wave(rng, length, low=160, high=2600):
+    """One wave on fine sand: it comes in, falls, and draws back. One side is a little later than the other."""
+    t = seconds(length)
+    sides = []
+    for lag in (0.0, 0.16):
+        u = np.clip((t - lag) / (length - lag), 0, 1)
+        come = np.exp(-(((u - 0.36) / 0.15) ** 2))
+        back = np.exp(-(((u - 0.68) / 0.17) ** 2))
+        low_part = band(noise(length, rng), 45, 210) * come * 1.5
+        fall = band(noise(length, rng), low, high) * come ** 1.4 * 0.5
+        hiss = band(noise(length, rng), 1500, 6800) * back * 0.22 * (0.75 + 0.25 * smooth_random(length, 18, rng))
+        sides.append(low_part + fall + hiss)
+    return wide(*sides)
+
+
+def sea(rng):
+    """It is asleep. Four long waves, and no two of them alike."""
+    length = 34
+    out = np.zeros((2, int(length * RATE)))
+    at = -3.0
+    while at < length - 1:
+        one = a_wave(rng, rng.uniform(8.0, 9.6), 140, rng.uniform(1500, 2400)) * rng.uniform(0.75, 1.0)
+        i = max(int(at * RATE), 0)
+        one = one[:, max(int(-at * RATE), 0) :][:, : out.shape[1] - i]
+        out[:, i : i + one.shape[1]] += one
+        at += rng.uniform(6.6, 7.6)
+    for side in out:
+        side += band(noise(length, rng), 60, 420) * 0.07
+    return loop(out, 3)
+
+
+def sea_turns(rng):
+    """Heard through a wall, and then not quite so much of a wall."""
+    x = a_wave(rng, 5.2, 130, 1500)
+    return np.stack([band(side, 40, 1100) for side in x])
+
+
+def mist_gives(rng):
+    """Nothing breaks. There is a breath, and the room is a little larger than before."""
+    length = 3.2
+    t = seconds(length)
+    shape = np.sin(np.pi * np.clip(t / length, 0, 1)) ** 2
+    sides = []
+    for k in range(2):
+        air = band(noise(length, rng), 260, 1500) * shape * 0.3
+        tone = sum(np.sin(2 * np.pi * f * (1 + 0.0006 * k) * t + k) * g for f, g in ((174, 0.5), (261, 0.28), (349, 0.16))) * shape ** 1.5 * 0.09
+        sides.append(air + tone)
+    return hall(sum(sides) / 2, rng, 0.5, 2.6, 2400)
+
+
+def says(rng, tune, air=0.55, low=220, high=3800):
+    """Only the tune of what somebody says, and the breath round it."""
+    out = np.zeros(int((max(at + long for at, long, *_ in tune) + 0.5) * RATE))
+    for at, long, a, b, mouth in tune:
+        put(out, voice(rng, long, (a, b), mouth, air), at, 1.0)
+    return band(out, low, high)
+
+
+WELL = (560, 1250, 2650)
+
+
+def well(rng):
+    """One word, and it goes up at the end. It is on the other side of oak."""
+    x = says(rng, ((0.05, 0.62, 214, 268, WELL),), 0.3)
+    return behind(x, rng, 900, 0.35)
+
+
+def tail(rng):
+    """He has not got much of one."""
+    out = np.zeros(int(1.5 * RATE))
+    for at, gain in ((0.1, 1.0), (0.52, 0.8)):
+        put(out, knock(rng, 1.5, 0.35, 0.3), at, gain)
+        put(out, band(noise(0.16, rng), 300, 2600) * np.exp(-seconds(0.16) / 0.04), at - 0.02, 0.12 * gain)
+    return room(band(out, 60, 2400), rng, 0.5, 0.18)
+
+
+def door_goes(rng):
+    """Three boards, two props, three bolts and a stone, all of them very far off at once. And then the sea is in the room."""
+    length = 5.6
+    out = np.zeros(int(length * RATE))
+    for at, make_one, gain in ((0.05, knock(rng, 1.6, 0.6), 0.9), (0.22, knock(rng, 1.9, 0.6), 0.8), (0.4, knock(rng, 1.4, 0.6), 0.7), (0.62, iron(rng, 1.3, 0.8), 0.35), (0.8, iron(rng, 1.1, 0.8), 0.3), (0.96, iron(rng, 1.5, 0.8), 0.25), (1.25, stone(rng, 1.3), 0.7)):
+        put(out, make_one, at, gain)
+    far = hall(band(out, 60, 1300), rng, 0.9, 3.0, 1500)
+    wave = a_wave(rng, 5.4, 160, 3000) * 1.6
+    total = np.zeros((2, max(far.shape[1], int(1.1 * RATE) + wave.shape[1])))
+    total[:, : far.shape[1]] += far / (np.max(np.abs(far)) + 1e-9)
+    i = int(1.1 * RATE)
+    total[:, i : i + wave.shape[1]] += wave / np.max(np.abs(wave)) * 1.1
+    return total
+
+
+def over_water(x, rng):
+    """There is no wall out there to give anything back. It is only very far, and quite near."""
+    x = band(x, 260, 3400)
+    later = np.concatenate([np.zeros(int(0.011 * RATE)), x])[: len(x)]
+    left, right = x + later * 0.4, later + x * 0.35
+    return wide(left, right) + 0.16 * hall(x, rng, 1.0, 2.4, 2600)[:, : len(x)]
+
+
+def she_speaks(rng):
+    """Her voice, as one remembers a voice: the tune of it, and not the words."""
+    tune = (
+        (0.05, 0.15, 262, 276, (380, 2250, 2950)),
+        (0.24, 0.13, 280, 268, (560, 1750, 2700)),
+        (0.4, 0.2, 264, 250, (430, 1900, 2800)),
+        (0.68, 0.14, 246, 262, (520, 1150, 2600)),
+        (0.86, 0.46, 272, 226, (640, 1350, 2700)),
+    )
+    return over_water(np.concatenate([says(rng, tune, 0.7), np.zeros(int(0.5 * RATE))]), rng)
+
+
+def she_laughs(rng):
+    """One of them out there, and one of them here, who is out of practice."""
+    hers = np.zeros(int(3.2 * RATE))
+    at = 0.05
+    for i in range(6):
+        long = 0.13 + 0.008 * i
+        put(hers, voice(rng, long, (352 - 15 * i, 300 - 14 * i), (700, 1500, 2800), 0.75), at, 0.9 - 0.1 * i)
+        at += long + 0.055
+    his = np.zeros(int(3.2 * RATE))
+    at = 0.85
+    for i in range(5):
+        long = 0.14 + 0.014 * i
+        put(his, voice(rng, long, (138 - 4 * i, 112 - 3 * i), (560, 1150, 2400), 0.9), at, 0.7 - 0.06 * i)
+        at += long + 0.09
+    return over_water(hers, rng) + 0.75 * wide(band(his, 90, 2300), band(his, 90, 2300))
+
+
+def pin_out(rng):
+    """Tortoiseshell leaves paper. It has been there for forty years, and it makes very little of it."""
+    out = np.zeros(int(1.1 * RATE))
+    put(out, band(noise(0.3, rng), 2300, 7800) * np.hanning(int(0.3 * RATE)) ** 1.5, 0.05, 0.3)
+    put(out, knock(rng, 0.22, 1.2, 0.08), 0.36, 0.55)
+    return wide(out, out * 0.92)
+
+
+def touch(rng):
+    """Wool, and something that closes on it."""
+    out = np.zeros(int(1.5 * RATE))
+    put(out, band(noise(0.55, rng), 260, 2100) * np.abs(band(noise(0.55, rng), 12, 70)) * 4 * np.hanning(int(0.55 * RATE)), 0.03, 0.7)
+    put(out, band(noise(0.25, rng), 400, 1500) * np.hanning(int(0.25 * RATE)) ** 2, 0.7, 0.14)
+    return wide(out, out * 0.8)
+
+
+def strikes_five(rng):
+    """The clock of the study, with nothing round it."""
+    out = np.zeros(int(8.4 * RATE))
+    put(out, band(noise(0.5, rng), 500, 3800) * np.linspace(0.2, 1, int(0.5 * RATE)) * 0.08, 0.0)
+    partials = np.array([1, 1.19, 1.5, 2.0, 2.74, 3.0, 4.1, 5.4])
+    for i in range(5):
+        hit = np.zeros(int(4.0 * RATE))
+        n = int(0.003 * RATE)
+        hit[:n] = rng.standard_normal(n) * np.hanning(n)
+        put(out, modes(hit, 412 * partials, 1.5 / partials**0.75, [0.8, 0.5, 0.35, 0.8, 0.25, 0.3, 0.16, 0.1]), 0.55 + i * 1.22)
+    return hall(out, rng, 0.12, 2.8, 2600)
+
+
+def years_of_rain(rng):
+    """A hundred years of it in four seconds: it does not beat any more, it is one long breath."""
+    length = 5.0
+    t = seconds(length)
+    shape = smooth_up(t / 1.2) * (1 - smooth_up((t - 3.3) / 1.6))
+    sides = []
+    for _ in range(2):
+        x = band(noise(length, rng), 700, 7000) * (0.3 + 0.12 * smooth_random(length, 4, rng))
+        x += band(noise(length, rng), 90, 420) * (0.35 + 0.15 * smooth_random(length, 3, rng))
+        sides.append(x * shape)
+    return wide(*sides)
+
+
+def smooth_up(u):
+    u = np.clip(u, 0, 1)
+    return u * u * (3 - 2 * u)
+
+
+def paper_strip(rng):
+    """Dry, and so old that one holds one's breath."""
+    out = np.zeros(int(0.8 * RATE))
+    put(out, grains(rng, 0.4, 90, 2200, 9000, 0.0016), 0.02, 0.8)
+    put(out, band(noise(0.22, rng), 900, 4200) * np.hanning(int(0.22 * RATE)) ** 1.5, 0.32, 0.18)
+    return wide(out, out * 0.9)
+
+
+def leaf_whole(rng):
+    out = np.zeros(int(1.9 * RATE))
+    for i in range(5):
+        put(out, band(noise(0.16, rng), 900, 4600) * np.hanning(int(0.16 * RATE)) ** 1.5, 0.05 + i * 0.2 + rng.uniform(-0.03, 0.03), 0.3)
+        put(out, grains(rng, 0.14, 60, 2200, 9000, 0.0016), 0.06 + i * 0.2, 0.5)
+    put(out, band(noise(0.3, rng), 160, 1100) * np.exp(-seconds(0.3) / 0.04), 1.2, 0.3)
+    return wide(out, out * 0.92)
+
+
+def pen_down(rng):
+    out = np.zeros(int(0.8 * RATE))
+    for at, size, gain in ((0.03, 0.34, 1.0), (0.1, 0.3, 0.4), (0.15, 0.3, 0.22)):
+        put(out, knock(rng, size, 1.1, 0.12), at, gain)
+    return wide(out, out * 0.9)
+
+
 SOUNDS = {
     "clock-loop": (clock_tick, -14, 1),
     "clock-far-loop": (lambda r: clock_tick(r, True), -15, 2),
@@ -2340,6 +2539,21 @@ SOUNDS = {
     "feels-bolts": (feels_bolts, -15, 198),
     "carrier": (carrier, -12, 199),
     "cup-turned": (cup_turned, -13, 200),
+    "sea-loop": (sea, -15, 210),
+    "sea-turns": (sea_turns, -12, 211),
+    "mist-gives": (mist_gives, -19, 212),
+    "well": (well, -12, 213),
+    "tail": (tail, -12, 214),
+    "door-goes": (door_goes, -7, 215),
+    "she-speaks": (she_speaks, -14, 216),
+    "she-laughs": (she_laughs, -12, 217),
+    "pin-out": (pin_out, -20, 218),
+    "touch": (touch, -15, 219),
+    "strikes-five": (strikes_five, -10, 220),
+    "years-of-rain": (years_of_rain, -13, 221),
+    "paper-strip": (paper_strip, -20, 222),
+    "leaf-whole": (leaf_whole, -18, 223),
+    "pen-down": (pen_down, -19, 224),
 }
 
 

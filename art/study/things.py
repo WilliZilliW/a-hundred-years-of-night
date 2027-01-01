@@ -183,6 +183,21 @@ def shelf(time):
         crumbs(BACK, (u[0] - 0.1, u[1] + 0.2), (0.3, 0.6), 0, 26, 0.02, 15, plain("leather0", LEATHERS[0], 0.5, 0, 0.3))
 
 
+def her_novel():
+    """In green cloth, on the third shelf, between two that are his. It has been pulled out a little."""
+    u, _, _ = place("shelf")
+    x, y, tall = u[0] + 0.2, 1.12, 0.235
+    for name in [o.name for o in bpy.data.objects if o.name.split(".")[0] in ("book", "gilt")]:
+        o = bpy.data.objects[name]
+        box = [BACK.matrix.inverted() @ o.matrix_world @ Vector(c) for c in o.bound_box]
+        if y - 0.01 < min(c.z for c in box) < y + 0.25 and x - 0.012 < sum(c.x for c in box) / 8 < x + 0.052:
+            bpy.data.objects.remove(o)
+    green = plain("green-cloth", (0.03, 0.12, 0.055), 0.8, 0, 0.3)
+    BACK.box("novel", (x, x + 0.038), (0.07, 0.286), (y + 0.001, y + tall), green, 0.005)
+    for t in (0.14, 0.72, 0.8):
+        BACK.box("novel", (x + 0.003, x + 0.035), (0.284, 0.2875), (y + tall * t, y + tall * t + 0.007), brass(), 0)
+
+
 def hearth(time):
     """The chimney breast, with an iron basket and what is left of the fire."""
     u, _, z = place("hearth")

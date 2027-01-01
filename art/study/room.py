@@ -38,6 +38,17 @@ def build(time, **facts):
     things.on_table(time)
     things.armchair(time)
     things.carpet(time, see.get("rug"), see.get("plate"))
+    if see.get("dog") in ("rug", "door"):
+        from hound import dog, hound
+
+        if see["dog"] == "rug":
+            dog((-1.66, 3.2), (-2.6, 3.46))
+        else:
+            # Before the door, outside the props, with his head on one side.
+            x, y, _ = RIGHT.world(0.86, 1.34, 0)
+            hound("sitting", (x, y, 0.0), math.atan2(0.6, 0.8) + 0.25, ((0.17, 0, 0.8), 0.25, -0.1), 1.0)
+    if see.get("novel"):
+        things.her_novel()
     if see.get("pot"):
         x, y, _ = place("fatPot")
         things.fat_pot((sum(x) / 2, sum(y) / 2))
