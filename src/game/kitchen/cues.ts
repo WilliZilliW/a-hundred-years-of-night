@@ -8,6 +8,7 @@ const NEXT_PAGE: Record<number, string> = {
   3: 'The eleventh of November',
   4: 'The nineteenth of November',
   5: 'Hester\u2019s household book',
+  6: 'The eleventh of December',
 };
 
 /** What is heard and seen in the second chapter. */

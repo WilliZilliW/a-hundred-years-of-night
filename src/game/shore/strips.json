@@ -1,0 +1,51 @@
+{
+  "note": "The torn leaf as he wrote it, strip by strip and line by line. An ellipsis is a word that the rain has had. `ink` is how black the ink is along the strip, from 1 to 0: it pales until he dips his pen.",
+  "a": {
+    "lines": [
+      "11 December, five in the morning. I write it down at once,",
+      "while I have it. She took the pin, and had hold of my sleeve,",
+      "and said three things. The first was that"
+    ],
+    "ink": [[0, 1], [1, 0.3]]
+  },
+  "b": {
+    "lines": [
+      "I must \u2026, before the year is out. I said that I",
+      "have paid for the house, and that I have only just got",
+      "the doors in order. She laughed, and said that"
+    ],
+    "ink": [[0, 0.3], [0.46, 0.2], [0.46, 1], [1, 0.76]]
+  },
+  "c": {
+    "lines": [
+      "I had always been good at doors. But that there are things",
+      "in that house which I shall not see to by myself, and that",
+      "I had better trust"
+    ],
+    "ink": [[0, 0.76], [1, 0.12]]
+  },
+  "d": {
+    "lines": [
+      "\u2026, who has never asked me for anything. I",
+      "thought of several people, and it was none of them. Then I",
+      "asked what I had wanted to ask for forty years: whether"
+    ],
+    "ink": [[0, 0.14], [0.28, 0.1], [0.28, 1], [0.8, 0.55], [0.8, 1], [1, 1]]
+  },
+  "e": {
+    "lines": [
+      "I should see her again. She did not answer that at once.",
+      "She looked out over the water. And then, quite quietly,",
+      "she said"
+    ],
+    "ink": [[0, 1], [1, 0.36]]
+  },
+  "f": {
+    "lines": [
+      "\u2026. And the clock struck five, and there was nothing at my",
+      "sleeve, and I was sitting in my own chair with the taste of",
+      "salt in my mouth."
+    ],
+    "ink": [[0, 0.36], [1, 0.07]]
+  }
+}

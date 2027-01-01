@@ -1,6 +1,7 @@
 import type { Point3 } from '../layout';
 import type { Moving } from '../looks';
 import type { Box } from '../room-art';
+import { mistIn } from '../shore/moving';
 import type { State, Time } from '../state';
 import { depthOf, onWall, placeBox, project, rangeOf, type ViewId } from './layout';
 
@@ -18,10 +19,11 @@ export function movingIn(state: State, hangs: (view: string, time: Time) => Box 
   const { u } = rangeOf('pendulum');
   const pivot = onWall('back', (u[0] + u[1]) / 2, 1.63, 0.2);
   const at = hangs(view, variant as Time);
+  const mist = view === 'room' ? mistIn(state) : undefined;
   return {
     flameNear: 1.3 / depthOf('room', placeBox('candleA')[0]),
     flames:
-      view === 'room' && variant === 'now'
+      view === 'room' && variant === 'now' && !(mist && flags.candlesGone)
         ? (['candleA', 'candleB'] as const).map((id) => {
             const top = placeBox(id).slice(4);
             const middle = [0, 1].map((axis) => top.reduce((sum, p) => sum + (p[axis] ?? 0), 0) / 4);
@@ -30,6 +32,7 @@ export function movingIn(state: State, hangs: (view: string, time: Time) => Box 
           })
         : [],
     steam: view === 'room' && variant === 'before' ? MUGS.map((mug) => [...project('room', mug), 42]) : [],
+    ...(mist && { mist }),
     pendulum: at && {
       at,
       pivot: project(view, pivot),

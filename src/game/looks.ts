@@ -1,6 +1,7 @@
 import type { Look, UniformValue } from '../engine/view/picture';
 import { type Mood, PASSES } from './mood';
 import { type Box, SHAPE_COLUMN } from './room-art';
+import { MIST, type Mist, NO_MIST, SEA, type Sea, towards } from './shore/weather';
 import { paintedTime, roomOf, type State, type Time } from './state';
 import { paintedCanvas } from './textures';
 
@@ -183,6 +184,7 @@ vec3 air(vec2 uv, vec3 light) {
 `;
 
 const NOWHERE = [0, 0, 0, 0];
+const NO_SEA: Sea = { swell: 0, horizon: 0 };
 /** How far the pendulum swings to each side, in radians. The clock is narrow. */
 const SWING = 0.078;
 /** The pictures of the night are a little too bright as they are. */
@@ -199,6 +201,8 @@ export interface Moving {
   steam?: [x: number, y: number, size: number][];
   /** How hard it rains, from 0 to 1. */
   rain?: number;
+  mist?: Mist;
+  sea?: Sea;
   pendulum?: { at: Box; pivot: [number, number]; near: number; swings: boolean };
 }
 
@@ -207,6 +211,11 @@ export class LightUniforms {
   private time: Time = 'now';
   private dust = true;
   private swing = 0;
+  private mist = NO_MIST;
+  private swell = 0;
+  private place = '';
+  private seconds = 0;
+  private shore = false;
 
   constructor(
     private readonly mood: Mood,
@@ -218,13 +227,26 @@ export class LightUniforms {
     this.mood.follow(state);
     this.time = paintedTime(state);
     // Not a grain of it moves in the great cellar, and under the hill the air is wet.
-    this.dust = !['cellar', 'ravine'].includes(roomOf(state.view));
+    this.dust = !['cellar', 'ravine', 'shore'].includes(roomOf(state.view));
     this.moving = this.movingIn(state);
+    const { mist = NO_MIST, sea = NO_SEA } = this.moving;
+    // In another place it has been like that for a while.
+    if (state.view !== this.place) {
+      this.mist = mist;
+      this.swell = sea.swell;
+    }
+    this.place = state.view;
+    this.shore = roomOf(state.view) === 'shore';
   }
 
   at(seconds: number): Record<string, UniformValue> {
     const light = this.mood.light(seconds);
-    const { flames = [], steam = [], hearth, pendulum } = this.moving;
+    const { flames = [], steam = [], hearth, pendulum, mist = NO_MIST, sea = NO_SEA } = this.moving;
+    const passed = Math.min(Math.max(seconds - this.seconds, 0), 0.1);
+    this.seconds = seconds;
+    this.mist = towards(this.mist, mist, passed);
+    this.swell += (sea.swell - this.swell) * (1 - Math.exp(-passed / 0.9));
+    const { level, gone, stay } = this.mist;
     const flame = (i: number) => {
       const spot = flames[i];
       const { height, lean } = light.flames[i] ?? { height: 0, lean: 0 };
@@ -232,7 +254,7 @@ export class LightUniforms {
     };
     // One second to each side. When it stops, it runs out instead of freezing in the air.
     this.swing += ((pendulum?.swings ? 1 : 0) - this.swing) * 0.03;
-    const strength = this.time === 'now' ? NIGHT : 1;
+    const strength = this.time === 'now' && !this.shore ? NIGHT : 1;
     return {
       uStill: light.still * strength,
       uA: light.a * strength,
@@ -252,10 +274,19 @@ export class LightUniforms {
       uSteamB: steam[1] ?? [0, 0, 0],
       uSteamC: steam[2] ?? [0, 0, 0],
       uRain: this.moving.rain ?? 0,
+      uMist: level,
+      uGoneA: gone.slice(0, 3),
+      uGoneB: gone.slice(3, 6),
+      uGoneC: gone.slice(6, 9),
+      uStayA: stay.slice(0, 3),
+      uStayB: stay.slice(3, 6),
+      uSea: [this.swell, sea.horizon],
       uDust: this.dust ? { before: 0.5, now: 2.2, later: 0.35 }[this.time] : 0,
       uDustColour: { before: [1, 0.95, 0.8], now: [1, 0.7, 0.4], later: [1, 1, 1] }[this.time],
       // 0 before, 1 now, 2 later: the painting has another age in each.
       uWhen: { before: 0, now: 1, later: 2 }[this.time],
+      // How much the oil has yellowed: 1 for an old painting, 0 for one that is still wet. The light of the shore is cold.
+      uBrown: this.shore ? 0.3 : { before: 0.12, now: 1, later: 1 }[this.time],
     };
   }
 }
@@ -263,10 +294,10 @@ export class LightUniforms {
 const passes = [...PASSES, 'near', 'swing'];
 
 /** The room in oil colours, the ridges of the paint and the canvas under it. The strokes themselves are in the files. */
-const PAINTED = `${SHARED}
-uniform float uWhen;
-// brown: how much the oil has yellowed, 1 for an old painting, 0 for one that is still wet.
-vec3 oil(vec2 at, vec2 uv, float brown) {
+const PAINTED = `${SHARED}${MIST}${SEA}
+uniform float uWhen, uBrown;
+vec3 oil(vec2 at, vec2 uv) {
+  float brown = uBrown;
   vec3 c = air(uv, lit(uv));
   vec4 candles = flames(at);
   c += candles.rgb * 2.6 + candles.a * vec3(1.0, 0.5, 0.16) * 0.8 + hearth(at);
@@ -321,13 +352,19 @@ vec3 wet(vec3 c, vec2 at, vec2 uv) {
 }
 
 vec3 look(vec2 at) {
-  vec2 uv = seen(at);
+  vec2 uv = swell(seen(at));
   bool fresh = uWhen < 0.5;
-  vec3 c = oil(at, uv, fresh ? 0.12 : 1.0);
+  vec3 c = glints(uv, oil(at, uv));
   float v = grey(c);
   if (uWhen > 1.5) c = mix(vec3(v), c, 0.6) * vec3(0.96, 1.0, 0.97);
   c = ridges(c, at, uv, v);
   if (uWhen > 1.5) c = cracked(c, at, v);
+  // The mist has been painted on last, with a broad brush, and only the canvas comes through it.
+  vec4 over = mist(at, uv);
+  if (over.a > 0.0) {
+    float weave = (texture2D(uExtra0, at * STAGE / 512.0).r - 0.5) * 0.16 + (texture2D(uPass8, uv).r - 0.5) * 0.3 * (1.0 - over.a);
+    c = mix(c, over.rgb * (1.0 + weave), over.a);
+  }
   c = fresh ? wet(c, at, uv) : dirty(c, at);
   return c * corners(at);
 }`,

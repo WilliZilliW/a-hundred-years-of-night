@@ -12,7 +12,9 @@ import { LightUniforms, type Moving, oilLook } from './looks';
 import { Mood } from './mood';
 import { movingIn as movingInRavine } from './ravine/moving';
 import * as ravine from './ravine/sight';
-import { CELLAR_LIGHTS, RAVINE_LIGHTS, RoomArt, UPSTAIRS_LIGHTS } from './room-art';
+import { CELLAR_LIGHTS, RAVINE_LIGHTS, RoomArt, SHORE_LIGHTS, UPSTAIRS_LIGHTS } from './room-art';
+import { movingIn as movingInShore } from './shore/moving';
+import * as shore from './shore/sight';
 import { loops, sounds } from './sounds';
 import { type HouseFlags, type RoomId, roomOf, type State } from './state';
 import { movingIn as movingInStudy } from './study/moving';
@@ -30,6 +32,7 @@ const rooms = {
   upstairs: new RoomArt<upstairs.Sight>('upstairs', upstairs.partsOf, UPSTAIRS_LIGHTS),
   ravine: new RoomArt<ravine.Sight>('ravine', ravine.partsOf, RAVINE_LIGHTS),
   household: new RoomArt<household.Sight>('household', household.partsOf),
+  shore: new RoomArt<shore.Sight>('shore', shore.partsOf, SHORE_LIGHTS),
 };
 const moving: Record<RoomId, (state: State) => Moving> = {
   study: (state) => movingInStudy(state, (view, time) => rooms.study.swing(view, time)),
@@ -38,6 +41,7 @@ const moving: Record<RoomId, (state: State) => Moving> = {
   upstairs: movingInUpstairs,
   ravine: movingInRavine,
   household: movingInHousehold,
+  shore: (state) => movingInShore(state, (view, time) => rooms.shore.swing(view, time)),
 };
 type Changes = Record<string, string | number> | undefined;
 const paint: Record<RoomId, (state: State, changes: Changes) => Picture> = {
@@ -53,13 +57,15 @@ const paint: Record<RoomId, (state: State, changes: Changes) => Picture> = {
     rooms.ravine.paint({ ...ravine.sightOf(state), ...(changes as Partial<ravine.Sight>) }),
   household: (state, changes) =>
     rooms.household.paint({ ...household.sightOf(state), ...(changes as Partial<household.Sight>) }),
+  shore: (state, changes) =>
+    rooms.shore.paint({ ...shore.sightOf(state), ...(changes as Partial<shore.Sight>) }),
 };
 const mood = new Mood();
 const light = new LightUniforms(mood, (state) => moving[roomOf(state.view)](state));
 
 export const presentation: Presentation<HouseFlags> = {
   title: 'A Hundred Years of Night',
-  tagline: 'A diary, a house, and one long night. The first six chapters.',
+  tagline: 'A diary, a house, and one long night. The first seven chapters.',
   warnings: [
     'This is a horror game. It has dread, darkness, sudden sounds and one sudden sight. There are no bright flashes.',
     'If you would rather not be startled, turn on \u201cGentler scares\u201d. You lose nothing of the story.',
@@ -94,6 +100,9 @@ export const presentation: Presentation<HouseFlags> = {
     'rope-end': icon('ravine', 'rope-end'),
     ewer: icon('household', 'ewer'),
     fat: icon('household', 'fat'),
+    novel: icon('shore', 'novel'),
+    hairpin: icon('shore', 'hairpin'),
+    leaf: icon('shore', 'leaf'),
   },
   sounds,
   loops,

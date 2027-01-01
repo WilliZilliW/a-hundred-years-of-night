@@ -38,6 +38,10 @@ export interface Sight {
   plate: boolean;
   /** Hester's goose fat, on the floor by the garden door. */
   pot?: boolean;
+  /** Argus, in the night in which the room goes away. He does not. */
+  dog?: 'rug' | 'door';
+  /** Her novel, on the third shelf. */
+  novel?: boolean;
   /** `dark`, `near` and `face` are only ever shown for a moment, by a cue. */
   sideWindow: 'clean' | 'lights' | 'dark' | 'near' | 'face' | 'broken' | 'dirty' | 'dirtyBroken';
   /** Daylight behind the blind, while the clock runs away. */
@@ -94,12 +98,18 @@ export function sightOf(state: State): Sight {
     wall: flags.keyStone === 'empty' ? 'crack' : 'plain',
     cabinet: !flags.cabinetOpen ? 'shut' : flags.planks === 'inside' ? 'full' : 'empty',
     dial: flags.ran ? 'mark' : 'tenPastTwo',
-    blind: flags.blind,
+    // Hester has been down, and has looked at the weather.
+    blind: flags.chapter === 7 && flags.mist === 'home' ? 1 : flags.blind,
     // The next evening the dog has gone downstairs, and so has the plate.
     rug: flags.returned && flags.chapter === 1 ? 'hollow' : 'flat',
     plate: flags.alarm === 'opened' && flags.chapter === 1,
     ...(flags.chapter === 6 && flags.fat === 'study' && { pot: true }),
-    sideWindow: held ? 'broken' : 'lights',
+    ...(flags.chapter === 7 && {
+      dog: flags.mist === 'rising' && flags.well !== 'none' ? 'door' : 'rug',
+      ...(flags.mist === 'rising' && { novel: true }),
+    }),
+    // She had a new pane put in while he was ill.
+    sideWindow: held && flags.chapter < 7 ? 'broken' : 'lights',
   };
 }
 
@@ -116,6 +126,8 @@ const ORDER = [
   'rug',
   'plate',
   'pot',
+  'novel',
+  'dog',
   'pendulum',
 ] as const satisfies (keyof Sight)[];
 const ORDER_LATER = ['door', 'cabinet', 'wall', 'pendulum'] as const satisfies (keyof Sight)[];

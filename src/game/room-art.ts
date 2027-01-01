@@ -10,6 +10,8 @@ export type Index = Record<
     parts: Record<string, Record<string, Box | null> | null>;
     /** The rectangle round the pendulum at rest, where there is one. */
     swing?: Box;
+    /** Where each thing is in it, if the mist has to know. */
+    masks?: boolean;
   }
 >;
 
@@ -30,6 +32,9 @@ export type RoomLights = string[] | Record<Time, string[]> | ((view: string) => 
 
 /** Out on the grass there is only the day. Inside there are more lights the further he goes. */
 export const RAVINE_LIGHTS: RoomLights = (view) => LIGHTS.now.slice(0, PASSES_IN[view]?.length ?? 1);
+
+/** On the shore there is one light, and it is not the moon. */
+export const SHORE_LIGHTS = ['still'];
 
 /** In the pass `swing`: the number of the column that holds the shape. The one after it holds the relief. */
 export const SHAPE_COLUMN = LIGHTS.now.length;
@@ -61,6 +66,7 @@ export class RoomArt<S extends Seen> {
   private readonly images = new Map<string, HTMLImageElement>();
   private readonly near = new Map<string, HTMLImageElement>();
   private readonly swings = new Map<string, HTMLImageElement>();
+  private readonly masks = new Map<string, HTMLImageElement>();
   private index: Index = {};
   private loading?: Promise<void>;
   private readonly listeners = new Set<(part: number) => void>();
@@ -104,6 +110,9 @@ export class RoomArt<S extends Seen> {
       ...Object.keys(this.index)
         .filter((name) => this.index[name]?.swing)
         .map((name) => ({ name, from: 'swing', to: this.swings })),
+      ...Object.keys(this.index)
+        .filter((name) => this.index[name]?.masks)
+        .map((name) => ({ name, from: 'masks', to: this.masks })),
     ];
     const total = queue.length;
     let done = 0;
@@ -172,7 +181,12 @@ export class RoomArt<S extends Seen> {
         ctx.drawImage(image, 0, row * h, w, h, x, y, w, h);
       });
     }
-    passes.swing = this.pendulum(key, rows, layers);
+    // The pendulum needs only the upper half of this pass. What the mist has to know lies in the lower half.
+    const masks = this.masks.get(key);
+    passes.swing = [
+      ...this.pendulum(key, rows, layers),
+      ...(masks ? [(ctx: CanvasRenderingContext2D) => ctx.drawImage(masks, 0, 540, 1920, 540)] : []),
+    ];
     const near = this.near.get(key);
     if (near) passes.near = [(ctx) => ctx.drawImage(near, 0, 0, 1920, 1080)];
     return { key: [key, day, ...used].join(' '), passes };

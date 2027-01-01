@@ -1,6 +1,7 @@
 import type { SoundFile } from '../engine/view/sound-desk';
 import { leaning } from './cellar/below';
 import { sealed } from './cellar/state';
+import { mistIn } from './shore/moving';
 import { presence, roomOf, type State } from './state';
 import { begun, grown, prepared } from './upstairs/state';
 
@@ -19,6 +20,7 @@ const LOOPS = [
   'rain',
   'hill',
   'river-in',
+  'sea',
 ] as const;
 const EFFECTS = [
   'latch',
@@ -177,6 +179,20 @@ const EFFECTS = [
   'feels-bolts',
   'carrier',
   'cup-turned',
+  'sea-turns',
+  'mist-gives',
+  'well',
+  'tail',
+  'door-goes',
+  'she-speaks',
+  'she-laughs',
+  'pin-out',
+  'touch',
+  'strikes-five',
+  'years-of-rain',
+  'paper-strip',
+  'leaf-whole',
+  'pen-down',
 ] as const;
 
 export type SoundName = (typeof EFFECTS)[number];
@@ -196,6 +212,7 @@ export function loops(state: State): Record<string, number> {
   if (roomOf(view) === 'cellar') return cellarLoops(state);
   if (roomOf(view) === 'upstairs') return upstairsLoops(state);
   if (flags.chapter === 6) return herLoops(state);
+  if (flags.chapter === 7) return shoreLoops(state);
   if (roomOf(view) === 'kitchen') return kitchenLoops(state);
   if (roomOf(view) === 'ravine') return ravineLoops(state);
   const nearClock = view === 'clock' ? 1.5 : 1;
@@ -260,6 +277,23 @@ function herLoops(state: State): Record<string, number> {
       presence: presence(state) ? 0.7 : 0,
     };
   return { wind: 0.4, fire: flags.hester === 'below' ? 0 : 0.6 };
+}
+
+/** The room gets quieter as it goes, and the sea gets nearer. The clock goes on. */
+function shoreLoops({ flags, view }: State): Record<string, number> {
+  if (view === 'leaves') return { wind: 0.12 };
+  if (roomOf(view) === 'shore') {
+    const held = flags.pin === 'hand' && flags.novel !== 'finished';
+    return { sea: held ? 0 : view === 'sea' ? 1 : 0.6, clock: view === 'sea' ? 0.35 : 0.12 };
+  }
+  if (flags.mist !== 'rising') return { wind: 0.4, rain: 0.25, fire: 0.8, clock: 0.6 };
+  const level = mistIn({ flags } as State)?.level ?? 0;
+  return {
+    wind: 0.6 * (1 - level),
+    fire: flags.hearthGone ? 0 : 0.8,
+    clock: 0.6,
+    sea: 0.12 + 0.6 * level ** 2,
+  };
 }
 
 /** Out of doors there is water, and later rain. Inside there is hardly anything, until all of it comes at once. */

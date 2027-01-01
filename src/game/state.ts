@@ -3,11 +3,12 @@ import { CELLAR, type CellarFlags } from './cellar/state';
 import { HOUSEHOLD, type HouseholdFlags } from './household/state';
 import { KITCHEN, type KitchenFlags } from './kitchen/state';
 import { RAVINE, type RavineFlags } from './ravine/state';
+import { SHORE, type ShoreFlags } from './shore/state';
 import { STUDY, type StudyFlags } from './study/state';
 import { besieged, WIND, type WindFlags } from './upstairs/state';
 
 export type Time = 'before' | 'now' | 'later';
-export type Chapter = 1 | 2 | 3 | 4 | 5 | 6;
+export type Chapter = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 /** Every fact in the house. A chapter adds its own, and those of the earlier ones stay. */
 export type HouseFlags = {
@@ -18,7 +19,8 @@ export type HouseFlags = {
   CellarFlags &
   WindFlags &
   RavineFlags &
-  HouseholdFlags;
+  HouseholdFlags &
+  ShoreFlags;
 
 export type State = Readonly<GameState<HouseFlags>>;
 export type HouseTurn = Turn<HouseFlags>;
@@ -31,6 +33,7 @@ export const START: HouseFlags = {
   ...WIND,
   ...RAVINE,
   ...HOUSEHOLD,
+  ...SHORE,
 };
 
 /** The rooms, and the view from which all of each can be seen. The ravine is no room, and has to be walked through step by step. */
@@ -41,6 +44,7 @@ export const HUBS = {
   upstairs: 'bedroom',
   ravine: 'edge',
   household: 'hers',
+  shore: 'sea',
 } as const;
 export type RoomId = keyof typeof HUBS;
 
@@ -51,6 +55,7 @@ export const VIEWS: Record<Exclude<RoomId, 'study'>, string[]> = {
   upstairs: ['bedroom', 'ledge', 'roof'],
   ravine: ['edge', 'mouth', 'passage', 'behind', 'pit', 'narrow', 'above', 'dark'],
   household: ['hers', 'hertable'],
+  shore: ['sea', 'strand', 'novel', 'leaves'],
 };
 
 export function roomOf(view: string): RoomId {
@@ -58,15 +63,16 @@ export function roomOf(view: string): RoomId {
   return 'study';
 }
 
-/** The clock does not reach the great cellar. There it is always tonight, whatever the hands say. */
+/** The clock does not reach the great cellar. There it is always tonight, whatever the hands say. And the torn leaf has been lying out for a long time. */
 export const paintedTime = ({ view, variant }: State): Time =>
-  roomOf(view) === 'cellar' ? 'now' : (variant as Time);
+  roomOf(view) === 'cellar' ? 'now' : view === 'leaves' ? 'later' : (variant as Time);
 
 export const isHub = (view: string): boolean => HUBS[roomOf(view)] === view;
 
 /** Something is really there. The candles sink, and only then. */
 export function presence({ view, variant, flags }: State): boolean {
-  if (variant !== 'now') return false;
+  // The mist is not one of them, and nor is she.
+  if (variant !== 'now' || flags.chapter === 7) return false;
   // Something stands outside, and the door is not shut.
   if (flags.chapter === 6)
     return flags.watch === 'second' && flags.backDoor !== 'home' && roomOf(view) === 'kitchen';

@@ -4,6 +4,7 @@ import * as household from './household';
 import * as kitchen from './kitchen';
 import { canTurn, canWrite, turnPage, write } from './pages';
 import * as ravine from './ravine';
+import * as shore from './shore';
 import {
   type Chapter,
   type HouseFlags,
@@ -29,7 +30,7 @@ const emptyHands = (turn: HouseTurn) =>
 /** The whole game. A chapter is a page of the diary, and each adds its own facts and rooms to the house. */
 export const house: GameDef<HouseFlags> = {
   id: 'hundred-years',
-  version: 7,
+  version: 8,
   migrate: (saved, from) => {
     const state = saved as GameState<HouseFlags>;
     // Every version since has added a chapter, whose facts begin as in a new game. Version 1 did not have the moment in which he understands either, and
@@ -55,6 +56,7 @@ export const house: GameDef<HouseFlags> = {
     ...cellar.hotspots,
     ...upstairs.hotspots,
     ...ravine.hotspots,
+    ...shore.hotspots,
   ],
   items: {
     key: {
@@ -150,8 +152,9 @@ export const house: GameDef<HouseFlags> = {
     },
     ...ravine.items,
     ...household.items,
+    ...shore.items,
   },
-  talks: { ...kitchen.talks, ...cellar.talks, ...upstairs.talks, ...ravine.talks },
+  talks: { ...kitchen.talks, ...cellar.talks, ...upstairs.talks, ...ravine.talks, ...shore.talks },
   hints: [
     ...ofChapter(1, study.hints),
     ...ofChapter(2, kitchen.hints),
@@ -159,10 +162,15 @@ export const house: GameDef<HouseFlags> = {
     ...ofChapter(4, upstairs.hints),
     ...ofChapter(5, ravine.hints),
     ...ofChapter(6, household.hints),
+    ...ofChapter(7, shore.hints),
   ],
   actions: {
     back: {
-      when: (s) => (roomOf(s.view) === 'ravine' ? ravine.backFrom(s) !== undefined : !isHub(s.view)),
+      when: (s) =>
+        roomOf(s.view) === 'ravine'
+          ? ravine.backFrom(s) !== undefined
+          : // The torn leaf lies somewhere else, and is not his to leave.
+            !isHub(s.view) && s.view !== 'leaves',
       run: (turn) => {
         if (roomOf(turn.state.view) === 'ravine') return ravine.goBack(turn);
         if (turn.state.view === 'roof') comeThroughHatch(turn);
@@ -174,7 +182,7 @@ export const house: GameDef<HouseFlags> = {
     'turn-page': { when: canTurn, run: turnPage },
   },
   useAnything: (turn, item) => {
-    if (ravine.useAnything(turn, item) || household.useAnything(turn, item)) return;
+    if ([ravine, household, shore].some((chapter) => chapter.useAnything(turn, item))) return;
     if (item === 'lead')
       turn.say('It is lead. It would stay where I put it, and that is all that it would do.');
     else if (item === 'ladle')

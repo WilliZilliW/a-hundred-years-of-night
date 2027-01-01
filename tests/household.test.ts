@@ -162,7 +162,13 @@ describe('the third night', () => {
 describe('every order of actions', () => {
   let result: ReturnType<typeof explore<HouseFlags>>;
   beforeAll(() => {
-    result = explore(house, (s) => s.flags.sixthWritten, { limit: 2_000_000, from: [evening()] });
+    result = explore(house, (s) => s.flags.sixthWritten, {
+      limit: 2_000_000,
+      from: [evening()],
+      until: (s) => s.flags.chapter > 6,
+    });
+    // The page after the last one belongs to the next chapter.
+    result.visited = result.visited.filter((s) => s.flags.chapter === 6);
     console.info(
       `${result.states} states, ${result.actions} actions, shortest way ${result.shortest?.length} actions`,
     );
