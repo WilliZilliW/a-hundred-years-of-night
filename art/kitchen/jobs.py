@@ -23,8 +23,10 @@ SPACES = {
     "window": ("right", (1.24, 2.12), (0, 0.5), (0, 0.88)),
     "bell": ("right", (0.5, 1.0), (0, 0.25), (1.98, 2.56)),
     "back": ("right", (-0.1, 1.4), (-0.1, 1.05), (0, 2.1)),
+    "night": ("right", (-0.1, 2.5), (-0.1, 1.25), (0, 2.1)),
     "post": (None, (-1.75, 3.25), (3.4, 5.3), (0, 1.5)),
     "chair": (None, (-1.75, 1.1), (3.9, 5.3), (0, 1.45)),
+    "hers": (None, (0.15, 1.15), (3.95, 4.85), (0, 1.14)),
     "chairs": (None, (-0.5, 0.45), (3.95, 4.8), (0, 1.12)),
     "table": (None, (0.5, 1.3), (1.5, 2.2), (0.76, 0.98)),
     "point": (None, (-0.02, 0.56), (1.38, 1.78), (0.76, 0.9)),
@@ -34,6 +36,9 @@ SPACES = {
     "ladle": ("larder", (0.32, 0.98), (0.14, 0.46), (0.84, 0.97)),
 }
 
+# The night that Hester slept through. Nothing else in the room can look different then.
+SECOND = {"wall": "framed", "door": "barred", "bell": "hung", "chair": "bare"}
+WHOLE = [0, 0, 1920, 1080]
 BELL = {v: {"bell": v} for v in ("wire", "hung")}
 # time -> part -> value -> facts. The order is the order of painting, from far to near.
 CHANGES = {
@@ -42,7 +47,8 @@ CHANGES = {
         "door": {v: {"door": v} for v in ("seated", "closed", "barred")},
         "bolts": {"home": {"bolts": "home"}},
         "bell": BELL,
-        "chair": {"hester": {"chair": "hester", "door": "closed"}, "guard": {"chair": "guard", "door": "closed", "bolts": "home"}},
+        "back": {v: {**SECOND, "back": v, "bolts": "home"} for v in ("ajar", "in", "outer", "watched", "felt")},
+        "chair": {"bare": {"chair": "bare", "door": "barred"}, "hester": {"chair": "hester", "door": "closed"}, "guard": {"chair": "guard", "door": "closed", "bolts": "home"}},
         "basin": {v: {"basin": v, "chair": "hester", "door": "closed"} for v in ("rings", "still")},
         "table": {"two": {"table": "two"}},
     },
@@ -90,8 +96,9 @@ def jobs(samples):
                 if part not in SEEN[view]:
                     continue
                 for value, facts in values.items():
-                    space = {("later", "door"): "burst", ("later", "chair"): "chairs"}.get((time, part), "post" if value == "guard" else part)
-                    where = region(view, *SPACES[space])
+                    space = {("later", "door"): "burst", ("later", "chair"): "chairs"}.get((time, part), "post" if value == "guard" else "hers" if value == "bare" else "night" if (time, part) == ("now", "back") else part)
+                    # Her candle changes the light of the whole room.
+                    where = WHOLE if value in ("watched", "felt") else region(view, *SPACES[space])
                     if where:
                         yield {"name": f"{view}-{time}-{part}-{value}", "view": view, "time": time, "facts": {**facts, **always}, "samples": samples, "region": where, "crop": True, "part": part, "value": value}
 

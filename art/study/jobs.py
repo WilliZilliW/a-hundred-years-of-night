@@ -54,6 +54,7 @@ SPACES = {
     "looseStone": ("right", (-0.42, 0.2), (0.35, 0.9), (0, 0.2)),
     "rug": (None, (-2.8, -1.5), (2.9, 3.85), (0, 0.12)),
     "plate": (None, (-2.35, -1.8), (3.9, 4.35), (0, 0.18)),
+    "pot": (None, (1.68, 2.16), (4.76, 5.3), (0, 0.3)),
 }
 # A braced door can only be seen together with these, so they are in the same picture.
 BRACED = {"floor": "stop", "wall": "crack"}
@@ -72,6 +73,7 @@ CHANGES = {
         "floor": {"stop": {"floor": "stop"}},
         "rug": {"hollow": {"rug": "hollow"}},
         "plate": {"true": {"plate": True}},
+        "pot": {"true": {"pot": True}},
         "pendulum": {"away": {"pendulum": False}},
     },
     "before": {
@@ -88,9 +90,9 @@ CHANGES = {
 }
 # Too far round the corner, or behind something, in these views.
 HIDDEN = {
-    "clock": {"cabinet", "wall", "sideWindow", "door", "floor", "rug", "plate", "looseStone"},
-    "cabinet": {"dial", "pendulum", "wall", "sideWindow", "floor", "rug", "plate"},
-    "door": {"dial", "pendulum", "blind", "rug", "plate"},
+    "clock": {"cabinet", "wall", "sideWindow", "door", "floor", "rug", "plate", "pot", "looseStone"},
+    "cabinet": {"dial", "pendulum", "wall", "sideWindow", "floor", "rug", "plate", "pot"},
+    "door": {"dial", "pendulum", "blind", "rug", "plate", "pot"},
     "room": set(),
 }
 VIEWS = ("room", "door", "cabinet", "clock")

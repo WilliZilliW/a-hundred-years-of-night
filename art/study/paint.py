@@ -320,15 +320,21 @@ def fitted(part, base, box):
     return {k: v[dy : dy + h, dx : dx + w] for k, v in part.items()}
 
 
+def names_in(job):
+    """The lights of a picture. They go with the time, and where there is only one time, with the view."""
+    names = PASSES[job["time"]]
+    return names[job["view"]] if isinstance(names, dict) else names
+
+
 def light(z, job):
     gain = GAIN[job["time"]][job["view"]]
-    names = PASSES[job["time"]]
+    names = names_in(job)
     # A lamp seen in the brass is far brighter than any paint.
     return [np.minimum(np.nan_to_num(z[n].astype(np.float32)) * gain, 40) for n in names]
 
 
-def guide_of(passes, time):
-    weights = [TYPICAL[n] if time == "now" else 1 for n in PASSES[time]]
+def guide_of(passes, job):
+    weights = [TYPICAL[n] if job["time"] == "now" else 1 for n in names_in(job)]
     total = sum(p * w for p, w in zip(passes, weights))
     # The floor of the darkness is lifted, or nothing would be painted in it.
     return grey(film(total * 1.4 + 0.004))
@@ -387,7 +393,7 @@ def make(cache, out, job):
             with np.load(cache / "room-now-day.npz") as z:
                 glow = np.minimum(np.nan_to_num(z["day"].astype(np.float32)) * GAIN[time]["room"] * 0.8, 40)
             source.append(base_light[0] + glow)
-        painted, relief = paint(source, guide_of(base_light, time), whole, np.maximum(signs(base), accents(base)))
+        painted, relief = paint(source, guide_of(base_light, job), whole, np.maximum(signs(base), accents(base)))
         n = len(base_light)
         result["size"] = write([*painted[:n], relief, *painted[n:]], None, out / "oil" / f"{job['name']}.webp", 84)
         np.savez(cache / f"{job['name']}.oil.npz", *[p.astype(np.float16) for p in painted[:n]], relief=relief.astype(np.float16))
@@ -405,7 +411,7 @@ def make(cache, out, job):
         for p, q in zip(base_light, light(under, job)):
             p[b:d, a:c] = q
         inside = {k: v[y0 - b : y1 - b, x0 - a : x1 - a] for k, v in under.items()}
-        before = paint(base_light, guide_of(base_light, time), box, np.maximum(signs(inside), accents(inside)))[0]
+        before = paint(base_light, guide_of(base_light, job), box, np.maximum(signs(inside), accents(inside)))[0]
     part = fitted(part, base, box)
     if job["name"].endswith("-pendulum-away"):
         result["swing"] = swing(base, part, box, out / "swing" / f"{job['view']}-{time}.webp")
@@ -417,7 +423,7 @@ def make(cache, out, job):
         p[cut] = p[cut] * (1 - edge) + q * edge
         joined.append(p)
     alpha = changed([encode(p[cut]) for p in base_light], [encode(p[cut]) for p in joined], edge[..., 0])
-    painted, relief = paint(joined, guide_of(joined, time), box, np.maximum(signs(part), accents(part)))
+    painted, relief = paint(joined, guide_of(joined, job), box, np.maximum(signs(part), accents(part)))
     with np.load(cache / f"{job['view']}-{time}.oil.npz") as z:
         old = [z[f"arr_{i}"].astype(np.float32)[cut] for i in range(len(joined))]
         if before is not None:
@@ -470,7 +476,8 @@ def main():
     # What can change but is out of sight in a view is written down too, so that a test can tell
     # it from a picture that was forgotten.
     for key, entry in index.items():
-        for part in CHANGES[key.split("-")[1]]:
+        view, time = key.split("-")[:2]
+        for part in CHANGES[time if time in CHANGES else view]:
             entry["parts"].setdefault(part, None)
     index_file.write_text(json.dumps(index, separators=(",", ":")))
 

@@ -6,10 +6,11 @@ import random
 import bpy
 import shell
 import things
-from kit import Nodes, Style, cloth, iron, material, mesh, place, plain, rough, rusty, wood
+from hester import shawl_wool
+from kit import Nodes, Style, brass, cloth, iron, material, mesh, place, plain, rough, rusty, wood
 from mathutils import Matrix, Vector
 from shapes import poker
-from tools import BACK, FLOOR, LEFT, RIGHT, china, lead, shards
+from tools import BACK, FLOOR, LEFT, RIGHT, china, lead, lofted, shards
 
 
 def table(time, two):
@@ -405,10 +406,6 @@ def on_her_chair():
         obj.matrix_world = move @ obj.matrix_world
 
 
-def shawl_wool():
-    return cloth("shawl", (0.095, 0.036, 0.045), 90)
-
-
 def second_chair():
     """Against the wall, with a basket on it."""
     at = LEFT.world(3.2, 0.3, 0)
@@ -515,3 +512,38 @@ def rag_mat():
     _cache["rag-mat"] = n.finish(colour, 0.98, fine, 0.6, 0.005)
     return _cache["rag-mat"]
 
+
+def bag(u=None, mid=0.23):
+    """Packed for longer than a night. `u`: along the wall, and `mid`: how far from it, if it is not in its place."""
+    u = u or place("bag")[0]
+    hide, strap = plain("bag-hide", (0.12, 0.05, 0.02), 0.45, 0, 0.3), plain("strap", (0.035, 0.016, 0.009), 0.5, 0, 0.2)
+    rows = []
+    mu, md = (u[0] + u[1]) / 2, mid
+    for h, wide, deep in ((0.0, 0.2, 0.125), (0.02, 0.213, 0.135), (0.14, 0.217, 0.138), (0.26, 0.2, 0.1), (0.33, 0.182, 0.045), (0.345, 0.18, 0.028)):
+        ring = []
+        for i in range(40):
+            t = i / 40 * math.tau
+            c, s = math.cos(t), math.sin(t)
+            q = 4.0
+            r = (abs(c) ** q + abs(s) ** q) ** (-1 / q)
+            ring.append(RIGHT.world(mu + wide * r * c + rough((i * 0.4, h * 8, 1), 0.012), md + deep * r * s + rough((i * 0.4, h * 8, 6), 0.014), h + 0.004))
+        rows.append(ring)
+    obj = lofted("bag", rows, hide)
+    m = obj.modifiers.new("smooth", "SUBSURF")
+    m.levels = m.render_levels = 2
+    RIGHT.box("bag-frame", (mu - 0.18, mu + 0.18), (md - 0.016, md + 0.016), (0.342, 0.36), brass(), 0.005)
+    for x in (mu - 0.11, mu + 0.11):
+        pts = [(x, md + 0.145, 0.02), (x, md + 0.15, 0.15), (x, md + 0.112, 0.27), (x, md + 0.05, 0.352), (x, md, 0.374), (x, md - 0.05, 0.35)]
+        for a, b in zip(pts, pts[1:]):
+            RIGHT.beam("bag-strap", a, b, 0.032, 0.006, strap, 0.002)
+        RIGHT.box("buckle", (x - 0.022, x + 0.022), (md + 0.146, md + 0.158), (0.13, 0.175), brass(), 0.004)
+    arc = [(mu + 0.075 * math.cos(t), md, 0.365 + 0.075 * math.sin(t)) for t in [k / 12 * math.pi for k in range(13)]]
+    for a, b in zip(arc, arc[1:]):
+        RIGHT.rod("bag-handle", a, b, 0.0095, strap, 10)
+    # The good umbrella, through the straps.
+    black = cloth("umbrella", (0.02, 0.022, 0.03), 200)
+    RIGHT.rod("umbrella-stick", (u[0] - 0.12, md + 0.06, 0.4), (u[1] + 0.16, md + 0.05, 0.375), 0.0075, wood("oak", "x"), 10)
+    RIGHT.rod("umbrella", (u[0] - 0.04, md + 0.06, 0.4), (u[1] + 0.12, md + 0.05, 0.377), 0.02, black, 12)
+    hook = [(u[0] - 0.12 - 0.035 * math.sin(t), md + 0.06, 0.4 - 0.035 + 0.035 * math.cos(t)) for t in [k / 8 * math.pi for k in range(9)]]
+    for a, b in zip(hook, hook[1:]):
+        RIGHT.rod("umbrella-hook", a, b, 0.0085, wood("oak", "x"), 10)

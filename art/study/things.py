@@ -757,3 +757,35 @@ def pale():
     c = n.ramp(spots, (0.3, (0.13, 0.125, 0.125)), (0.55, (0.3, 0.3, 0.29)), (0.75, (0.42, 0.42, 0.4)))
     c = n.mix(n.value(veins, 0.55, 0.68, 0, 0.4), c, (0.2, 0.16, 0.17))
     return n.finish(c, n.value(spots, 0.3, 0.7, 0.25, 0.5), veins, 0.35, 0.004, **{"Subsurface Weight": 0.15, "Subsurface Radius": (0.01, 0.004, 0.002)})
+
+
+def fat_pot(at, size=1.0, fingers=False):
+    """Goose fat, in a stoneware crock with its paper cap pushed back. `fingers`: somebody has been at it."""
+    x, y = at
+    k = size * 0.0095
+    pale, brown = plain("stoneware", (0.34, 0.27, 0.17), 0.28, 0, 0.14), plain("stoneware-dip", (0.13, 0.055, 0.022), 0.2, 0, 0.12)
+    FLOOR.lathe("crock", (x, y, 0), [(r * k, h * k) for r, h in ((8.2, 0), (9.0, 0.5), (9.6, 4), (9.7, 11))], pale, 48)
+    FLOOR.lathe("crock-shoulder", (x, y, 0), [(r * k, h * k) for r, h in ((9.72, 11), (9.75, 15.5), (9.2, 18.2), (7.9, 19.7), (7.6, 20.4), (8.4, 21.0), (8.5, 21.8), (7.9, 22.2), (7.2, 21.6), (7.1, 17.0))], brown, 48)
+    for s in (-1, 1):
+        FLOOR.cushion("crock-ear", (x + s * 9.9 * k - 1.3 * k, x + s * 9.9 * k + 1.3 * k), (y - 2.4 * k, y + 2.4 * k), (14.6 * k, 16.8 * k), brown, puff=0.45)
+    fat = plain("goose-fat", (0.66, 0.6, 0.42), 0.32, 0, 0.1)
+    grid = []
+    for j in range(25):
+        r = j / 24 * 7.15 * k
+        row = []
+        for i in range(49):
+            a = i / 48 * math.tau
+            px, py = r * math.cos(a), r * math.sin(a)
+            down = 0.0
+            if fingers:
+                # Two of them, side by side.
+                for lane in (-1.3, 1.3):
+                    along, across = (px * 0.8 + py * 0.6) / k, (-px * 0.6 + py * 0.8) / k - lane
+                    down += 0.85 * k * math.exp(-((across / 0.95) ** 2)) * (1 if -3.5 < along < 4 else math.exp(-((abs(along - 0.25) - 3.75) ** 2)))
+            row.append((x + px, y + py, 20.2 * k + 0.5 * k * rough((px / k * 0.4, py / k * 0.4, 5), 1.0) - down))
+        grid.append(row)
+    FLOOR.sheet("fat", grid, fat)
+    # The paper, with the string that had held it, has been turned back over the rim.
+    paper = plain("cap-paper", (0.5, 0.43, 0.3), 0.95, 0, 0.2)
+    sheet = [[(x + (7.2 + 4.6 * t) * k * math.cos(a), y + (7.2 + 4.6 * t) * k * math.sin(a), (22.3 + 1.1 * math.sin(t * 3) - 7.5 * t**1.8 + 0.5 * math.sin(a * 11) * t) * k) for a in [0.4 + 2.5 * i / 40 for i in range(41)]] for t in [j / 10 for j in range(11)]]
+    FLOOR.sheet("cap", sheet, paper, 0.0008)

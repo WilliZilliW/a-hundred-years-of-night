@@ -38,6 +38,9 @@ def build(time, **facts):
     things.on_table(time)
     things.armchair(time)
     things.carpet(time, see.get("rug"), see.get("plate"))
+    if see.get("pot"):
+        x, y, _ = place("fatPot")
+        things.fat_pot((sum(x) / 2, sum(y) / 2))
     shell.stop("innerStop", LEFT, stone("stop"))
     if see["floor"] == "stop":
         shell.stop("stop", RIGHT, stone("dressed" if time == "before" else "stop"), worn=time != "before")

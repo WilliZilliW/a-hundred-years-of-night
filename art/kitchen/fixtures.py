@@ -286,23 +286,36 @@ def over_the_door(time, state):
         RIGHT.rod("wire", a, b, 0.0032, wire, 7)
 
 
-def standing_open():
-    """Nobody broke it. The bolts are drawn, one after the other, and it has been pulled inwards like any door."""
+def swung(angle):
+    """Turns the back door on its hinges, into the room."""
     u, _, _ = place("backDoor")
     hinge = RIGHT.matrix @ RIGHT.local(u[0], 0.0, 0)
-    turn = Matrix.Translation(hinge) @ Matrix.Rotation(math.radians(-74), 4, "Z") @ Matrix.Translation(-hinge)
+    turn = Matrix.Translation(hinge) @ Matrix.Rotation(math.radians(-angle), 4, "Z") @ Matrix.Translation(-hinge)
     bpy.context.view_layer.update()
     swings = ("oak", "strap", "studs", "bolt", "staple", "knob", "lock", "keyhole")
     for o in bpy.data.objects:
         if o.name.startswith(swings):
             o.matrix_world = turn @ o.matrix_world
+
+
+def standing_open():
+    """Nobody broke it. The bolts are drawn, one after the other, and it has been pulled inwards like any door."""
+    u, _, _ = place("backDoor")
+    swung(74)
     e = RIGHT.box("void", (u[0] - 0.6, u[1] + 0.8), (-1.3, -1.28), (-0.4, 2.4), glow("void", (0.8, 0.83, 0.83), 0.62), 0)
     e.lightgroup = "still"
     poker(RIGHT, (u[1] + 0.02, 0.34, 0.012), (u[1] - 0.52, 0.62, 0.012), iron())
 
 
+def ajar():
+    """It has been left open by the width of a bag, and there is nothing behind it but the night."""
+    u, _, _ = place("backDoor")
+    swung(29)
+    RIGHT.box("night", (u[0] - 0.5, u[1] + 0.9), (-1.3, -1.28), (-0.4, 2.4), plain("outside", (0.004, 0.006, 0.01), 1.0), 0)
+
+
 def studded(time, drawn, chalked=False):
-    """Oak, a hand thick, with a nail in every square inch of it."""
+    """Oak, a hand thick, with a nail in every square inch of it. `drawn`: which of the bolts are drawn."""
     u, _, z = place("backDoor")
     kind = {"before": "door", "now": "door", "later": "rotten"}[time]
     top = z[1]
@@ -328,7 +341,7 @@ def studded(time, drawn, chalked=False):
             spots.append((x + rng.uniform(-0.004, 0.004), 0.0, y + rng.uniform(-0.004, 0.004)))
     nails(RIGHT, "studs", spots, 0.0125, metal)
     for y in BOLTS:
-        great_bolt(u[1], y, metal, drawn and y != BOLTS[1])
+        great_bolt(u[1], y, metal, y in drawn)
     k = place("keyhole")
     x, y = sum(k[0]) / 2, sum(k[2]) / 2
     RIGHT.box("lock-plate", (x - 0.045, x + 0.045), (0.0, 0.006), (y - 0.07, y + 0.07), metal, 0.003)
@@ -340,6 +353,7 @@ def studded(time, drawn, chalked=False):
 
 # From the floor up. The middle one sticks.
 BOLTS = (0.56, 1.24, 1.6)
+OUTER, MIDDLE = BOLTS[::2], BOLTS[1:2]
 
 
 def great_bolt(edge, z, metal, drawn):
@@ -650,39 +664,3 @@ def old_window(whole):
     for a, b in (((0.02, 0.0), (0.02 + skew, 0.72)), ((w - 0.02, 0.0), (w - 0.02 + skew, 0.72)), ((0, 0.025), (w, 0.025)), ((skew, 0.7), (w + skew, 0.72))):
         frame.beam("old-sash", (x + a[0], 0.0, a[1]), (x + b[0], 0.0, b[1]), 0.05, 0.042, grey, 0.005)
     shards(RIGHT, "fallen-pane", (x + 0.06, x + w - 0.04), (0.24, 0.42), 0.004, 26, 0.055, plain("old-glass", (0.05, 0.075, 0.06), 0.06, 0, 0.1), 23, 0.003)
-
-
-def bag():
-    """Packed for longer than a night."""
-    u, d, z = place("bag")
-    hide, strap = plain("bag-hide", (0.12, 0.05, 0.02), 0.45, 0, 0.3), plain("strap", (0.035, 0.016, 0.009), 0.5, 0, 0.2)
-    rows = []
-    mu, md = (u[0] + u[1]) / 2, 0.23
-    for h, wide, deep in ((0.0, 0.2, 0.125), (0.02, 0.213, 0.135), (0.14, 0.217, 0.138), (0.26, 0.2, 0.1), (0.33, 0.182, 0.045), (0.345, 0.18, 0.028)):
-        ring = []
-        for i in range(40):
-            t = i / 40 * math.tau
-            c, s = math.cos(t), math.sin(t)
-            q = 4.0
-            r = (abs(c) ** q + abs(s) ** q) ** (-1 / q)
-            ring.append(RIGHT.world(mu + wide * r * c + rough((i * 0.4, h * 8, 1), 0.012), md + deep * r * s + rough((i * 0.4, h * 8, 6), 0.014), h + 0.004))
-        rows.append(ring)
-    obj = lofted("bag", rows, hide)
-    m = obj.modifiers.new("smooth", "SUBSURF")
-    m.levels = m.render_levels = 2
-    RIGHT.box("bag-frame", (mu - 0.18, mu + 0.18), (md - 0.016, md + 0.016), (0.342, 0.36), brass(), 0.005)
-    for x in (mu - 0.11, mu + 0.11):
-        pts = [(x, md + 0.145, 0.02), (x, md + 0.15, 0.15), (x, md + 0.112, 0.27), (x, md + 0.05, 0.352), (x, md, 0.374), (x, md - 0.05, 0.35)]
-        for a, b in zip(pts, pts[1:]):
-            RIGHT.beam("bag-strap", a, b, 0.032, 0.006, strap, 0.002)
-        RIGHT.box("buckle", (x - 0.022, x + 0.022), (md + 0.146, md + 0.158), (0.13, 0.175), brass(), 0.004)
-    arc = [(mu + 0.075 * math.cos(t), md, 0.365 + 0.075 * math.sin(t)) for t in [k / 12 * math.pi for k in range(13)]]
-    for a, b in zip(arc, arc[1:]):
-        RIGHT.rod("bag-handle", a, b, 0.0095, strap, 10)
-    # The good umbrella, through the straps.
-    black = cloth("umbrella", (0.02, 0.022, 0.03), 200)
-    RIGHT.rod("umbrella-stick", (u[0] - 0.12, md + 0.06, 0.4), (u[1] + 0.16, md + 0.05, 0.375), 0.0075, wood("oak", "x"), 10)
-    RIGHT.rod("umbrella", (u[0] - 0.04, md + 0.06, 0.4), (u[1] + 0.12, md + 0.05, 0.377), 0.02, black, 12)
-    hook = [(u[0] - 0.12 - 0.035 * math.sin(t), md + 0.06, 0.4 - 0.035 + 0.035 * math.cos(t)) for t in [k / 8 * math.pi for k in range(9)]]
-    for a, b in zip(hook, hook[1:]):
-        RIGHT.rod("umbrella-hook", a, b, 0.0085, wood("oak", "x"), 10)

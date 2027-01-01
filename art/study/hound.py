@@ -149,6 +149,12 @@ def dog(nose, tail, listening=True):
         p.matrix_world = move @ p.matrix_world
 
 
+def lying():
+    """What `dog` is made of."""
+    names = ("dog", "dog-under", "dog-fur", "dog-grey", "dog-face", "ear", "nose", "dog-eye", "dog-brow")
+    return [o for o in bpy.data.objects if o.name.split(".")[0] in names]
+
+
 # On his feet, and sitting. He is built along x, with his shoulders over 0.
 
 BOTH = (-1, 1)

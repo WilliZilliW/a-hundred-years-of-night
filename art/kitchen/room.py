@@ -36,7 +36,7 @@ def build(time, **facts):
     fixtures.hearth(time)
     fixtures.white_wall(time, see["wall"])
     fixtures.pencils(time, see.get("pencil", True))
-    fixtures.studded(time, see.get("bolts") == "drawn" or see.get("back") == "open")
+    fixtures.studded(time, drawn(see))
     if see.get("back") == "open":
         fixtures.standing_open()
     fixtures.over_the_door(time, see["bell"])
@@ -53,7 +53,7 @@ def build(time, **facts):
     furniture.litter(time)
     if time == "now":
         now(see)
-        night()
+        night(creatures.her_candle(see.get("back")))
     elif time == "before":
         fixtures.buttery_door(time, None)
         buttery.buttery(time, see, BEHIND, 1.8)
@@ -69,10 +69,22 @@ def build(time, **facts):
         grey()
 
 
+def drawn(see):
+    """Which bolts of the back door are drawn. The middle one sticks, and has been home since the autumn."""
+    back = see.get("back")
+    if back in ("ajar", "in"):
+        return fixtures.BOLTS
+    return fixtures.MIDDLE if back == "outer" else fixtures.OUTER if see.get("bolts") == "drawn" or back == "open" else ()
+
+
 def now(see):
     door = see["door"]
     fixtures.buttery_door("now", door)
-    fixtures.bag()
+    if see.get("back") == "ajar":
+        fixtures.ajar()
+        furniture.bag((1.02, 1.46), 0.17)
+    else:
+        furniture.bag()
     furniture.coats()
     furniture.second_chair()
     if see["chair"] != "guard":
@@ -82,8 +94,10 @@ def now(see):
     elif see["chair"] == "hester":
         creatures.hester()
         creatures.dog((-0.42, 4.78), (-1.48, 4.98), False)
-    else:
+    elif see["chair"] != "bare":
         furniture.on_her_chair()
+    if "back" in see:
+        creatures.by_the_back_door(see["back"])
     if door in ("shut", "seated"):
         x, y, _ = place("dog")
         creatures.dog((x[0] + 0.02, y[1] + 0.02), (x[1] - 0.06, y[0] + 0.2))
@@ -125,12 +139,16 @@ def walls(time):
 # Light
 
 
-def night():
+def night(hers=None):
+    """`hers`: where Hester holds a candle of her own. Then the second one on the table is out."""
     world((0.02, 0.03, 0.05), 0.0)
     for name, group, power in (("candleA", "a", 105), ("candleB", "b", 95)):
+        x, y, z = place(name)
+        flame = (sum(x) / 2, sum(y) / 2, z[1])
+        if hers and group == "b":
+            flame, power = hers, 60
         for lean, suffix in ((-0.028, ""), (0.028, "2")):
-            x, y, z = place(name)
-            at = (sum(x) / 2 + lean, sum(y) / 2, z[1] + 0.034)
+            at = (flame[0] + lean, flame[1], flame[2] + 0.034)
             lamp(f"{name}-{group}{suffix}", "POINT", at, power, (1.0, 0.5, 0.17), group + suffix, 0.012)
     # The fire: low and wide in the hearth, with a little of it higher up. That one hangs before the kettle, or half of
     # the kettle would be lit and half of it not.
