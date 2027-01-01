@@ -1,6 +1,6 @@
 # The whole game, chapter by chapter
 
-**Status: 28 December 2026.** Chapters 1, 2 and 3 are built. The rest is an outline that may change as chapters are built.
+**Status: 1 January 2027.** Chapters 1 to 4 are built. The rest is an outline that may change as chapters are built.
 
 Based on reading the whole source text again. Line numbers (l. 1796) refer to `docs/source/hodgson-borderland-1908-en.txt`, more of them in `chapter-notes.md`. **[ours]** marks what the book does not have.
 
@@ -48,8 +48,9 @@ Few, and each used again (B1). The study is one click away from all of them.
 | Study | all | built |
 | Kitchen, with the back door and the buttery | 2, 4, 6, 10, 11 | built |
 | Great cellar | 3, 4, 11 | built. One picture for all three times |
-| Upstairs: Hester's room and the empty bedroom | 4, 6 | three times |
-| Roof | 4, 9 | three times, one view |
+| The empty bedroom, and the wall under its window | 4, 9 | built |
+| Hester's room | 6 | now only |
+| Roof | 4, 9 | built |
 | Ravine and what is under it | 5 | now only |
 | The other house | 9 | the rooms above in another light |
 | The ruin where the diary is found | prologue, 11 | one picture |
@@ -79,50 +80,55 @@ Hester does not mind the windows, she minds the floor. He turns the clock to see
 **For later chapters:** what he told Hester (`confessed`), and that the garden door stands on a stone that was cut for the trapdoor.
 **Full plan:** `cellar-scene.md`.
 
-### 4. The night of the wind
-**Rooms:** study, kitchen, empty bedroom, roof. **New:** getting one night ready from three times.
-**From the book:** the siege (l. 1554-1733). The coping stone that falls by itself (l. 1601), the forgotten rainwater pipe (l. 1661).
-The only siege in the game. Every way in is stopped with what the house has: a stone loosened eleven years ago, a thorn planted then and grown now. Hester holds one door while he holds another. No shooting.
-**Fear:** pressure from several sides, and never against the clock on the wall.
+### 4. The night of the wind *(built)*
+**Rooms:** study, kitchen, empty bedroom, roof. **New:** getting one night ready from three times, and the future as the place where the result can be read beforehand.
+**From the book:** the siege (l. 1554-1733). The coping stone that falls by itself (l. 1601), the forgotten rainwater pipe (l. 1661), the empty bedroom (l. 1625).
+The only siege in the game. Tonight it will come at every way in, and a hundred years from now three of them are broken that were whole yesterday: the garden door at the top, the window of the empty bedroom, and the back door, which nobody has broken. It has been opened from inside. Each is mended with something slow, that does in eleven years what a man can not do in one night. Lead creeps: a word in chalk, and the builders lay the stone over the garden door on lead. A rose grows: Hester's own, which died in its sack. And a bell that was never hung, because there was nobody to answer it. Hester holds the back door alone. What gets that door open is not strength. It is his own voice, outside, saying that he has fallen. She has to know that he is in.
+**Fear:** pressure from several sides, and never against the clock on the wall. Then hearing oneself call from the yard.
+**Cost:** the rose goes with the pipe, after eleven years. "It will come again from the root. They do."
+**Full plan:** `wind-scene.md`.
 
 ### 5. The ravine
-**Rooms:** the ravine, the passage under it. **New:** no clock. What is done here is done.
+**Rooms:** the edge of the ravine, the arched hole, the passage, the pit. **New:** no clock. What is done here is done.
 **From the book:** the arched hole, his own breath coming back to him, the round pit, fifteen candles, the water, the dog (l. 2393-2708).
-The first chapter out of reach of the clock, and it is felt. Argus does not want him to go.
+The first chapter out of reach of the clock, and it is felt. Argus does not want him to go. Fifteen candles are set round the pit, and by their light he sees the roof of it: a square of black oak, from below. It is his own trapdoor. What knocked on it had nothing to stand on. On the narrow ledge the key to the great cellar is pulled out of his waistcoat and falls. He listens, and it does not land. Then the water comes, and the candles that stand low go out.
 **Fear:** the dark, distance from home, and being glad of a dog.
 
 ### 6. The household book
-**Rooms:** upstairs, kitchen, study. **New:** Hester tells it.
-**From the book:** two weeks of fever, nursed by a sister he does not ask about (l. 2741-2753).
-He is unconscious, and the diary is silent. The page is hers. The player clicks, and in her handwriting an unconscious man gets out of bed and does what the player clicked on. She follows him with a candle, afraid, and shuts the doors behind him. **Here the player understands what she has seen all along, before he does.**
+**Rooms:** Hester's room, kitchen, study. **New:** Hester tells it.
+**From the book:** two weeks of fever, nursed by a sister he does not ask about (l. 2741-2753). She screams when he bends over her (l. 1364), and tries to get out of the house (l. 1769).
+He is unconscious, and the diary is silent. The page is hers, and so are all the words, also the names of the things under the cursor. The player clicks, and in her handwriting an unconscious man gets out of bed and does what the player clicked on. Three nights. In the first she finds out that it is not he. In the second she is asleep, something lifts the latch, and the player has to shut the house with his hands while she wakes and sees him. In the third she leaves her book open with a question in it, and asks the one who moves him. The only words the player has are things: a blind up or down, a candle lit or put out. **Here the player understands what she has seen all along, before he does.** They make a bargain, and he is never told.
 **Fear:** ourselves.
 
 ### 7. The pages that are missing
-**Room:** the study, emptied by a white mist. **New:** filling in what is gone.
+**Room:** the study, emptied by a white mist, and a shore. **New:** filling in what is gone.
 **From the book:** the shore, the one he lost, the crushed leaves (l. 2883-2986).
-He writes what she told him, and the paper is ruined exactly there. The player puts the page together again. What they choose to put in is what he believes from then on, and comes back at the end. A quiet chapter after a hard one.
+He writes what she told him, and the paper is ruined exactly there. The player puts the page together again, by the way the ink pales from one dip of the pen to the next. Three words are gone for good, and the player has to choose them. What they put in is what he believes from then on, and comes back at the end. She is a voice. She has no face. A quiet chapter after a hard one.
 
 ### 8. The long run
-**Room:** study. **New:** the clock moves by itself, one step for everything the player does.
+**Rooms:** study, kitchen. **New:** the clock moves by itself, one step for everything the player does.
 **From the book:** the great acceleration (l. 3009-3500).
-He has not touched it. The candles go, then the dog, the chains, the shelf, the chair. The order in which things fall is the puzzle: each is needed before it is gone. Dust without footprints. Then the shape under it, where his chair stood.
+He has not touched it. The candles go, then the dog, the chains, the shelf, the chair. The order in which things fall is the puzzle: each is needed before it is gone, and some can be reached only when something else has fallen. The chains rust through, the weights drop, and time runs free because nothing holds it. The clock itself does not rot. To stop it he has to hang the weights again, in something that does not rust: the copper bell wire, which the plaster gives up when it falls. Dust without footprints. Then the shape under it, where his chair stood.
 **Fear:** loss. The one death in the game that hurts is a dog's, and it is the player who touches him. The dust is there when he comes home (l. 4518), the only thing that ever crossed back.
 
 ### 9. The other house
 **Rooms:** all of them, in another light. **New:** everything the player has done, seen at once.
-**From the book:** the copy of the house with the same wounds (l. 4406-4490), the great entrance that is never opened (l. 1545).
-Every stone he set and every line he wrote is there too. One thing is there that he has not done. A stone with a flame cut in it is still blank.
+**From the book:** the copy of the house with the same wounds (l. 4406-4490), the great entrance that is never opened (l. 1545), the blind that is up and the door that shuts gently (l. 4498).
+Every stone he set and every line he wrote is there too. One thing is there that he has not done: the stone with the flame is blank. In the study a man sits in a chair with his eyes open. He can not wake him. But there is a bell in this house that rings in the other one, and somebody there who has always gone up to see. He rings, and far away she comes, and raises the blind.
 
 ### 10. The steps
 **Rooms:** study, kitchen. **New:** the cursor moves without the player.
 **From the book:** the steps on the path, the latch, his own hands on the bolts (l. 4576-4860), the nails behind them the night after (l. 4928).
-The player has seen by now whose hands they are. The task is to stop oneself: to prepare the room so that what is about to use the player's own cursor can not do harm with it. And to get Hester to the carrier's cart before it is night.
+The player has seen by now whose hands they are. The task is to stop oneself: to prepare the room so that what is about to use the player's own cursor can not do harm with it. Whatever the player can reach, it can reach. And to get Hester to the carrier's cart before it is night. She will not go for her brother's sake. She may go if the other one asks, in the way that they agreed on.
 **Fear:** the last trick there is, used once (F12).
 
 ### 11. The last pages
 **Rooms:** cellar, kitchen, study, the ruin. **New:** the player holds the pen.
 **From the book:** the wrong door. They have braced the garden door from the first page to the last, and it comes up from the cellar (l. 4998-5005).
-He can not write any more. The player writes, and it is the hand from the margins. There is time for one more turn of the clock, and there is a key, a twist of ruled paper and a wall that is still being built. The diary ends in the middle of a word. Which word is up to the player. Then the ruin, the book, and the question who is reading.
+There is a key in the cellar door, on the other side. It is his. He can not write any more. The player writes, and it is the hand from the margins. There is time for one more turn of the clock, and there is a key, a twist of ruled paper and a wall that is still being built. There is a stone that wants a flame. Everything that made the first pages possible has to be done now, by the one who has read them. The diary ends in the middle of a word. Which word is up to the player. Then the ruin, the book, and the question who is reading.
+
+### The prologue and the last picture
+They are the same picture, with two differences that nobody points out. In the prologue there is a bare bramble on the spur of rock. In the last picture it is a rose, and it is in flower: the player planted it in chapter 4. And if Hester got away, there is a second book beside the first.
 
 ## What each chapter leaves for the next
 
@@ -130,14 +136,23 @@ He can not write any more. The player writes, and it is the hand from the margin
 |---|---|---|
 | 1 | The key in the wall, the ruled paper | 9, 11 |
 | 1 | The plate on the floor | 2 |
-| 1 | The blind that creeps up | 6 |
+| 1 | The blind that creeps up | 6, 9 |
 | 1 | The stones made to hold doors shut from inside | 3, 11 |
 | 2 | "There has been somebody about the house in your coat" | 6 |
-| 2 | The voice that asks "Is it you?" | 10 |
+| 2 | The voice that asks "Is it you?" | 4, 10 |
 | 2 | The cellar door, and Hester's dislike of the floor | 3 |
 | 2 | The line by the hearth | 6, 10 |
+| 2 | The packed bag | 10 |
+| 3 | What he told her (`confessed`) | 4 |
+| 3 | The stone with the flame, and the candle on the step | 5, 9, 11 |
+| 4 | The bell in the kitchen that rings from an empty room | 8 (its wire), 9 |
+| 4 | The rose, which goes with the pipe and comes again from the root | 11, the last picture |
 | 5 | Argus holds him back by the sleeve | 8 |
+| 5 | The key to the great cellar, lost in the pit | 11 |
+| 6 | What Hester and the player agreed on | 9, 10, 11 |
 | 7 | What the player wrote into the gap | 11 |
+| 9 | The blank stone | 11 |
+| 10 | Whether Hester got away | 11, the last picture |
 
 ## Length
 
@@ -149,5 +164,4 @@ In story order. Each chapter is finished, with final art and sound, before the n
 
 ## Not decided
 
-- Whether the one he lost is ever seen. The book shows her face. A game may do better with a voice.
-- How many endings there are. At least two: what the last word is, and whether Hester got away.
+Nothing large. Decided on 1 January 2027: the one he lost is a voice and is never seen. The end depends on two things, the last word and whether Hester got away, and there is no wrong one.

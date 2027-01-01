@@ -35,7 +35,7 @@ Done when the room can be played start to finish in a desktop browser. Placehold
 
 ## The chapters
 
-The whole story, chapter by chapter with its places in the book, is in `docs/chapters.md`. Chapter 1 (the study), chapter 2 (the back door, `docs/kitchen-scene.md`) and chapter 3 (the trap, `docs/cellar-scene.md`) are built.
+The whole story, chapter by chapter with its places in the book, is in `docs/chapters.md`. Chapter 1 (the study), chapter 2 (the back door, `docs/kitchen-scene.md`), chapter 3 (the trap, `docs/cellar-scene.md`) and chapter 4 (the night of the wind, `docs/wind-scene.md`) are built.
 
 ## Later
 
