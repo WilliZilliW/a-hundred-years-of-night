@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { ALMOST, EVENING, openGame, THIRD } from './browser.mjs';
+import { ALMOST, EVENING, FOURTH, inTurns, openGame, THIRD } from './browser.mjs';
 
 /**
  * Smaller checks in a real browser, all at the same time. node tools/checks.mjs [folder] [url]
@@ -185,6 +185,69 @@ const checks = {
     await game.until('!document.querySelector(".title-screen")');
     assert.deepEqual(await game.state(), evening);
   },
+  async 'the page turns to the fourth evening'(game) {
+    await game.begin();
+    await game.settle();
+    await game.spot('diary');
+    await game.tap('.journal-panel .main');
+    await game.until('!!document.querySelector(".chapter-card")');
+    await game.sleep(1100);
+    await game.shot(`${folder}/check-fourth-card.png`);
+    await game.settle(40_000);
+    const evening = await game.state();
+    assert.deepEqual([evening.flags.chapter, evening.view, evening.items], [4, 'room', []]);
+    await game.reload();
+    await game.tap('.start .main');
+    await game.until('!document.querySelector(".title-screen")');
+    assert.deepEqual(await game.state(), evening);
+  },
+  async 'sitting down too early costs nothing'(game) {
+    await game.begin();
+    await game.settle();
+    await game.spot('armchair');
+    await game.say(0);
+    await game.settle(40_000);
+    const { flags, view } = await game.state();
+    assert.deepEqual([view, flags.night, flags.doorSeen], ['room', 'none', true]);
+    assert.equal(await game.run('running.picture.darkness'), 0);
+    await game.shot(`${folder}/check-early-evening-again.png`);
+    await game.spot('diary');
+    await game.shot(`${folder}/check-fourth-hints.png`);
+  },
+  async 'upstairs by keyboard'(game) {
+    await game.begin();
+    await game.settle();
+    const label = () => game.run('document.activeElement?.getAttribute("aria-label") ?? ""');
+    await game.press('h');
+    await game.until('!!document.querySelector(".hotspots.reveal")');
+    await game.shot(`${folder}/check-upstairs-reveal.png`);
+    await game.press('h');
+    for (let i = 0; i < 40 && !/rungs/i.test(await label()); i++) await game.press('Tab');
+    assert.match(await label(), /rungs/i);
+    await game.press('Enter');
+    await enterUntilFree(game);
+    assert.equal((await game.state()).view, 'roof');
+    await game.press('Escape');
+    await game.settle();
+    assert.equal((await game.state()).view, 'bedroom');
+  },
+  async 'upstairs in a small window with the largest text'(game) {
+    await game.begin();
+    await game.settle();
+    for (const view of ['bedroom', 'roof', 'ledge']) {
+      if (view === 'roof') await game.spot('rungs');
+      if (view === 'ledge') await game.spot('back', 'window-up');
+      const sizes = await game.run(`[...document.querySelectorAll('.hotspots [data-id], .hud-button:not([hidden])')].map((e) => {
+        const b = e.getBoundingClientRect(); return [e.dataset.id ?? e.className, Math.min(b.width, b.height)]; })`);
+      assert.deepEqual(sizes.filter(([, size]) => size < 43.5), [], view);
+    }
+    await game.tap('.hotspots [data-id="pipe"]');
+    await game.sleep(900);
+    await game.shot(`${folder}/check-upstairs-small.png`);
+    const inside = await game.run(`[...document.querySelectorAll('.line, .hud-button')].every((e) => {
+      const b = e.getBoundingClientRect(); return b.width === 0 || (b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight); })`);
+    assert.ok(inside, 'something is outside the window');
+  },
   async 'the great cellar in all three times'(game) {
     await game.begin();
     await game.settle();
@@ -268,6 +331,16 @@ const below = { ...EVENING, kitchenMet: true, bolted: true };
 const met = { ...THIRD, basinMet: true, lid: 'held', confessed: 'told', wentBack: true };
 const windows = {
   'the page turns to the third evening': { flags: { ...THIRD, chapter: 2, breath: 'theirs', blind: 0 } },
+  'the page turns to the fourth evening': { flags: { ...FOURTH, chapter: 3, blind: 1 } },
+  'sitting down too early costs nothing': { flags: { ...FOURTH, eveMet: true } },
+  'upstairs by keyboard': { flags: { ...FOURTH, eveMet: true }, place: { view: 'bedroom' } },
+  'upstairs in a small window with the largest text': {
+    width: 1024,
+    height: 576,
+    settings: { textSize: 1.5 },
+    flags: { ...FOURTH, eveMet: true },
+    place: { view: 'bedroom' },
+  },
   'the great cellar in all three times': { flags: met, place: { view: 'cellar' } },
   'the cellar by keyboard': { flags: met, place: { view: 'cellar' } },
   'the cellar in a small window with the largest text': {
@@ -290,8 +363,8 @@ const windows = {
 };
 /** `CHECKS=page,talk` runs only those with one of the words in their name. */
 const words = process.env.CHECKS?.split(',') ?? [''];
-const results = await Promise.all(
-  Object.entries(checks).filter(([name]) => words.some((w) => name.includes(w))).map(async ([name, check]) => {
+const results = await inTurns(
+  Object.entries(checks).filter(([name]) => words.some((w) => name.includes(w))).map(([name, check]) => async () => {
     const game = await openGame(url, windows[name] ?? {});
     try {
       await game.until('!!document.querySelector(".title-screen .main:not(:disabled)")');
@@ -306,5 +379,6 @@ const results = await Promise.all(
       await game.close();
     }
   }),
+  3,
 );
 console.log(results.join('\n'));

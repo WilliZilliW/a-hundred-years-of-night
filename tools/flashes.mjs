@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { flashesIn } from '../src/engine/tools/film.mjs';
-import { ALMOST, EVENING, openGame, THIRD } from './browser.mjs';
+import { ALMOST, EVENING, FOURTH, openGame, THIRD } from './browser.mjs';
 
 /**
  * Measures real frames against the rule that nothing may flash more than three times in a second.
@@ -14,6 +14,7 @@ mkdirSync(folder, { recursive: true });
 const below = { ...EVENING, kitchenMet: true, bolted: true };
 const mended = { ...below, dayKnown: true, barSeen: true, lead: 'spent', ladle: 'spent', pencil: 'used' };
 const met = { ...THIRD, basinMet: true, lid: 'held', confessed: 'told', wentBack: true };
+const prepared = { ...FOURTH, eveMet: true, word: 'door', lump: 'back', rose: 'planted', bell: 'hung', agreed: true };
 const scenes = {
   scare: { flags: ALMOST, place: { view: 'door' }, spot: 'second-prop' },
   'clock-runs': { flags: { bent: true, pressure: 1 }, place: { view: 'clock' }, spot: 'pendulum' },
@@ -29,6 +30,12 @@ const scenes = {
   'candle-sinks': { flags: { ...THIRD, basinMet: true, lid: 'loose' }, place: { view: 'cellar' } },
   'knocks-back': { flags: { ...met, voice: 'answered', candle: 'lid' }, place: { view: 'trap' }, spot: 'lid' },
   'cuts-the-ring': { flags: { ...met, pair: 'held', chisel: 'carried', candle: 'lid' }, place: { view: 'trap', variant: 'later', items: ['chisel'] }, hold: 'chisel', spot: 'lid-ring' },
+  'wind-drops': { flags: prepared, place: { view: 'room' }, spot: 'armchair', say: 0 },
+  'door-gives': { flags: { ...FOURTH, eveMet: true }, place: { view: 'room' }, spot: 'armchair', say: 0 },
+  'stone-falls': { flags: { ...prepared, night: 'push' }, place: { view: 'roof' }, spot: 'night-stone' },
+  'pipe-falls': { flags: { ...prepared, night: 'climb' }, place: { view: 'bedroom' }, spot: 'night-window' },
+  'rings-three-times': { flags: { ...prepared, night: 'voice' }, place: { view: 'bedroom' }, spot: 'night-crank' },
+  'on-the-roof': { flags: prepared, place: { view: 'roof' } },
   'nothing-answers': { flags: { ...met, pair: 'held', ring: true, chisel: 'returned' }, place: { view: 'room' }, spot: 'to-kitchen' },
 };
 /** `SCENES=clock-runs` measures only some of them. */
@@ -46,10 +53,18 @@ async function measure(name, soft) {
     if (scene.spot) {
       await game.tap(`.hotspots [data-id="${scene.spot}"]`);
       // The text is moved on, but the show itself is never skipped.
-      const end = Date.now() + 30_000;
+      const end = Date.now() + 45_000;
       while (Date.now() < end && (await game.run('running.busy'))) {
         if (await game.run(`!!document.querySelector('.line:not([hidden]) .more:not([hidden])')`)) await game.press('Enter');
         await game.sleep(120);
+      }
+      if (scene.say !== undefined) {
+        await game.tap(`.options button:nth-child(${scene.say + 1})`);
+        await game.sleep(200);
+        while (Date.now() < end && (await game.run('running.busy'))) {
+          if (await game.run(`!!document.querySelector('.line:not([hidden]) .more:not([hidden])')`)) await game.press('Enter');
+          await game.sleep(120);
+        }
       }
     } else await game.sleep(8000);
     const frames = await stop();

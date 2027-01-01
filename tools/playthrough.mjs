@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { ALMOST, openGame, START, THIRD } from './browser.mjs';
+import { ALMOST, FOURTH, inTurns, openGame, START, THIRD } from './browser.mjs';
 
 /**
  * Plays the whole game with a mouse and saves pictures on the way. Every chapter has a browser of its own and they
@@ -252,12 +252,84 @@ const chapters = {
       if (!(await game.state()).flags.tenthWritten) throw new Error('The third page was not written');
     },
   },
+  wind: {
+    from: { flags: { ...FOURTH, chapter: 3, blind: 1 } },
+    async play(game, shot) {
+      await open(game);
+      await game.begin();
+      await game.settle();
+      await game.spot('diary');
+      await game.tap('.journal-panel .main');
+      await game.settle(40_000);
+      await shot('fourth-evening');
+      await game.spot('to-kitchen-fourth');
+      await shot('kitchen-before-the-wind');
+      await game.spot('steps-up', 'clock', 'mark-later');
+      await shot('later-forced-door');
+      await game.spot('to-kitchen-fourth-later');
+      await shot('later-back-door-open');
+      await game.spot('back-door-fourth', 'steps-later', 'up-later');
+      await shot('later-bedroom');
+      await game.spot('stair-door-later', 'clock-later', 'mark-before', 'up-before');
+      await shot('before-bedroom');
+      await game.spot('rungs-before');
+      await shot('before-roof');
+      await game.spot('lump', 'hold:lump', 'place-over-door');
+      await shot('before-roof-word');
+      await game.spot('back', 'rose-sack', 'hold:rose', 'window-before-up');
+      await shot('before-ledge-rose');
+      await game.spot('back', 'bell-box', 'stair-door-before', 'to-kitchen-fourth-before');
+      await shot('before-kitchen-wire');
+      await game.spot('hold:bell', 'bell-wire-before');
+      await shot('before-kitchen-bell');
+      await game.spot('steps-before', 'clock-before', 'mark-now', 'to-kitchen-fourth', 'hester');
+      await shot('the-agreement');
+      await game.say(1, 0);
+      await game.leaveTalk();
+      await shot('hester-on-guard');
+      await game.spot('steps-up', 'up-now');
+      await shot('bedroom');
+      await game.spot('window-up');
+      await shot('ledge');
+      await game.spot('back', 'rungs');
+      await shot('roof');
+      await game.spot('back', 'stair-door', 'armchair');
+      await shot('sits-down');
+      await game.say(0);
+      await game.settle(40_000);
+      await shot('the-wind-has-dropped');
+      await game.spot('night-up');
+      await shot('night-bedroom');
+      await game.spot('night-rungs');
+      await shot('night-roof');
+      await game.spot('night-stone');
+      await shot('night-roof-gap');
+      await game.spot('back');
+      await shot('night-glass');
+      await game.spot('night-window');
+      await shot('night-ledge');
+      if ((await game.state()).view !== 'bedroom') await game.spot('back');
+      await shot('his-own-voice');
+      await game.spot('night-crank');
+      await shot('rung');
+      await game.spot('stair-door', 'to-kitchen-fourth');
+      await shot('hester-after');
+      await game.leaveTalk();
+      if ((await game.state()).view === 'kitchen') await game.spot('steps-up');
+      await game.spot('diary');
+      await shot('fourth-page-before-writing');
+      await game.tap('.journal-panel .main');
+      await game.settle();
+      await shot('fourth-page-written');
+      if (!(await game.state()).flags.eleventhWritten) throw new Error('The fourth page was not written');
+    },
+  },
 };
 /** `CHAPTERS=cellar` plays only some of them. */
 const wanted = process.env.CHAPTERS?.split(',') ?? Object.keys(chapters);
 
-const reports = await Promise.all(
-  Object.entries(chapters).map(async ([name, { from, play }], i) => {
+const reports = await inTurns(
+  Object.entries(chapters).map(([name, { from, play }], i) => async () => {
     if (!wanted.includes(name)) return '';
     const game = await openGame(url, from);
     let number = 0;
@@ -277,5 +349,6 @@ const reports = await Promise.all(
       await game.close();
     }
   }),
+  3,
 );
 console.log(reports.join('\n'));

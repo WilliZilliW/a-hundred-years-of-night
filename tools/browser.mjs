@@ -55,6 +55,19 @@ export const START = {
   confessed: 'no',
   quiet: false,
   tenthWritten: false,
+  eveMet: false,
+  doorSeen: false,
+  glassSeen: false,
+  openSeen: false,
+  word: 'corner',
+  lump: 'roof',
+  rose: 'sack',
+  bell: 'box',
+  bellHeard: false,
+  bellGhost: false,
+  agreed: false,
+  night: 'none',
+  eleventhWritten: false,
 };
 
 /** Everything done except the last prop. */
@@ -109,6 +122,27 @@ export const THIRD = {
   ninthWritten: true,
 };
 
+/** The fourth evening, before he has gone down. */
+export const FOURTH = {
+  ...THIRD,
+  chapter: 4,
+  blind: 0,
+  basinMet: true,
+  lid: 'held',
+  pair: 'held',
+  wentBack: true,
+  chalk: true,
+  leanSeen: true,
+  placeSeen: true,
+  thirdKnown: true,
+  chisel: 'returned',
+  ring: true,
+  knocked: true,
+  confessed: 'told',
+  quiet: true,
+  tenthWritten: true,
+};
+
 /**
  * Opens this game in a browser, see the engine for what can be done with it. With `flags` it begins in the middle:
  * they are changes to a new game, and `place` says where he is and what he carries.
@@ -119,7 +153,21 @@ export function openGame(url, { settings = {}, flags, place = {}, ...window } = 
   if (flags) {
     const { items = [], ...at } = place;
     const state = { view: 'room', variant: 'now', items, talk: null, counts: {}, hints: {}, ...at, flags: { ...START, ...flags } };
-    stored['hundred-years.save.auto'] = { game: 'hundred-years', version: 4, state };
+    stored['hundred-years.save.auto'] = { game: 'hundred-years', version: 5, state };
   }
   return open(url, { ...window, stored });
+}
+
+/** Runs the jobs side by side, but only so many at a time. A computer with too many browsers open is too slow to play. */
+export async function inTurns(jobs, atOnce) {
+  const results = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < jobs.length) {
+      const i = next++;
+      results[i] = await jobs[i]();
+    }
+  };
+  await Promise.all(Array.from({ length: atOnce }, worker));
+  return results;
 }

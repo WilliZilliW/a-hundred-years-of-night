@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { ALMOST, EVENING, openGame, THIRD } from './browser.mjs';
+import { ALMOST, EVENING, FOURTH, openGame, THIRD } from './browser.mjs';
 
 /**
  * Takes pictures of the game in every view and time.
@@ -57,6 +57,25 @@ scenes['kitchen-third-quiet'] = { flags: { ...nights.sealed, quiet: true }, plac
 scenes['kitchen-third-before'] = { flags: met, place: { view: 'kitchen', variant: 'before' } };
 scenes['kitchen-third-later'] = { flags: met, place: { view: 'kitchen', variant: 'later' } };
 scenes['kitchen-third-later-sealed'] = { flags: nights.sealed, place: { view: 'kitchen', variant: 'later' } };
+
+const eve = { ...FOURTH, eveMet: true };
+const prepared = { ...eve, word: 'door', lump: 'back', rose: 'planted', bell: 'hung', agreed: true };
+for (const [state, flags] of Object.entries({ first: eve, prepared }))
+  for (const variant of ['now', 'before', 'later'])
+    for (const view of ['bedroom', 'ledge', 'roof', 'kitchen', 'room', 'door'])
+      scenes[`fourth-${view}-${variant}-${state}`] = { flags, place: { view, variant } };
+for (const [night, view] of [
+  ['push', 'bedroom'],
+  ['push', 'roof'],
+  ['glass', 'roof'],
+  ['climb', 'bedroom'],
+  ['climb', 'ledge'],
+  ['voice', 'bedroom'],
+  ['voice', 'ledge'],
+  ['rung', 'bedroom'],
+  ['over', 'kitchen'],
+])
+  scenes[`fourth-night-${night}-${view}`] = { flags: { ...prepared, night }, place: { view } };
 
 const matches = (name) => wanted.split(',').some((w) => (w.endsWith('*') ? name.startsWith(w.slice(0, -1)) : name === w));
 const names = Object.keys(scenes).filter((name) => !wanted || matches(name));
