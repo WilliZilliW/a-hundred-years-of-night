@@ -93,6 +93,25 @@ export const START = {
   keySafe: 'none',
   sign: false,
   sixthWritten: false,
+  mist: 'none',
+  chairGone: false,
+  mirrorGone: false,
+  shelfGone: false,
+  hearthGone: false,
+  cabinetGone: false,
+  windowGone: false,
+  innerGone: false,
+  candlesGone: false,
+  pane: 'none',
+  well: 'none',
+  novel: 'shelf',
+  her: 'none',
+  pin: 'book',
+  strips: 'dafceb',
+  must: 'none',
+  trust: 'none',
+  again: 'none',
+  decemberWritten: false,
 };
 
 /** Everything done except the last prop. */
@@ -211,6 +230,44 @@ export const NIGHTS = {
   third: { ...HERS, watch: 'third', risen: true, hester: 'table', backDoor: 'home', fat: 'used' },
 };
 
+/** Hester has shut her book. */
+export const SEVENTH = {
+  ...NIGHTS.third,
+  watch: 'over',
+  asked: 10,
+  pocket: true,
+  advice: 'tell',
+  keySafe: 'yes',
+  sign: true,
+  sixthWritten: true,
+};
+
+/** Everything has gone that wanted to go. */
+const BARE = {
+  ...SEVENTH,
+  chapter: 7,
+  mist: 'rising',
+  chairGone: true,
+  mirrorGone: true,
+  shelfGone: true,
+  hearthGone: true,
+  cabinetGone: true,
+  windowGone: true,
+  innerGone: true,
+  candlesGone: true,
+  pane: 'gone',
+  novel: 'carried',
+};
+/** The night in which the room goes away: the mist, the shore, and the leaf on which he wrote about it. */
+export const MIST = {
+  rising: { ...SEVENTH, chapter: 7, mist: 'rising' },
+  bare: BARE,
+  shore: { ...BARE, well: 'sure', mist: 'shore' },
+  asked: { ...BARE, well: 'sure', mist: 'shore', her: 'asked' },
+  near: { ...BARE, well: 'sure', mist: 'shore', her: 'near', novel: 'finished', pin: 'hand' },
+  torn: { ...BARE, well: 'sure', mist: 'home', her: 'gone', novel: 'finished', pin: 'hers' },
+};
+
 /** He stands at the pit, and Argus is with him. */
 export const UNDER = { ...FIFTH, rope: 'oak', sleeve: 'let-go', echo: 'known', feet: 'past', fathom: true };
 
@@ -224,7 +281,7 @@ export function openGame(url, { settings = {}, flags, place = {}, ...window } = 
   if (flags) {
     const { items = [], ...at } = place;
     const state = { view: 'room', variant: 'now', items, talk: null, counts: {}, hints: {}, ...at, flags: { ...START, ...flags } };
-    stored['hundred-years.save.auto'] = { game: 'hundred-years', version: 7, state };
+    stored['hundred-years.save.auto'] = { game: 'hundred-years', version: 8, state };
   }
   return open(url, { ...window, stored });
 }

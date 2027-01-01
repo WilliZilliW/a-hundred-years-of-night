@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { ALMOST, FIFTH, FOURTH, inTurns, openGame, SIXTH, START, THIRD } from './browser.mjs';
+import { ALMOST, FIFTH, FOURTH, inTurns, openGame, SEVENTH, SIXTH, START, THIRD } from './browser.mjs';
 
 /**
  * Plays the whole game with a mouse and saves pictures on the way. Every chapter has a browser of its own and they
@@ -453,6 +453,74 @@ const chapters = {
       await game.press('Escape');
       await game.settle();
       await shot('her-book-is-shut');
+    },
+  },
+  shore: {
+    from: { flags: SEVENTH, place: { view: 'hers' } },
+    async play(game, shot) {
+      await open(game);
+      await game.begin();
+      await game.settle();
+      await game.press('j');
+      await game.tap('.journal-panel .main');
+      await game.settle(60_000);
+      await shot('mist-in-the-room');
+      await game.spot('mist-clock', 'mist-candles', 'mist-garden-door', 'mist-argus', 'mist-mirror', 'mist-hearth');
+      await shot('two-things-gone');
+      await game.spot('mist-side-window');
+      await shot('two-lights');
+      await game.spot('mist-side-window', 'mist-chair', 'mist-shelf', 'mist-inner');
+      await shot('one-book-has-stayed');
+      await game.spot('her-novel', 'mist-candles');
+      await game.settle(30_000);
+      await shot('the-candles-have-gone');
+      await game.spot('mist-side-window', 'mist-side-window');
+      await shot('two-lights-and-no-window');
+      await game.spot('mist-argus', 'mist-window', 'mist-cabinet');
+      await shot('nothing-but-the-door');
+      await game.spot('mist-garden-door', 'mist-garden-door');
+      await shot('well');
+      await game.spot('mist-argus-door', 'mist-garden-door');
+      await game.settle(40_000);
+      await shot('a-shore');
+      await game.spot('globe', 'shore-clock', 'sleeping-sea', 'foam', 'sleeping-sea', 'foam', 'behind-me');
+      await shot('the-door-from-outside');
+      await game.spot('my-door', 'argus-strand', 'cliffs', 'footprints', 'back', 'flat-stone');
+      await shot('page-211');
+      await game.spot('right-page', 'pages-unread', 'pin', 'pin');
+      await shot('the-pin-is-out');
+      await game.spot('read-on');
+      await shot('the-last-page');
+      await game.spot('last-page');
+      await game.settle(40_000);
+      await shot('she-has-come-in');
+      await game.spot('foam-near', 'hold:hairpin', 'foam-near');
+      await game.settle(90_000);
+      await shot('six-strips');
+      // In the order in which a reader might do it: always lay the one in the hand where it belongs.
+      await game.spot('strip-1', 'strip-2', 'strip-1');
+      await shot('two-of-them-are-right');
+      await game.spot('strip-2', 'strip-6', 'strip-2', 'strip-3', 'strip-4', 'strip-3', 'strip-4', 'strip-6', 'strip-4');
+      await game.settle(20_000);
+      const { flags: laid } = await game.state();
+      if (laid.strips !== 'abcdef') throw new Error(`The strips lie like this: ${laid.strips}`);
+      await shot('they-fit');
+      await game.spot('lost-must');
+      await shot('a-word-that-is-gone');
+      await game.say(0);
+      await game.spot('lost-trust');
+      await game.say(1);
+      await shot('two-words');
+      await game.spot('lost-again');
+      await game.say(0);
+      await game.settle(40_000);
+      await shot('seventh-page');
+      const { flags } = await game.state();
+      if (!flags.decemberWritten) throw new Error('The seventh page was not written');
+      await game.press('Escape');
+      await game.settle();
+      await game.spot('morning-clock', 'morning-garden-door');
+      await shot('the-morning-after');
     },
   },
 };

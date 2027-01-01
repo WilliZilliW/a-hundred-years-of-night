@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { flashesIn } from '../src/engine/tools/film.mjs';
-import { ALMOST, EVENING, FIFTH, FOURTH, NIGHTS, openGame, THIRD, UNDER } from './browser.mjs';
+import { ALMOST, EVENING, FIFTH, FOURTH, MIST, NIGHTS, openGame, THIRD, UNDER } from './browser.mjs';
 
 /**
  * Measures real frames against the rule that nothing may flash more than three times in a second.
@@ -48,6 +48,12 @@ const scenes = {
   'the-last-bolt': { flags: { ...NIGHTS.second, backDoor: 'outer', fat: 'carried' }, place: { view: 'kitchen', items: ['fat'] }, hold: 'fat', spot: 'back-door' },
   'stands-aside': { flags: { ...NIGHTS.second, backDoor: 'home', fat: 'used', hester: 'stairs' }, place: { view: 'kitchen' }, spot: 'kitchen-hearth' },
   'says-yes': { flags: NIGHTS.third, place: { view: 'hertable' }, spot: 'word-left' },
+  'goes-into-mist': { flags: MIST.rising, place: { view: 'room' }, spot: 'mist-hearth' },
+  'the-candles-go': { flags: { ...MIST.rising, pane: 'own' }, place: { view: 'room' }, spot: 'mist-candles' },
+  'the-door-goes': { flags: { ...MIST.bare, well: 'sure' }, place: { view: 'room' }, spot: 'mist-garden-door' },
+  'the-sea-sleeps': { flags: MIST.shore, place: { view: 'sea' } },
+  'she-comes-in': { flags: { ...MIST.asked, novel: 'open', pin: 'hand' }, place: { view: 'novel', items: ['novel', 'hairpin'] }, spot: 'last-page' },
+  'the-mist-closes': { flags: MIST.near, place: { view: 'sea', items: ['novel', 'hairpin'] }, hold: 'hairpin', spot: 'foam-near' },
   'nothing-answers': { flags: { ...met, pair: 'held', ring: true, chisel: 'returned' }, place: { view: 'room' }, spot: 'to-kitchen' },
 };
 /** `SCENES=clock-runs` measures only some of them. */

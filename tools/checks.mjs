@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { ALMOST, EVENING, FIFTH, FOURTH, inTurns, NIGHTS, openGame, SIXTH, THIRD, UNDER } from './browser.mjs';
+import { ALMOST, EVENING, FIFTH, FOURTH, inTurns, MIST, NIGHTS, openGame, SEVENTH, SIXTH, THIRD, UNDER } from './browser.mjs';
 
 /**
  * Smaller checks in a real browser, all at the same time. node tools/checks.mjs [folder] [url]
@@ -39,7 +39,9 @@ async function enterUntilFree(game) {
 const turnsTo = (chapter, view = 'room', items = []) => async (game) => {
   await game.begin();
   await game.settle();
-  await game.spot('diary');
+  // The book lies on the table of the study. In the other rooms it is only a key away.
+  if ((await game.state()).view === 'room') await game.spot('diary');
+  else await game.press('j');
   await game.tap('.journal-panel .main');
   await game.until('!!document.querySelector(".chapter-card")');
   await game.sleep(1100);
@@ -195,6 +197,31 @@ const checks = {
   'the page turns to the fourth evening': turnsTo(4),
   'the page turns to the fifth': turnsTo(5, 'edge', ['rope', 'candles']),
   'the other book is opened': turnsTo(6, 'hers'),
+  'the page turns to the mist': turnsTo(7, 'room'),
+  'the mist in a small window with the largest text': smallWindow('room', { room: [] }, 'mist-clock'),
+  'the shore in a small window with the largest text': smallWindow('sea', { sea: [] }, 'shore-clock'),
+  'the torn leaf in a small window with the largest text': smallWindow('leaves', { leaves: [] }, 'strip-1'),
+  async 'the torn leaf by keyboard, going on after a reload'(game) {
+    await game.begin();
+    await game.settle();
+    const label = () => game.run('document.activeElement?.getAttribute("aria-label") ?? ""');
+    const reach = async (name) => {
+      for (let i = 0; i < 40 && !(await label()).includes(name); i++) await game.press('Tab');
+      assert.ok((await label()).includes(name), `Tab never reached ${name}`);
+      await game.press('Enter');
+      await enterUntilFree(game);
+    };
+    const labels = await game.run(`[...document.querySelectorAll('.hotspots [data-id]')].map((b) => b.getAttribute('aria-label'))`);
+    assert.equal(new Set(labels).size, labels.length, `Two of these sound the same: ${labels.join(' | ')}`);
+    await reach(labels.find((text) => text.startsWith('\u201c')));
+    assert.ok((await game.state()).items.includes('leaf'));
+    const before = await game.state();
+    await game.reload();
+    await game.tap('.start .main');
+    await game.until('!document.querySelector(".title-screen")');
+    assert.deepEqual(await game.state(), before);
+    await game.shot(`${folder}/check-leaf-in-hand.png`);
+  },
   async 'sitting down too early costs nothing'(game) {
     await game.begin();
     await game.settle();
@@ -347,6 +374,11 @@ const windows = {
   'the page turns to the fourth evening': { flags: { ...FOURTH, chapter: 3, blind: 1 } },
   'the page turns to the fifth': { flags: { ...FIFTH, chapter: 4 } },
   'the other book is opened': { flags: { ...SIXTH, nineteenthWritten: true } },
+  'the page turns to the mist': { flags: SEVENTH, place: { view: 'hers' } },
+  'the mist in a small window with the largest text': { ...small, flags: MIST.rising, place: { view: 'room' } },
+  'the shore in a small window with the largest text': { ...small, flags: MIST.shore, place: { view: 'sea', items: ['novel'] } },
+  'the torn leaf in a small window with the largest text': { ...small, flags: MIST.torn, place: { view: 'leaves' } },
+  'the torn leaf by keyboard, going on after a reload': { flags: MIST.torn, place: { view: 'leaves' } },
   'the pit in a small window with the largest text': { ...small, flags: { ...UNDER, lights: 1 }, place: { view: 'pit', items: ['candles', 'candle'] } },
   'her room in a small window with the largest text': { ...small, flags: NIGHTS.first, place: { view: 'hers' } },
   'her table in a small window with the largest text': { ...small, flags: NIGHTS.third, place: { view: 'hertable' } },

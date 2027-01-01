@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { ALMOST, EVENING, FIFTH, FOURTH, NIGHTS, openGame, THIRD, UNDER } from './browser.mjs';
+import { ALMOST, EVENING, FIFTH, FOURTH, MIST, NIGHTS, openGame, THIRD, UNDER } from './browser.mjs';
 
 /**
  * Takes pictures of the game in every view and time.
@@ -125,6 +125,30 @@ for (const [name, view, flags] of [
   ['asked', 'hers', { ...third, asked: 10, sign: true }],
 ])
   scenes[`sixth-${view}-${name}`] = { flags, place: { view } };
+
+const { rising, bare, shore, near, torn } = MIST;
+const some = { chairGone: true, mirrorGone: true, hearthGone: true };
+for (const [name, view, flags] of [
+  ['rising', 'room', rising],
+  ['lights', 'room', { ...rising, ...some, pane: 'seen' }],
+  ['novel', 'room', { ...rising, ...some, shelfGone: true, innerGone: true, pane: 'own' }],
+  ['dark', 'room', { ...rising, ...some, shelfGone: true, innerGone: true, pane: 'left', candlesGone: true }],
+  ['bare', 'room', bare],
+  ['door', 'room', { ...bare, well: 'heard' }],
+  ['far', 'sea', { ...shore, her: 'asked' }],
+  ['sat', 'sea', { ...shore, her: 'asked', novel: 'open' }],
+  ['near', 'sea', near],
+  ['behind', 'strand', shore],
+  ['pin', 'novel', { ...shore, her: 'asked', novel: 'open' }],
+  ['rust', 'novel', { ...shore, her: 'asked', novel: 'open', pin: 'hand' }],
+  ['strips', 'leaves', torn],
+  ['lifted', 'leaves', { ...torn, strips: 'da-ceb' }],
+  ['whole', 'leaves', { ...torn, strips: 'abcdef' }],
+  ['words', 'leaves', { ...torn, strips: 'abcdef', must: 'go', trust: 'hester', again: 'yes' }],
+  ['other', 'leaves', { ...torn, strips: 'abcdef', must: 'stay', trust: 'hand', again: 'no' }],
+  ['morning', 'room', { ...torn, strips: 'abcdef', must: 'go', trust: 'hester', again: 'yes', decemberWritten: true }],
+])
+  scenes[`seventh-${view}-${name}`] = { flags, place: { view } };
 
 const matches = (name) => wanted.split(',').some((w) => (w.endsWith('*') ? name.startsWith(w.slice(0, -1)) : name === w));
 const names = Object.keys(scenes).filter((name) => !wanted || matches(name));
