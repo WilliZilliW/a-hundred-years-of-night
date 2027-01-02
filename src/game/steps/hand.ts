@@ -10,6 +10,9 @@ const OPEN_HAND =
   '<path d="M11 28v-6l-5-6c-1-2 1-3 2-2l4 3V6c0-2 3-2 3 0v8-10c0-2 3-2 3 0v10-9c0-2 3-2 3 0v10-6c0-2 3-2 3 0v11l-3 8z" fill="none"/>';
 const GO_ON = '<path d="M7 34l9 7 9-7" fill="none"/>';
 
+/** Whether the player has asked to skip the whole scene, and not only hurried it. The engine marks the stage for that. */
+export const skipsAll = (stage: HTMLElement): boolean => stage.classList.contains('skipping');
+
 const ease = (t: number): number => t * t * (3 - 2 * t);
 
 /**
@@ -88,6 +91,11 @@ export class Hand {
   /** Goes there. It does not hurry, and it does not lose its way. */
   to(to: Point2, ms: number, bend = 0.12): Promise<void> {
     this.way?.done();
+    this.way = undefined;
+    if (skipsAll(this.stage)) {
+      this.at = to;
+      return Promise.resolve();
+    }
     return new Promise((done) => {
       this.way = { from: this.at, to, bend, ms, passed: 0, done };
     });
@@ -114,7 +122,8 @@ export class Hand {
       const [dx, dy] = [way.to[0] - way.from[0], way.to[1] - way.from[1]];
       const side = Math.sin(Math.PI * t) * way.bend;
       this.at = [way.from[0] + dx * t - dy * side, way.from[1] + dy * t + dx * side];
-      if (way.passed >= way.ms) {
+      if (way.passed >= way.ms || skipsAll(this.stage)) {
+        this.at = way.to;
         this.way = undefined;
         way.done();
       }

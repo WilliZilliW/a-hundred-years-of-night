@@ -3,13 +3,21 @@ import { type C, heard, sink, tremble } from '../cues';
 import type { Point2 } from '../layout';
 import type { Mood } from '../mood';
 import type { HouseFlags } from '../state';
-import { Hand } from './hand';
+import { Hand, skipsAll } from './hand';
 import { inStudy, onStudyWall, studyArea } from './layout';
 
 type S = Stage<HouseFlags>;
 
-/** A wait that can not be skipped. A hurried click moves the text on, and does not move the hand. */
-const pause = (ms: number) => new Promise((done) => window.setTimeout(done, ms));
+/** A hurried click moves the text on, and does not move the hand. Only somebody who skips the whole scene is rid of it. */
+const pause = (stage: S, ms: number) =>
+  new Promise<void>((done) => {
+    const end = performance.now() + ms;
+    const look = () => {
+      if (performance.now() >= end || skipsAll(stage.root)) done();
+      else window.setTimeout(look, 40);
+    };
+    look();
+  });
 
 /** A place on the wall with the garden door, as it is seen from close by: along the wall, above the floor, and away from it. */
 const at = (u: number, z: number, d: number): Point2 => inStudy('door', onStudyWall('right', u, z, d));
@@ -52,7 +60,7 @@ export function stepsCues(mood: Mood): Record<string, C> {
       mine.names('');
       await mine.to(where, slow(stage, ms));
       mine.names(label);
-      await pause(650);
+      await pause(stage, 650);
       await what(stage, mine);
       mine.strains(0);
       mine.names('');
@@ -80,9 +88,9 @@ export function stepsCues(mood: Mood): Record<string, C> {
     'hand-wakes': async (stage) => {
       const mine = take(stage, [900, 620]);
       stage.describe('The hand moves by itself');
-      await pause(700);
+      await pause(stage, 700);
       await mine.to([1010, 560], slow(stage, 1500), 0.3);
-      await pause(500);
+      await pause(stage, 500);
       await mine.to([960, 590], slow(stage, 1100), -0.3);
       mine.rest(true);
     },
@@ -93,7 +101,7 @@ export function stepsCues(mood: Mood): Record<string, C> {
         mine.to(AGAINST_THE_WALL, slow(stage, 2100)),
         stage.repaint({ door: 'boards1' }, 1300),
       ]);
-      await pause(400);
+      await pause(stage, 400);
     }),
     'hand-other-prop': does('The other prop', OTHER_PROP, 1500, async (stage, mine) => {
       stage.sound.play('prop-lifted', { pan: 0.1 });
@@ -102,7 +110,7 @@ export function stepsCues(mood: Mood): Record<string, C> {
         mine.to(AGAINST_THE_WALL, slow(stage, 2100)),
         stage.repaint({ door: 'boards0' }, 1300),
       ]);
-      await pause(400);
+      await pause(stage, 400);
     }),
     'hand-boards': does('Three boards', BOARDS, 1500, async (stage, mine) => {
       stage.sound.play('boards-out', { pan: 0.1 });
@@ -112,7 +120,7 @@ export function stepsCues(mood: Mood): Record<string, C> {
         mine.to(AGAINST_THE_WALL, slow(stage, 2600)),
         stage.repaint({ door: 'bare0' }, 1900),
       ]);
-      await pause(400);
+      await pause(stage, 400);
     }),
     'hand-top': does('The top bolt', TOP, 1700, async (stage, mine) => {
       stage.sound.play('bolt-slow', { pan: 0.2 });
@@ -139,7 +147,7 @@ export function stepsCues(mood: Mood): Record<string, C> {
       await mine.to([MIDDLE[0] - 26, MIDDLE[1]], slow(stage, 1500), 0);
       await mine.to([MIDDLE[0] - 14, MIDDLE[1]], slow(stage, 900), 0);
       await mine.to([MIDDLE[0] - 62, MIDDLE[1]], slow(stage, 2400), 0);
-      await pause(300);
+      await pause(stage, 300);
     }),
     'hand-held': async (stage) => {
       hand?.rest(false);
@@ -148,7 +156,7 @@ export function stepsCues(mood: Mood): Record<string, C> {
       stage.sound.play('held-breath', { pan: 0.3 });
       stage.describe('Behind the wood somebody breathes in, and does not breathe out');
       await sink(stage, mood, 0.16, 1800);
-      await pause(1100);
+      await pause(stage, 1100);
       hand?.rest(true);
     },
     faints: async (stage) => {
@@ -245,13 +253,13 @@ export function stepsCues(mood: Mood): Record<string, C> {
       mine.ties(undefined);
       await mine.to(TIED, slow(stage, 700));
       mine.ties(TIED, LOOP);
-      await pause(400);
+      await pause(stage, 400);
       mine.names('The garden door');
       stage.sound.play('line-strains', { pan: 0.2 });
       stage.describe('A rope draws tight');
       await mine.to([TIED[0] + 330, TIED[1] - 420], slow(stage, 1700));
       mine.strains(1);
-      await pause(1100);
+      await pause(stage, 1100);
       mine.strains(0);
       mine.names('');
       await mine.to(TIED, slow(stage, 900));
@@ -271,7 +279,7 @@ export function stepsCues(mood: Mood): Record<string, C> {
         mine.strains(1.4);
         await mine.to([TIED[0] + x, TIED[1] + y], slow(stage, 620));
         tremble(stage, 2, 400);
-        await pause(260);
+        await pause(stage, 260);
       }
       mine.strains(0);
       await mine.to(TIED, slow(stage, 900));
@@ -294,7 +302,7 @@ export function stepsCues(mood: Mood): Record<string, C> {
           if (!still) stage.picture.shake = [way * 16, -Math.abs(way) * 7];
         });
         mine.to(TIED, 300);
-        await pause(160);
+        await pause(stage, 160);
       }
       stage.picture.shake = [0, 0];
       mine.strains(0);
@@ -305,7 +313,7 @@ export function stepsCues(mood: Mood): Record<string, C> {
       mine.rest(false);
       stage.sound.play('knot-opens', { pan: 0.1 });
       stage.describe('A knot falls open');
-      await pause(900);
+      await pause(stage, 900);
       mine.ties(undefined);
       mine.names('The garden door');
       await mine.to([1390, 560], slow(stage, 1500));
