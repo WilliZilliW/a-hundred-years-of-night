@@ -1,0 +1,54 @@
+{
+  "note": "What stands on the two pages that are seen from close by. The pictures are made from this file, and the game describes them with it. `right` is what has always stood in the margin of the first page, and the other two do not stay.",
+  "first": {
+    "title": "Tonight",
+    "left": [
+      "The clock ran away last night. I can find no better words for it. The hands went round until they were a grey disc, and when it stopped, two new candles had burnt out. My watch said a quarter of an hour.",
+      "Ten past two. Something has moved the garden door, and the clock has stopped as it began. I have not touched it. I am a little afraid that I have broken it by listening."
+    ],
+    "right": [
+      "The garden door is bolted. It is the newest door in this house, and the only one I am ashamed of. It is bending inwards, and there is nothing to hold it with.",
+      "There is a cabinet beside it that I have never seen the inside of. They gave me the cabinet and no key, and by the time I wrote to them there was no firm to write to."
+    ]
+  },
+  "margin": {
+    "clock": {
+      "right": "It only wants a push.",
+      "warning": "Leave this house tonight.",
+      "wrong": "Do not touch the clock."
+    },
+    "door": {
+      "right": "It fell because nothing held it.",
+      "warning": "It is the wrong door.",
+      "wrong": "Open it, and get it over."
+    },
+    "cabinet": {
+      "right": "The key was never far away.",
+      "warning": "It comes up from below.",
+      "wrong": "Look in the flour."
+    }
+  },
+  "last": {
+    "title": "The 21st of December",
+    "left": [
+      "The longest night. I have got this far with the pen between my wrists.",
+      "For seven weeks somebody has answered me in the margin of this book. I have never said thank you, because I did not know to whom one says it. I still do not.",
+      "So I shall leave the rest of the page, and the pen, and"
+    ]
+  },
+  "page": {
+    "start": "He can not hold it any more. I have it now. He sits beside me, and looks at the door, and not at what I write.",
+    "like": {
+      "polite": "In all these pages he was never once rude to it.",
+      "mended": "He mended everything in this house that could be mended.",
+      "afraid": "He was afraid from the first page on, and wrote it down all the same."
+    },
+    "holds": "One of the two has gone. The other one holds. He says that the stone was worn before he came.",
+    "last": {
+      "open": "Do not co",
+      "afraid": "He is not afr",
+      "hester": "It is only Hes",
+      "hand": "It has my ha"
+    }
+  }
+}
