@@ -1,6 +1,6 @@
 # The last pages: plan of chapter 11 and of the prologue
 
-**Status: being built.** Change the plan here first, then the code. The place of this chapter in the whole game is in `chapters.md`.
+**Status: built.** Change the plan here first, then the code. The place of this chapter in the whole game is in `chapters.md`.
 
 Line numbers (l. 4998) refer to `docs/source/hodgson-borderland-1908-en.txt`. **[ours]** marks what the book does not have. Sample lines show the tone and are not final.
 
@@ -48,6 +48,8 @@ A few clicks: the water, the wall, the trees that were once a garden, a bare bra
 | | Kitchen | The key turns in the cellar door, on the wrong side |
 | | Study | The props. The first page. A blank leaf. The clock |
 | Before, without him | The builders' study and kitchen | The key, the stone, the flame |
+| | The keyhole of the cellar door, close | The needle |
+| | The first page, close | Three lines |
 | Night | The old door, close | It is tried |
 | | The last page, close | Write |
 | The same evening, much later | The ruin | Look. Turn back to the first page |
@@ -110,18 +112,17 @@ He sits at the table again. It is at the door. The player writes, and between th
 
 | Try | Answer |
 |---|---|
-| To give him the pen back | He looks at it. It rolls off the table |
+| To give him the pen back | His fingers do not close on it. It rolls over the table |
 | The garden door: to get out that way | It is bolted, and the bolts come out as if they had been oiled. There is a garden, and there is frost on it, and there is a path round the house, and it ends at the step. He looks at it for a while, and shuts the door. "And then where?" |
-| Hester out of the garden door | She has looked at the garden. She has shut the door because of the draught |
-| To wind the clock | There is a hand's breadth of chain left, and the key to wind it with has gone the same way as his fingers |
+| The garden door, when Hester is at the fire | She has looked at it. It is a garden. Kindly leave it shut, there is a draught |
+| To wind the clock | There is a hand's breadth of chain left, and the key for that wants ten fingers. It will last as long as it has to |
 | The needle in anything else | It is thin, and it is made for one thing |
 | The props to the kitchen | There is no stone there |
-| The boards | They want bolts to be jammed behind, and the old door has none |
 | The clock, before the old door is shut | He will sit there with his eyes open. Not with that door as it is |
 | The clock, without paper | It was wrapped in something |
 | To tell the builders | There is nobody to tell |
 | To leave the key where it lies | Then they lock the cabinet with it, and put it in an envelope, and he has it from the first day, and never needs to look for anything |
-| To write on the leaf | He would have read it. He said that there was nothing on it |
+| To write on the leaf | He had it in his hand, and said that there was nothing on it |
 | The dust on the hearthrug | It stays there |
 
 ## Table of consequences
@@ -167,10 +168,18 @@ In the gentler version the props slide without a shriek, and the fall of the hou
 
 ## Hints
 
-In this chapter the player writes what stands in the margin, so he answers. They are his words, in his hand, and they are as unhelpful at first as the player's were. Six topics: below, the old door, Hester, the first page, the key in the wall, the last page. The last line is always the answer.
+In this chapter the player writes what stands in the margin, so he answers. They are his words, in his hand, and they are as unhelpful at first as the player's were. Seven topics: the pen, what comes up from below, the old door, Hester, the first page, the key in the wall, the last page. The last line is always the answer. The prologue has one of its own, from the player's pocket.
 
 ## Risks
 
 - **A change of voice at the very end.** The writing changes, he is seen in his chair, and the first line says who holds the pen.
 - **The margin of the first page may look like a guessing game.** A wrong line costs nothing, says why it will not stay, and the right ones are those that the margin has been offering since the first evening.
 - **The prologue keeps the player from the game.** It is one picture and can be over in four clicks.
+
+## What is still missing
+
+Nothing that the chapter needs. For later:
+
+- The sounds are made from arithmetic like all the others. Nobody has compared them with real ones.
+- Only Chrome on a desktop has been tried.
+- The engine has no way back to the title. Shutting the book at the very end loads the page again, and the save stays where it is: at the first page, with the book shut.

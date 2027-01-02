@@ -4,7 +4,7 @@ A point-and-click horror adventure for the browser.
 
 A diary turns up in the ruins of a house. Every page takes you back inside, where an old man is trying to survive the night.
 
-Status: the first ten chapters can be played. See [CLAUDE.md](CLAUDE.md) for the plan, [docs/chapters.md](docs/chapters.md) for the whole story, and [docs/study-scene.md](docs/study-scene.md), [docs/kitchen-scene.md](docs/kitchen-scene.md), [docs/cellar-scene.md](docs/cellar-scene.md), [docs/wind-scene.md](docs/wind-scene.md), [docs/ravine-scene.md](docs/ravine-scene.md), [docs/household-scene.md](docs/household-scene.md), [docs/shore-scene.md](docs/shore-scene.md), [docs/run-scene.md](docs/run-scene.md), [docs/other-scene.md](docs/other-scene.md) and [docs/steps-scene.md](docs/steps-scene.md) for the chapters.
+Status: the whole game can be played, from the ruin to the ruin: a prologue and eleven chapters. See [CLAUDE.md](CLAUDE.md) for the plan, [docs/chapters.md](docs/chapters.md) for the whole story, and [docs/study-scene.md](docs/study-scene.md), [docs/kitchen-scene.md](docs/kitchen-scene.md), [docs/cellar-scene.md](docs/cellar-scene.md), [docs/wind-scene.md](docs/wind-scene.md), [docs/ravine-scene.md](docs/ravine-scene.md), [docs/household-scene.md](docs/household-scene.md), [docs/shore-scene.md](docs/shore-scene.md), [docs/run-scene.md](docs/run-scene.md), [docs/other-scene.md](docs/other-scene.md), [docs/steps-scene.md](docs/steps-scene.md) and [docs/last-scene.md](docs/last-scene.md) for the chapters. The last of these gives away the ending.
 
 ## Play it
 
@@ -75,5 +75,7 @@ The empty bedroom, the wall outside it and the roof are made in the same way fro
 The years that run away are in `art/run/`. They use the study and the kitchen as they are and let them fall to pieces, so a change in either of those rooms has to be rendered here as well: `jobs.py` writes two lists, `render.py` takes the one for the study and `render_kitchen.py` the one for the kitchen.
 
 The other house is in `art/other/`: the same rooms again, in green stone. What the tenth chapter adds is in `art/steps/`. Both borrow from the folders above, and a change there may have to be rendered here too.
+
+The last pages and the ruin are in `art/last/`. Here `jobs.py` writes one list for each of four places, and `render.py` is told which one it is: `ROOM=ruin blender -b … art/last/render.py -- art/cache/last art/cache/last/ruin.json`. The handwriting on the pages comes from `src/game/last/pages.json`, and the game reads the same file.
 
 `jobs-0.json` and `jobs-1.json` hold half of the list each, for two renders at the same time.

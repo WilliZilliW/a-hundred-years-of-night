@@ -35,12 +35,11 @@ Done when the room can be played start to finish in a desktop browser. Placehold
 
 ## The chapters
 
-The whole story, chapter by chapter with its places in the book, is in `docs/chapters.md`. Chapter 1 (the study), chapter 2 (the back door, `docs/kitchen-scene.md`), chapter 3 (the trap, `docs/cellar-scene.md`), chapter 4 (the night of the wind, `docs/wind-scene.md`), chapter 5 (the ravine, `docs/ravine-scene.md`), chapter 6 (the household book, `docs/household-scene.md`), chapter 7 (the pages that are missing, `docs/shore-scene.md`), chapter 8 (the long run, `docs/run-scene.md`), chapter 9 (the other house, `docs/other-scene.md`) and chapter 10 (the steps, `docs/steps-scene.md`) are built.
+The whole story, chapter by chapter with its places in the book, is in `docs/chapters.md`. Chapter 1 (the study), chapter 2 (the back door, `docs/kitchen-scene.md`), chapter 3 (the trap, `docs/cellar-scene.md`), chapter 4 (the night of the wind, `docs/wind-scene.md`), chapter 5 (the ravine, `docs/ravine-scene.md`), chapter 6 (the household book, `docs/household-scene.md`), chapter 7 (the pages that are missing, `docs/shore-scene.md`), chapter 8 (the long run, `docs/run-scene.md`), chapter 9 (the other house, `docs/other-scene.md`), chapter 10 (the steps, `docs/steps-scene.md`) and chapter 11 (the last pages, with the prologue that the game begins with, `docs/last-scene.md`) are built. That is the whole story.
 
-## Later
+## The ending
 
-- Siege: doors and windows are blocked with whatever the house contains.
-- Final twist: the last pages of the diary are in the player's own handwriting. So are the hints in the margin, and it was the player who hid the key in the wall.
+The last pages of the diary are in the player's own handwriting. So are the hints in the margin, and it was the player who hid the key in the wall.
 
 ## Decisions
 

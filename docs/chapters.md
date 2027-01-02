@@ -1,6 +1,6 @@
 # The whole game, chapter by chapter
 
-**Status: 2 January 2027.** Chapters 1 to 10 are built. The last one, with the prologue, is being built.
+**Status: 2 January 2027.** All eleven chapters and the prologue are built.
 
 Based on reading the whole source text again. Line numbers (l. 1796) refer to `docs/source/hodgson-borderland-1908-en.txt`, more of them in `chapter-notes.md`. **[ours]** marks what the book does not have.
 
@@ -47,20 +47,20 @@ Few, and each used again (B1). The study is one click away from all of them.
 |---|---|---|
 | Study | all | built |
 | Kitchen, with the back door and the buttery | 2, 4, 6, 10, 11 | built |
-| Great cellar | 3, 4, 11 | built. One picture for all three times |
+| Great cellar | 3, 4 | built. In chapter 11 one only hears it. One picture for all three times |
 | The empty bedroom, and the wall under its window | 4, 9 | built |
 | Hester's room | 6, 10 | built. Now only |
 | Roof | 4, 9 | built |
 | Ravine and what is under it | 5 | built. Now only |
 | The other house | 9 | built. The rooms above in another light |
-| The ruin where the diary is found | prologue, 11 | one picture |
+| The ruin where the diary is found | prologue, 11 | built. One picture, and the same place again at the end |
 
 ## The chapters
 
 Each chapter brings one new thing to think with. The clock grows heavier in every one, and in the end it does not wait for him.
 
-### Prologue: the find
-A ruin on a spur of rock above a hole in the ground, and a book under the stones (l. 335-395). One picture, a few clicks. The house is gone, which contradicts everything the clock will show, and nobody points it out. *Built with chapter 11, which ends in the same place.*
+### Prologue: the find *(built)*
+A ruin on a spur of rock above a hole in the ground, and a book under the stones (l. 335-395). One picture, a few clicks. The house is gone, which contradicts everything the clock will show, and nobody points it out. **Full plan:** `last-scene.md`, together with chapter 11, which ends in the same place.
 
 ### 1. The garden door *(built)*
 **Room:** study. **New:** the clock; a cause planted earlier.
@@ -133,13 +133,14 @@ The player has seen by now whose hands they are. The task is to stop oneself: to
 **For later chapters:** where Hester is (`herWay`), and that it has his key.
 **Full plan:** `steps-scene.md`.
 
-### 11. The last pages
-**Rooms:** cellar, kitchen, study, the ruin. **New:** the player holds the pen.
+### 11. The last pages *(built)*
+**Rooms:** study, kitchen, the ruin. **New:** the player holds the pen.
 **From the book:** the wrong door. They have braced the garden door from the first page to the last, and it comes up from the cellar (l. 4998-5005).
 There is a key in the cellar door, on the other side. It is his. He can not write any more. The player writes, and it is the hand from the margins. There is time for one more turn of the clock, and there is a key, a twist of ruled paper and a wall that is still being built. There is a stone that wants a flame. Everything that made the first pages possible has to be done now, by the one who has read them. The diary ends in the middle of a word. Which word is up to the player. Then the ruin, the book, and the question who is reading.
+**Full plan:** `last-scene.md`.
 
 ### The prologue and the last picture
-They are the same picture, with two differences that nobody points out. In the prologue there is a bare bramble on the spur of rock. In the last picture it is a rose, and it is in flower: the player planted it in chapter 4. And if Hester got away, there is a second book beside the first.
+They are the same picture, with three differences that nobody points out. In the prologue there is a bare bramble on the spur of rock. In the last picture it is a rose, and it is in flower: the player planted it in chapter 4. Something lies beside the book: a second one, if Hester got away, and her cup if she stayed. And there is one shadow more than there are people.
 
 ## What each chapter leaves for the next
 
@@ -171,7 +172,7 @@ Chapter 1 is about half an hour. Eleven chapters of 25 to 45 minutes come to fiv
 
 ## Order of work
 
-In story order. Each chapter is finished, with final art and sound, before the next is started, because each one decides things for those after it. The prologue comes last.
+In story order. Each chapter was finished, with final art and sound, before the next was started, because each one decides things for those after it. The prologue came last.
 
 ## Not decided
 
