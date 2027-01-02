@@ -216,6 +216,10 @@ export class LightUniforms {
   private place = '';
   private seconds = 0;
   private shore = false;
+  private run = false;
+  /** How old the painting has got while the years run, from 0 to 1, and how old it ought to be. */
+  private age = 0;
+  private aged = 0;
 
   constructor(
     private readonly mood: Mood,
@@ -223,8 +227,8 @@ export class LightUniforms {
   ) {}
 
   /** The moving things are only drawn where they can be seen. */
-  follow(state: State): void {
-    this.mood.follow(state);
+  follow(state: State, soft = false): void {
+    this.mood.follow(state, soft);
     this.time = paintedTime(state);
     // Not a grain of it moves in the great cellar, and under the hill the air is wet.
     this.dust = !['cellar', 'ravine', 'shore'].includes(roomOf(state.view));
@@ -237,6 +241,10 @@ export class LightUniforms {
     }
     this.place = state.view;
     this.shore = roomOf(state.view) === 'shore';
+    const run = roomOf(state.view) === 'run';
+    this.aged = run ? Math.min(state.flags.years / 11, 1) : this.time === 'later' ? 1 : 0;
+    if (!run || !this.run) this.age = this.aged;
+    this.run = run;
   }
 
   at(seconds: number): Record<string, UniformValue> {
@@ -246,6 +254,7 @@ export class LightUniforms {
     this.seconds = seconds;
     this.mist = towards(this.mist, mist, passed);
     this.swell += (sea.swell - this.swell) * (1 - Math.exp(-passed / 0.9));
+    this.age += (this.aged - this.age) * (1 - Math.exp(-passed / 1.2));
     const { level, gone, stay } = this.mist;
     const flame = (i: number) => {
       const spot = flames[i];
@@ -254,7 +263,7 @@ export class LightUniforms {
     };
     // One second to each side. When it stops, it runs out instead of freezing in the air.
     this.swing += ((pendulum?.swings ? 1 : 0) - this.swing) * 0.03;
-    const strength = this.time === 'now' && !this.shore ? NIGHT : 1;
+    const strength = this.time === 'now' && !this.shore && !this.run ? NIGHT : 1;
     return {
       uStill: light.still * strength,
       uA: light.a * strength,
@@ -281,12 +290,19 @@ export class LightUniforms {
       uStayA: stay.slice(0, 3),
       uStayB: stay.slice(3, 6),
       uSea: [this.swell, sea.horizon],
-      uDust: this.dust ? { before: 0.5, now: 2.2, later: 0.35 }[this.time] : 0,
-      uDustColour: { before: [1, 0.95, 0.8], now: [1, 0.7, 0.4], later: [1, 1, 1] }[this.time],
+      uDust: !this.dust
+        ? 0
+        : this.run
+          ? 0.5 + 0.8 * this.age
+          : { before: 0.5, now: 2.2, later: 0.35 }[this.time],
+      uDustColour: this.run
+        ? [1, 0.95, 0.85]
+        : { before: [1, 0.95, 0.8], now: [1, 0.7, 0.4], later: [1, 1, 1] }[this.time],
       // 0 before, 1 now, 2 later: the painting has another age in each.
       uWhen: { before: 0, now: 1, later: 2 }[this.time],
+      uAge: this.age,
       // How much the oil has yellowed: 1 for an old painting, 0 for one that is still wet. The light of the shore is cold.
-      uBrown: this.shore ? 0.3 : { before: 0.12, now: 1, later: 1 }[this.time],
+      uBrown: this.shore ? 0.3 : this.run ? 0.3 : { before: 0.12, now: 1, later: 1 }[this.time],
     };
   }
 }
@@ -295,7 +311,7 @@ const passes = [...PASSES, 'near', 'swing'];
 
 /** The room in oil colours, the ridges of the paint and the canvas under it. The strokes themselves are in the files. */
 const PAINTED = `${SHARED}${MIST}${SEA}
-uniform float uWhen, uBrown;
+uniform float uWhen, uAge, uBrown;
 vec3 oil(vec2 at, vec2 uv) {
   float brown = uBrown;
   vec3 c = air(uv, lit(uv));
@@ -319,7 +335,7 @@ vec3 ridges(vec3 c, vec2 at, vec2 uv, float v) {
 // The cracks of the years.
 vec3 cracked(vec3 c, vec2 at, float v) {
   float crack = texture2D(uExtra0, at * STAGE / 760.0 + 0.37).g;
-  return c * (1.0 - crack * 0.17 * (0.35 + 0.65 * smoothstep(0.03, 0.3, v)));
+  return c * (1.0 - crack * 0.17 * uAge * (0.35 + 0.65 * smoothstep(0.03, 0.3, v)));
 }
 
 vec3 dirty(vec3 c, vec2 at) { return c * (0.95 + 0.1 * texture2D(uExtra0, at * 1.3).b); }
@@ -356,9 +372,9 @@ vec3 look(vec2 at) {
   bool fresh = uWhen < 0.5;
   vec3 c = glints(uv, oil(at, uv));
   float v = grey(c);
-  if (uWhen > 1.5) c = mix(vec3(v), c, 0.6) * vec3(0.96, 1.0, 0.97);
+  if (uAge > 0.0) c = mix(vec3(v), c, 1.0 - 0.4 * uAge) * mix(vec3(1.0), vec3(0.96, 1.0, 0.97), uAge);
   c = ridges(c, at, uv, v);
-  if (uWhen > 1.5) c = cracked(c, at, v);
+  if (uAge > 0.0) c = cracked(c, at, v);
   // The mist has been painted on last, with a broad brush, and only the canvas comes through it.
   vec4 over = mist(at, uv);
   if (over.a > 0.0) {

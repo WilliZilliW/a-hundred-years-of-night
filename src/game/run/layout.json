@@ -1,0 +1,35 @@
+{
+  "note": "What the eighth chapter adds to the measures of the study (`study/layout.json`). `run` is the view of the whole room while the years go by, `runend` the same at the end of them, and `runclock` the clock from top to the floor of its case.",
+  "cameras": {
+    "run": { "position": [0, -1.2, 1.6], "facing": [0, 1], "focal": 1200, "horizon": 470 },
+    "runend": { "position": [0, -1.2, 1.6], "facing": [0, 1], "focal": 1200, "horizon": 470 },
+    "runclock": { "position": [-1.75, 3.85, 1.42], "facing": [0, 1], "focal": 1120, "horizon": 560 }
+  },
+  "onWall": {
+    "wire": { "wall": "left", "u": [3.34, 4.56], "z": [2.12, 3.0], "d": [0, 0.04] },
+    "weights": { "wall": "back", "u": [0.34, 0.56], "z": [1.02, 1.5], "d": [0.1, 0.16] },
+    "cones": { "wall": "back", "u": [0.31, 0.59], "z": [0.84, 1.04], "d": [0.05, 0.2] },
+    "wheel": { "wall": "back", "u": [0.31, 0.59], "z": [1.38, 1.6], "d": [0.05, 0.2] },
+    "ruinedShelf": { "wall": "back", "u": [0.78, 1.42], "z": [0, 0.75], "d": [0, 0.75] }
+  },
+  "onFloor": {
+    "mound": { "x": [0.84, 2.02], "y": [1.42, 2.1], "z": [0.34, 0.62] },
+    "ashes": { "x": [-2.55, -1.75], "y": [3.05, 3.6], "z": [0, 0.16] },
+    "page": { "x": [-0.4, 0.24], "y": [1.62, 2.1], "z": [0.36, 0.44] },
+    "dust": { "x": [-1.5, 0.9], "y": [2.5, 4.4], "z": [0.34, 0.36] }
+  },
+  "kitchen": {
+    "note": "The same for the kitchen (`kitchen/layout.json`). Bell and chair are where he has carried the chair to.",
+    "cameras": {
+      "runkitchen": { "position": [0.35, -0.85, 1.62], "facing": [0, 1], "focal": 1120, "horizon": 455 }
+    },
+    "onWall": {
+      "bellReach": { "wall": "right", "u": [0.5, 1.0], "z": [1.98, 2.52], "d": [0, 0.24] }
+    },
+    "onFloor": {
+      "note": { "x": [0.0, 0.26], "y": [1.56, 1.78], "z": [0.76, 0.78] },
+      "scissors": { "x": [0.56, 0.86], "y": [1.58, 1.84], "z": [0.76, 0.86] },
+      "chairAtDoor": { "x": [2.24, 2.86], "y": [4.42, 5.04], "z": [0, 1.12] }
+    }
+  }
+}

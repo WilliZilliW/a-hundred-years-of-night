@@ -13,6 +13,8 @@ const LIT: Own = { a: 1, b: 1, fire: 1 };
 /** Which of the lights in a room are lit. On most evenings all of them are. */
 export function strengths({ view, flags }: State): Own {
   const room = roomOf(view);
+  // The sun that is left does not go anywhere, and is in the picture as it stands.
+  if (room === 'run') return { a: 0, b: 0, fire: 0 };
   if (flags.chapter === 7) {
     if (room === 'shore') return { a: 0, b: 0, fire: 0 };
     // Their light outlives them a little, or the last of the room could not be seen.

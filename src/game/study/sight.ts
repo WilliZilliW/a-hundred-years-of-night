@@ -108,6 +108,7 @@ export function sightOf(state: State): Sight {
       dog: flags.mist === 'rising' && flags.well !== 'none' ? 'door' : 'rug',
       ...(flags.mist === 'rising' && { novel: true }),
     }),
+    ...(flags.chapter === 8 && { dog: 'rug' }),
     // She had a new pane put in while he was ill.
     sideWindow: held && flags.chapter < 7 ? 'broken' : 'lights',
   };

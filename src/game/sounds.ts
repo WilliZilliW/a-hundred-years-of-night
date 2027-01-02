@@ -1,6 +1,7 @@
 import type { SoundFile } from '../engine/view/sound-desk';
 import { leaning } from './cellar/below';
 import { sealed } from './cellar/state';
+import { BREAKS } from './run/state';
 import { mistIn } from './shore/moving';
 import { presence, roomOf, type State } from './state';
 import { begun, grown, prepared } from './upstairs/state';
@@ -21,6 +22,9 @@ const LOOPS = [
   'hill',
   'river-in',
   'sea',
+  'world',
+  'buzz',
+  'last-wind',
 ] as const;
 const EFFECTS = [
   'latch',
@@ -193,6 +197,30 @@ const EFFECTS = [
   'paper-strip',
   'leaf-whole',
   'pen-down',
+  'let-go',
+  'let-go-again',
+  'years-go',
+  'gnat',
+  'chains-break',
+  'chains-far',
+  'passage-falls',
+  'shelf-falls',
+  'dog-falls',
+  'room-goes',
+  'mortar-runs',
+  'dead-bell',
+  'snip',
+  'wire-out',
+  'ring-off',
+  'ring-on',
+  'wire-on',
+  'weight-slips',
+  'take-weight',
+  'hangs-on',
+  'wipes',
+  'take-scissors',
+  'bell-off',
+  'wheel-holds',
 ] as const;
 
 export type SoundName = (typeof EFFECTS)[number];
@@ -213,6 +241,7 @@ export function loops(state: State): Record<string, number> {
   if (roomOf(view) === 'upstairs') return upstairsLoops(state);
   if (flags.chapter === 6) return herLoops(state);
   if (flags.chapter === 7) return shoreLoops(state);
+  if (flags.chapter === 8) return runLoops(state);
   if (roomOf(view) === 'kitchen') return kitchenLoops(state);
   if (roomOf(view) === 'ravine') return ravineLoops(state);
   const nearClock = view === 'clock' ? 1.5 : 1;
@@ -293,6 +322,17 @@ function shoreLoops({ flags, view }: State): Record<string, number> {
     fire: flags.hearthGone ? 0 : 0.8,
     clock: 0.6,
     sea: 0.12 + 0.6 * level ** 2,
+  };
+}
+
+/** A clock with a note, and behind it everything that has ever made a noise, all at once. Then hardly any air to carry a sound. */
+function runLoops({ flags, view }: State): Record<string, number> {
+  if (flags.run === 'held') return { 'last-wind': 0.9 };
+  if (flags.years === 0) return { wind: 0.4, fire: 0.8, clock: 0.3, buzz: 0.25 };
+  const near = view === 'runclock' ? 1 : view === 'run' ? 0.42 : 0.06;
+  return {
+    world: Math.min(0.3 + 0.07 * flags.years, 0.9) * (view === 'runkitchen' ? 0.8 : 1),
+    buzz: near * (flags.years >= BREAKS ? 1.35 : 1),
   };
 }
 

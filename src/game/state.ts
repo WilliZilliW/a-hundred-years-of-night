@@ -3,12 +3,13 @@ import { CELLAR, type CellarFlags } from './cellar/state';
 import { HOUSEHOLD, type HouseholdFlags } from './household/state';
 import { KITCHEN, type KitchenFlags } from './kitchen/state';
 import { RAVINE, type RavineFlags } from './ravine/state';
+import { RUN, type RunFlags } from './run/state';
 import { SHORE, type ShoreFlags } from './shore/state';
 import { STUDY, type StudyFlags } from './study/state';
 import { besieged, WIND, type WindFlags } from './upstairs/state';
 
 export type Time = 'before' | 'now' | 'later';
-export type Chapter = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export type Chapter = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 /** Every fact in the house. A chapter adds its own, and those of the earlier ones stay. */
 export type HouseFlags = {
@@ -20,7 +21,8 @@ export type HouseFlags = {
   WindFlags &
   RavineFlags &
   HouseholdFlags &
-  ShoreFlags;
+  ShoreFlags &
+  RunFlags;
 
 export type State = Readonly<GameState<HouseFlags>>;
 export type HouseTurn = Turn<HouseFlags>;
@@ -34,6 +36,7 @@ export const START: HouseFlags = {
   ...RAVINE,
   ...HOUSEHOLD,
   ...SHORE,
+  ...RUN,
 };
 
 /** The rooms, and the view from which all of each can be seen. The ravine is no room, and has to be walked through step by step. */
@@ -45,6 +48,7 @@ export const HUBS = {
   ravine: 'edge',
   household: 'hers',
   shore: 'sea',
+  run: 'run',
 } as const;
 export type RoomId = keyof typeof HUBS;
 
@@ -56,6 +60,7 @@ export const VIEWS: Record<Exclude<RoomId, 'study'>, string[]> = {
   ravine: ['edge', 'mouth', 'passage', 'behind', 'pit', 'narrow', 'above', 'dark'],
   household: ['hers', 'hertable'],
   shore: ['sea', 'strand', 'novel', 'leaves'],
+  run: ['run', 'runclock', 'runkitchen'],
 };
 
 export function roomOf(view: string): RoomId {
@@ -71,8 +76,8 @@ export const isHub = (view: string): boolean => HUBS[roomOf(view)] === view;
 
 /** Something is really there. The candles sink, and only then. */
 export function presence({ view, variant, flags }: State): boolean {
-  // The mist is not one of them, and nor is she.
-  if (variant !== 'now' || flags.chapter === 7) return false;
+  // The mist is not one of them, and nor is she. And when the years run away nobody is left to come.
+  if (variant !== 'now' || flags.chapter === 7 || flags.chapter === 8) return false;
   // Something stands outside, and the door is not shut.
   if (flags.chapter === 6)
     return flags.watch === 'second' && flags.backDoor !== 'home' && roomOf(view) === 'kitchen';

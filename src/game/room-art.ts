@@ -36,6 +36,9 @@ export const RAVINE_LIGHTS: RoomLights = (view) => LIGHTS.now.slice(0, PASSES_IN
 /** On the shore there is one light, and it is not the moon. */
 export const SHORE_LIGHTS = ['still'];
 
+/** The sun in four places and the sky, for as long as the years run. At the end of them there is one light again. */
+export const RUN_LIGHTS: RoomLights = (view) => (view.endsWith('end') ? LIGHTS.later : LIGHTS.now);
+
 /** In the pass `swing`: the number of the column that holds the shape. The one after it holds the relief. */
 export const SHAPE_COLUMN = LIGHTS.now.length;
 

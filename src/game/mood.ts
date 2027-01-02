@@ -1,6 +1,7 @@
 import { leaning } from './cellar/below';
 import { type Own, strengths } from './lights';
 import { type Lamps, lampsIn, PASSES_IN, ROUND, slowEyes } from './ravine/light';
+import { Days, type Sky, skyOf } from './run/sky';
 import { type HouseFlags, paintedTime, presence, roomOf, type State, type Time } from './state';
 import { begun } from './upstairs/state';
 
@@ -63,8 +64,14 @@ export class Mood {
   private round = 0;
   /** How far the flame in his hand leans in at the hole, before it stands up. */
   private bent = 0;
+  /** The sun, in the night in which the years run away. */
+  private readonly days = new Days();
+  private sky?: Sky;
 
-  follow(state: State): void {
+  /** `soft`: for somebody who would rather have it slowly. */
+  follow(state: State, soft = false): void {
+    this.sky = skyOf(state, soft);
+    if (!this.sky) this.days.forget();
     this.followLamps(state);
     this.wantedOwn = strengths(state);
     // In another place they have been like that for a while.
@@ -120,6 +127,11 @@ export class Mood {
     this.bent = 1;
   }
 
+  /** A few days go by in a hurry. */
+  rush(): void {
+    this.days.rush();
+  }
+
   /** Sets the light at once. It goes back to normal by itself, slowly. */
   drop(candles: number, fire = candles): void {
     this.candles = Math.min(this.candles, candles);
@@ -139,6 +151,7 @@ export class Mood {
   light(seconds: number): Light {
     const passed = Math.min(Math.max(seconds - this.seconds, 0), 0.1);
     this.seconds = seconds;
+    if (this.sky) return this.days.light(passed, this.sky);
     const ease = (from: number, to: number) =>
       from + (to - from) * (1 - Math.exp(-passed / (to < from ? 0.5 : 1.4)));
     this.candles = ease(this.candles, Math.min(this.wantedCandles, this.held));

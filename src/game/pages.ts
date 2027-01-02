@@ -3,6 +3,7 @@ import { openSixth } from './household';
 import { openSecond } from './kitchen/evening';
 import { heardVoice } from './kitchen/state';
 import { openFifth } from './ravine';
+import { openEighth } from './run';
 import { openSeventh } from './shore';
 import { type Chapter, type HouseFlags, type HouseTurn, roomOf, type State } from './state';
 import { openFourth } from './upstairs/evening';
@@ -27,6 +28,8 @@ const PAGES: Record<Chapter, Page> = {
   6: { over: () => false, written: 'sixthWritten', open: openSixth },
   // He has written it at five in the morning, and somebody else puts it together.
   7: { over: () => false, written: 'decemberWritten', open: openSeventh },
+  // He writes it on the floor, where there is no table any more.
+  8: { over: () => false, written: 'sixteenthWritten', open: openEighth },
 };
 
 /** The page that is waiting to be written, wherever he is. */
