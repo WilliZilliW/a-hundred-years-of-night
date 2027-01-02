@@ -175,27 +175,7 @@ export class RoomArt<S extends Seen> {
     return this.index[`${view}-${time}`]?.swing;
   }
 
-  /**
-   * The picture is put together when it is drawn, and not before: somebody who goes to a new place is asked for its
-   * picture first, and its files are waited for after that.
-   */
   paint(sight: S): Picture {
-    let made: Picture | undefined;
-    const picture = () => {
-      made ??= this.compose(sight);
-      return made;
-    };
-    return {
-      get key() {
-        return picture().key;
-      },
-      get passes() {
-        return picture().passes;
-      },
-    };
-  }
-
-  private compose(sight: S): Picture {
     const key = `${sight.view}-${sight.time}`;
     const lit = rowsOf(sight.time, this.lights, sight.view);
     const rows = key === DAY_PICTURE ? [...lit, 'day'] : lit;

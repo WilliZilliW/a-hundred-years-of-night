@@ -46,7 +46,9 @@ function run(steps: Step[], from: House): House {
     if (!('say' in step)) return perform(house, state, step).state;
     const talk = house.talks?.[state.talk?.id ?? '']?.nodes[state.talk?.node ?? ''];
     const open = (talk?.options ?? []).filter((o) => o.when?.(state) ?? true);
-    const option = open.findIndex((o) => o.text.includes(step.say));
+    const option = open.findIndex(({ text }) =>
+      (typeof text === 'string' ? text : text(state)).includes(step.say),
+    );
     if (option < 0) throw new Error(`Nobody can say ${step.say} here`);
     return perform(house, state, { type: 'choose', option }).state;
   }, from);
