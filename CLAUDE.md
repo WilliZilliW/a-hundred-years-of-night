@@ -58,7 +58,7 @@ The shared base (hotspots, inventory, dialogue, saves, hints) is the repository 
 Taking a new version into use:
 
 1. Read what it means for a game in `src/engine/CHANGELOG.md`.
-2. `git -C src/engine fetch --tags`, then `git -C src/engine checkout v0.1.1`.
+2. `git -C src/engine fetch --tags`, then `git -C src/engine checkout` with the tag of the version, such as `v0.18.3`.
 3. `npm run check`, and `npm run playtest` while the dev server runs. If something fails, go back with `git submodule update`.
 4. Commit `src/engine` by itself, with the version in the message. Then push.
 

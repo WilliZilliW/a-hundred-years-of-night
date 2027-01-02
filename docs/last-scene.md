@@ -182,4 +182,4 @@ Nothing that the chapter needs. For later:
 
 - The sounds are made from arithmetic like all the others. Nobody has compared them with real ones.
 - Only Chrome on a desktop has been tried.
-- The engine has no way back to the title. Shutting the book at the very end loads the page again, and the save stays where it is: at the first page, with the book shut.
+- Shutting the book at the very end loads the page again, and the save stays where it is: at the first page, with the book shut. The engine has had a way back to the opening screen, and a last page of its own, since this was built. Neither is used here, because the last page of this game is the diary.
