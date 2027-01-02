@@ -19,6 +19,8 @@ class Style:
 
     dust = 0.0  # 0 clean, 1 a hundred years
     grey = 0.0  # how much colour is lost
+    # Up to here iron is still iron under its dust, and brass is brass. After that they are rust and verdigris.
+    sound = 0.3
 
 
 def reset():
@@ -228,7 +230,7 @@ def plain(name, colour, rough=0.6, metal=0.0, grit=0.15):
 
 
 def iron():
-    return plain("iron", (0.055, 0.052, 0.05), 0.5, 0.85, 0.25) if Style.dust == 0 else rusty()
+    return plain("iron", (0.055, 0.052, 0.05), 0.5, 0.85, 0.25) if Style.dust < Style.sound else rusty()
 
 
 @material
@@ -247,7 +249,7 @@ def rusty(covered=1.0):
 
 
 def brass():
-    return plain("brass", (0.52, 0.34, 0.11), 0.32, 0.95, 0.2) if Style.dust == 0 else plain("verdigris", (0.12, 0.23, 0.17), 0.9, 0.0, 0.4)
+    return plain("brass", (0.52, 0.34, 0.11), 0.32, 0.95, 0.2) if Style.dust < Style.sound else plain("verdigris", (0.12, 0.23, 0.17), 0.9, 0.0, 0.4)
 
 
 @material

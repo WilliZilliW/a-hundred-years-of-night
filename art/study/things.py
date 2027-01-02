@@ -61,7 +61,8 @@ def clock(time, hour=None, pendulum=True):
 def dial(time, mid, hour):
     """No numbers. Three marks: a stone on a stone, a flame, an empty ring.
 
-    At a mark the two hands lie on each other. Only before the clock runs away do they show the time.
+    At a mark the two hands lie on each other. Only before the clock runs away do they show the time. `hour` may also be
+    an angle for both of them, or "gone" when they go round too fast to be seen.
     """
     _, d, z = place("dial")
     cz = (z[0] + z[1]) / 2
@@ -100,12 +101,38 @@ def dial(time, mid, hour):
         BACK.beam("hand", (mid - s * 0.02, front + 0.006, cz - c * 0.02), (mid + s * length, front + 0.006, cz + c * length), wide, 0.002, steel, 0)
         BACK.beam("hand-tip", (mid + s * (length - 0.016), front + 0.006, cz + c * (length - 0.016)), (mid + s * (length - 0.004), front + 0.006, cz + c * (length - 0.004)), tip, 0.002, steel, 0)
 
-    if hour == "tenPastTwo":
+    if hour == "gone":
+        shimmer(mid, front + 0.006, cz)
+    elif isinstance(hour, (int, float)):
+        hand(hour, 0.074, 0.007, 0.018)
+        hand(hour, 0.15, 0.0045, 0.008)
+    elif hour == "tenPastTwo":
         hand(65, 0.074, 0.007, 0.018)
         hand(60, 0.15, 0.0045, 0.008)
     else:
         hand({"before": 240, "now": 0, "later": 120}[time], 0.074, 0.007, 0.018)
     BACK.lathe("boss", (mid, front, cz), [(0.011, 0), (0.01, 0.008), (0.002, 0.011)], brass(), 16, "y").scale.y = -1
+
+
+def shimmer(mid, front, cz):
+    """Where the hands were there is a grey film, darker in the middle, as round a wheel that turns."""
+    from kit import Nodes
+
+    n = Nodes("shimmer")
+    p = n.coord.outputs["Object"]
+    r = n.node("ShaderNodeVectorMath", {0: p}, operation="LENGTH").outputs[1]
+    xyz = n.node("ShaderNodeSeparateXYZ", {0: p})
+    angle = n.math("ARCTAN2", xyz.outputs[0], xyz.outputs[2])
+    streak = n.node("ShaderNodeTexNoise", {"Vector": n.node("ShaderNodeCombineXYZ", {0: n.math("MULTIPLY", r, 90), 1: n.math("MULTIPLY", angle, 0.9)}).outputs[0], "Scale": 1.0, "Detail": 3}).outputs[0]
+    # The short hand ends at half the way, so it is darker up to there.
+    dark = n.math("ADD", n.value(r, 0.074, 0.08, 0.3, 0.0), n.value(r, 0.148, 0.154, 0.32, 0.0))
+    dark = n.math("MULTIPLY", dark, n.value(streak, 0.3, 0.7, 0.55, 1.1))
+    body = n.node("ShaderNodeBsdfDiffuse", {"Color": (0.02, 0.022, 0.03, 1)}).outputs[0]
+    clear = n.node("ShaderNodeBsdfTransparent").outputs[0]
+    out = n.node("ShaderNodeOutputMaterial")
+    n.tree.links.new(n.node("ShaderNodeMixShader", {0: dark, 1: clear, 2: body}).outputs[0], out.inputs[0])
+    verts = [BACK.local(0, 0, 0)] + [BACK.local(0.156 * math.sin(i / 48 * math.tau), 0, 0.156 * math.cos(i / 48 * math.tau)) for i in range(48)]
+    mesh("shimmer", verts, [(0, i + 1, (i + 1) % 48 + 1) for i in range(48)], n.mat, BACK.matrix @ Matrix.Translation(BACK.local(mid, front, cz)))
 
 
 def dust_sheet(u, mid):
