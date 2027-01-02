@@ -177,7 +177,7 @@ export const aboveSpots: Spot[] = [
     id: 'point',
     view: 'kitchen',
     variants: ['before'],
-    when: (s) => since(2)(s) && s.flags.chisel !== 'carried',
+    when: (s) => since(2)(s) && s.flags.chapter < 11 && s.flags.chisel !== 'carried',
     area: areaOf('kitchen', 'point'),
     label: 'Mason\u2019s point and mallet',
     kind: 'take',

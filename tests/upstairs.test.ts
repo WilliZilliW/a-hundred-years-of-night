@@ -3,7 +3,7 @@ import kitchenPictures from '../public/art/kitchen/index.json';
 import studyPictures from '../public/art/study/index.json';
 import { explore } from '../src/engine/core/explore';
 import { hintEntries } from '../src/engine/core/hints';
-import { newGame, perform } from '../src/engine/core/rules';
+import { perform } from '../src/engine/core/rules';
 import type { Action, GameState } from '../src/engine/core/types';
 import { hardToHit } from '../src/engine/view/targets';
 import { createCues } from '../src/game/cues';
@@ -19,6 +19,7 @@ import * as study from '../src/game/study/sight';
 import { journal } from '../src/game/upstairs/journal';
 import layout from '../src/game/upstairs/layout.json';
 import { partsOf, sightOf } from '../src/game/upstairs/sight';
+import { tonight } from './begin';
 import { missingPictures, wrongSizes } from './pictures';
 
 type House = GameState<HouseFlags>;
@@ -40,7 +41,7 @@ const texts = (state: House, action: Action) =>
 
 /** The fourth evening, after a third one that ended well. */
 function evening(changes: Partial<HouseFlags> = {}): House {
-  const { state } = newGame(house);
+  const state = tonight();
   const flags = { ...state.flags, ...(FOURTH as HouseFlags), chapter: 3 as const, blind: 1 as const };
   return run([{ type: 'do', name: 'turn-page' }], { ...state, flags: { ...flags, ...changes } });
 }

@@ -233,7 +233,9 @@ export class LightUniforms {
     this.mood.follow(state, soft);
     this.time = paintedTime(state);
     // Not a grain of it moves in the great cellar, and under the hill the air is wet. In the other house there is none.
-    this.dust = !['cellar', 'ravine', 'shore'].includes(roomOf(state.view));
+    this.dust =
+      !['cellar', 'ravine', 'shore'].includes(roomOf(state.view)) &&
+      !['ruin', 'ruinafter', 'first', 'page'].includes(state.view);
     this.morning = byDay(state.view);
     this.stone = roomOf(state.view) === 'other' && !this.morning;
     this.moving = this.movingIn(state);

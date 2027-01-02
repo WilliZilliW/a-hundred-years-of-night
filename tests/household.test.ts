@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { explore } from '../src/engine/core/explore';
 import { hintEntries } from '../src/engine/core/hints';
-import { newGame, perform } from '../src/engine/core/rules';
+import { perform } from '../src/engine/core/rules';
 import type { Action, GameState } from '../src/engine/core/types';
 import { hardToHit } from '../src/engine/view/targets';
 import { createCues } from '../src/game/cues';
@@ -18,6 +18,7 @@ import { house } from '../src/game/rules';
 import { type HouseFlags, roomOf } from '../src/game/state';
 import studyLayout from '../src/game/study/layout.json';
 import * as study from '../src/game/study/sight';
+import { tonight } from './begin';
 import { missingPictures, wrongSizes } from './pictures';
 
 type House = GameState<HouseFlags>;
@@ -39,7 +40,7 @@ const texts = (state: House, action: Action) =>
 
 /** The last page of the nineteenth, and the other book beside it. */
 function evening(changes: Partial<HouseFlags> = {}, items: string[] = []): House {
-  const { state } = newGame(house);
+  const state = tonight();
   const flags = { ...state.flags, ...(SIXTH as HouseFlags), ...changes };
   return run([{ type: 'do', name: 'turn-page' }], { ...state, flags, items });
 }

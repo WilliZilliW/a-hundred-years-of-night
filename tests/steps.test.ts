@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { explore } from '../src/engine/core/explore';
 import { hintEntries } from '../src/engine/core/hints';
-import { newGame, perform } from '../src/engine/core/rules';
+import { perform } from '../src/engine/core/rules';
 import type { Action, GameState } from '../src/engine/core/types';
 import { hardToHit } from '../src/engine/view/targets';
 import { createCues } from '../src/game/cues';
@@ -13,6 +13,7 @@ import { journal } from '../src/game/steps/journal';
 import { partsOf, type Sight, sightOf } from '../src/game/steps/sight';
 import { allReady, STEPS, tied } from '../src/game/steps/state';
 import { partsOf as studyParts, sightOf as studySight } from '../src/game/study/sight';
+import { tonight } from './begin';
 import { missingPictures, wrongSizes } from './pictures';
 
 type House = GameState<HouseFlags>;
@@ -35,7 +36,7 @@ const spoken = (state: House, action: Action) =>
 
 /** It is the morning after the other house, he has written it down, and turns the page. */
 function evening(changes: Partial<HouseFlags> = {}): House {
-  const { state } = newGame(house);
+  const state = tonight();
   const flags = { ...state.flags, ...(TENTH as HouseFlags), ...changes };
   return run([{ type: 'do', name: 'turn-page' }], { ...state, view: 'dawn', flags });
 }
@@ -171,7 +172,13 @@ describe('what Hester asks over his head', () => {
 describe('every order of actions', () => {
   let result: ReturnType<typeof explore<HouseFlags>>;
   beforeAll(() => {
-    result = explore(house, (s) => s.flags.twentiethWritten, { limit: 4_000_000, from: [evening()] });
+    result = explore(house, (s) => s.flags.twentiethWritten, {
+      limit: 4_000_000,
+      from: [evening()],
+      until: (s) => s.flags.chapter > 10,
+    });
+    // The page after the last one belongs to the next chapter.
+    result.visited = result.visited.filter((s) => s.flags.chapter === 10);
     console.info(
       `${result.states} states, ${result.actions} actions, shortest way ${result.shortest?.length} actions`,
     );

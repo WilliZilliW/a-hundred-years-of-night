@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { explore } from '../src/engine/core/explore';
 import { hintEntries } from '../src/engine/core/hints';
-import { newGame, perform } from '../src/engine/core/rules';
+import { perform } from '../src/engine/core/rules';
 import type { Action, GameState } from '../src/engine/core/types';
 import { hardToHit } from '../src/engine/view/targets';
 import { createCues } from '../src/game/cues';
@@ -12,6 +12,7 @@ import { partsOf, sightOf } from '../src/game/ravine/sight';
 import { type Index, RAVINE_LIGHTS } from '../src/game/room-art';
 import { house } from '../src/game/rules';
 import { type HouseFlags, presence, roomOf, VIEWS } from '../src/game/state';
+import { tonight } from './begin';
 import { missingPictures, wrongSizes } from './pictures';
 
 type House = GameState<HouseFlags>;
@@ -33,7 +34,7 @@ const texts = (state: House, action: Action) =>
 
 /** The fifth page, after a fourth night that ended well. */
 function afternoon(changes: Partial<HouseFlags> = {}): House {
-  const { state } = newGame(house);
+  const state = tonight();
   const flags = { ...state.flags, ...(FIFTH as HouseFlags), chapter: 4 as const };
   return run([{ type: 'do', name: 'turn-page' }], { ...state, flags: { ...flags, ...changes } });
 }
@@ -89,7 +90,7 @@ describe('the way through', () => {
   });
 
   it('leaves at home whatever he carried', () => {
-    const { state } = newGame(house);
+    const state = tonight();
     const flags = { ...state.flags, ...(FIFTH as HouseFlags), chapter: 4 as const };
     const turned = run([{ type: 'do', name: 'turn-page' }], { ...state, flags, items: ['chisel'] });
     expect(turned.items).toEqual(['rope', 'candles']);

@@ -41,7 +41,7 @@ export const hints: HintTopic<HouseFlags>[] = [
     ],
   },
   {
-    id: 'inside',
+    id: 'bell-inside',
     title: 'The back door was opened from inside',
     open: ({ flags }) => flags.openSeen,
     solved: ({ flags }) => flags.agreed,

@@ -1,5 +1,7 @@
+import type { Stage } from '../../engine/play';
 import { type C, heard, sink } from '../cues';
 import type { Mood } from '../mood';
+import type { HouseFlags } from '../state';
 
 /** What the next page says at the top, by the chapter that ends. */
 const NEXT_PAGE: Record<number, string> = {
@@ -12,7 +14,22 @@ const NEXT_PAGE: Record<number, string> = {
   7: 'The sixteenth of December',
   8: 'No date',
   9: 'The twentieth of December',
+  10: 'The twenty-first of December',
 };
+
+/** The top of a page, alone in the dark for a moment. */
+export async function chapterCard(stage: Stage<HouseFlags>, title: string): Promise<void> {
+  const card = document.createElement('p');
+  card.className = 'chapter-card';
+  card.textContent = title;
+  stage.root.append(card);
+  const fade = (from: number, to: number) =>
+    card.animate([{ opacity: from }, { opacity: to }], { duration: 900, fill: 'forwards' }).finished;
+  await fade(0, 1);
+  await stage.wait(1900);
+  await fade(1, 0);
+  card.remove();
+}
 
 /** What is heard and seen in the second chapter. */
 export function kitchenCues(mood: Mood): Record<string, C> {
@@ -23,16 +40,7 @@ export function kitchenCues(mood: Mood): Record<string, C> {
       stage.describe('A page is turned');
       stage.sound.hush(0, 1);
       await stage.picture.darken(1, 900);
-      const card = document.createElement('p');
-      card.className = 'chapter-card';
-      card.textContent = NEXT_PAGE[stage.state.flags.chapter] ?? '';
-      stage.root.append(card);
-      const fade = (from: number, to: number) =>
-        card.animate([{ opacity: from }, { opacity: to }], { duration: 900, fill: 'forwards' }).finished;
-      await fade(0, 1);
-      await stage.wait(1900);
-      await fade(1, 0);
-      card.remove();
+      await chapterCard(stage, NEXT_PAGE[stage.state.flags.chapter] ?? '');
     },
     'page-opens': async (stage) => {
       stage.sound.hush(1, 3);

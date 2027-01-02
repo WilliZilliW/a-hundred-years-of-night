@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import pictures from '../public/art/study/index.json';
 import { explore } from '../src/engine/core/explore';
-import { hotspotsFor, newGame, perform } from '../src/engine/core/rules';
+import { hotspotsFor, perform } from '../src/engine/core/rules';
 import type { Action, GameState } from '../src/engine/core/types';
 import { hardToHit } from '../src/engine/view/targets';
 import { createCues } from '../src/game/cues';
@@ -12,6 +12,7 @@ import { type HouseFlags, START } from '../src/game/state';
 import layout from '../src/game/study/layout.json';
 import { partsOf, type Sight, sightOf } from '../src/game/study/sight';
 import { STUDY } from '../src/game/study/state';
+import { tonight } from './begin';
 import { missingPictures, wrongSizes } from './pictures';
 
 const click = (hotspot: string): Action => ({ type: 'click', hotspot });
@@ -19,7 +20,7 @@ const use = (item: string, hotspot: string): Action => ({ type: 'use', item, hot
 const back: Action = { type: 'do', name: 'back' };
 const write: Action = { type: 'do', name: 'write' };
 
-function run(actions: Action[], from = newGame(house).state): GameState<HouseFlags> {
+function run(actions: Action[], from = tonight()): GameState<HouseFlags> {
   return actions.reduce((state, a) => perform(house, state, a).state, from);
 }
 
@@ -121,7 +122,7 @@ describe('what happens, as against what a click tells', () => {
 
   it('stands apart when something happens', () => {
     const events: [GameState<HouseFlags>, Action, RegExp][] = [
-      [newGame(house).state, click('right-wall'), /clock has stopped/],
+      [tonight(), click('right-wall'), /clock has stopped/],
       [bent(), click('pendulum'), /What is this/],
       [run([click('clock-later')], later()), click('mark-before'), /Daylight/],
       [run([click('clock-before')], past()), click('mark-now'), /Candles/],
@@ -147,6 +148,7 @@ describe('every order of actions', () => {
     // The next page is explored by itself, in kitchen.test.ts.
     result = explore(house, (s) => s.flags.written, {
       limit: 2_000_000,
+      from: [tonight()],
       until: (s) => s.flags.chapter > 1,
     });
     console.info(
@@ -238,7 +240,7 @@ describe('every order of actions', () => {
 
 describe('the light', () => {
   it('lets the days run past in the view that has a picture of them', () => {
-    const { state } = newGame(house);
+    const state = tonight();
     const stopped = run([click('right-wall'), back, click('clock')], state);
     const { effects } = perform(house, stopped, click('pendulum'));
     const cue = effects.findIndex((e) => e.type === 'cue' && e.name === 'clock-runs');
@@ -253,7 +255,7 @@ describe('the light', () => {
 
   it('sinks when something is there, and only then', () => {
     const mood = new Mood();
-    const { state } = newGame(house);
+    const state = tonight();
     const level = (s: GameState<HouseFlags>) => {
       mood.follow(s);
       let light = mood.light(0);

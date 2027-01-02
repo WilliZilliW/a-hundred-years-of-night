@@ -2,6 +2,7 @@ import type { Cue, Stage } from '../engine/play';
 import { cellarCues } from './cellar/cues';
 import { householdCues } from './household/cues';
 import { kitchenCues } from './kitchen/cues';
+import { lastCues } from './last/cues';
 import type { Mood } from './mood';
 import { otherCues } from './other/cues';
 import { ravineCues } from './ravine/cues';
@@ -68,6 +69,7 @@ export function createCues(mood: Mood): Record<string, C> {
     ...runCues(mood),
     ...otherCues(mood),
     ...stepsCues(mood),
+    ...lastCues(mood),
     latch: heard('latch', 'The latch of the garden door lifts, and drops', { wait: 1100, pan: 0.5 }),
     bend: async (stage) => {
       stage.sound.hush(0.25, 1.5);

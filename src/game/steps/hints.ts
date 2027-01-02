@@ -100,7 +100,7 @@ export const hints: HintTopic<HouseFlags>[] = [
     ],
   },
   {
-    id: 'morning',
+    id: 'morning-of-the-21st',
     title: 'The morning after',
     open: ({ flags }) => later(flags) && !flags.twentiethWritten,
     solved: ({ flags }) => flags.twentiethWritten,

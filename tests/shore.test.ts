@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { explore } from '../src/engine/core/explore';
 import { hintEntries } from '../src/engine/core/hints';
-import { newGame, perform } from '../src/engine/core/rules';
+import { perform } from '../src/engine/core/rules';
 import type { Action, GameState } from '../src/engine/core/types';
 import { hardToHit } from '../src/engine/view/targets';
 import { createCues } from '../src/game/cues';
@@ -18,6 +18,7 @@ import { NO_MIST, towards } from '../src/game/shore/weather';
 import { type HouseFlags, paintedTime, presence, roomOf } from '../src/game/state';
 import studyLayout from '../src/game/study/layout.json';
 import * as study from '../src/game/study/sight';
+import { tonight } from './begin';
 import { missingPictures, wrongSizes } from './pictures';
 
 type House = GameState<HouseFlags>;
@@ -39,7 +40,7 @@ const texts = (state: House, action: Action) =>
 
 /** Her book has been shut, and the other one is opened again. */
 function evening(changes: Partial<HouseFlags> = {}, items: string[] = []): House {
-  const { state } = newGame(house);
+  const state = tonight();
   const flags = { ...state.flags, ...(SEVENTH as HouseFlags), ...changes };
   return run([{ type: 'do', name: 'turn-page' }], { ...state, view: 'hers', flags, items });
 }

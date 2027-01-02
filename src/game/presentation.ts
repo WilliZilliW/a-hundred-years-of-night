@@ -9,6 +9,8 @@ import * as household from './household/sight';
 import { journal } from './journal';
 import { movingIn as movingInKitchen } from './kitchen/moving';
 import * as kitchen from './kitchen/sight';
+import { movingIn as movingInLast } from './last/moving';
+import * as last from './last/sight';
 import { LightUniforms, type Moving, oilLook } from './looks';
 import { Mood } from './mood';
 import type { Vision } from './other/cues';
@@ -18,6 +20,7 @@ import { movingIn as movingInRavine } from './ravine/moving';
 import * as ravine from './ravine/sight';
 import {
   CELLAR_LIGHTS,
+  LAST_LIGHTS,
   OTHER_LIGHTS,
   RAVINE_LIGHTS,
   RoomArt,
@@ -31,7 +34,7 @@ import * as run from './run/sight';
 import { movingIn as movingInShore } from './shore/moving';
 import * as shore from './shore/sight';
 import { loops, sounds } from './sounds';
-import { type HouseFlags, type RoomId, roomOf, type State } from './state';
+import { type HouseFlags, inRuin, type RoomId, roomOf, type State } from './state';
 import { movingIn as movingInSteps } from './steps/moving';
 import * as steps from './steps/sight';
 import { movingIn as movingInStudy } from './study/moving';
@@ -53,6 +56,7 @@ const rooms = {
   run: new RoomArt<run.Sight>('run', run.partsOf, RUN_LIGHTS),
   other: new RoomArt<other.Sight>('other', other.partsOf, OTHER_LIGHTS),
   steps: new RoomArt<steps.Sight>('steps', steps.partsOf, STEPS_LIGHTS),
+  last: new RoomArt<last.Sight>('last', last.partsOf, LAST_LIGHTS),
 };
 const moving: Record<RoomId, (state: State) => Moving> = {
   study: (state) => movingInStudy(state, (view, time) => rooms.study.swing(view, time)),
@@ -70,6 +74,7 @@ const moving: Record<RoomId, (state: State) => Moving> = {
     state.view === 'wool'
       ? movingInHousehold(atHerTable(state))
       : movingInSteps(state, (view, time) => rooms.steps.swing(view, time)),
+  last: (state) => movingInLast(state, (view, time) => rooms.last.swing(view, time)),
 };
 type Changes = Record<string, string | number> | undefined;
 /** The wool is wound where the questions were asked. It is the same table, and the same picture of it. */
@@ -123,6 +128,7 @@ const paint: Record<RoomId, (state: State, changes: Changes) => Picture> = {
     state.view === 'wool'
       ? rooms.household.paint({ view: 'hertable', time: 'now', cup: 'up' })
       : rooms.steps.paint({ ...steps.sightOf(state), ...(changes as Partial<steps.Sight>) }),
+  last: (state, changes) => rooms.last.paint({ ...last.sightOf(state), ...(changes as Partial<last.Sight>) }),
   // Here a cue says what year it is to be, and the picture follows from that.
   run: (state, changes) =>
     rooms.run.paint(
@@ -136,12 +142,30 @@ const slowly = (from: State, to: State): boolean =>
 /** He wakes, and it takes him a while to see where. */
 const wakes = (from: State, to: State): boolean => roomOf(from.view) === 'run' && to.view === 'room';
 
+/** The book has been read to the end, and there is water again. */
+const looksUp = (from: State, to: State): boolean => to.view === 'ruinafter' && from.view !== to.view;
+
+/**
+ * Out in the ruin and on the last page it is the reader who speaks, in the hand from the margin. He goes on writing in the
+ * diary until he lays down the pen, and after that the two have changed places there as well. The first page is his again.
+ */
+function hands({ view, flags }: State): Record<string, boolean> {
+  const last = flags.chapter === 11;
+  const reads = inRuin(view) || last;
+  return {
+    reader: reads,
+    'my-page': reads && flags.last !== 'evening' && flags.last !== 'end',
+    'his-answers': last,
+  };
+}
+let shown: State | undefined;
+
 const mood = new Mood();
 const light = new LightUniforms(mood, (state) => moving[roomOf(state.view)](state));
 
 export const presentation: Presentation<HouseFlags> = {
   title: 'A Hundred Years of Night',
-  tagline: 'A diary, a house, and one long night. The first ten chapters.',
+  tagline: 'A diary, a house, and one long night.',
   warnings: [
     'This is a horror game. It has dread, darkness, sudden sounds and one sudden sight. There are no bright flashes.',
     'If you would rather not be startled, turn on \u201cGentler scares\u201d. You lose nothing of the story.',
@@ -186,16 +210,40 @@ export const presentation: Presentation<HouseFlags> = {
     'green-ewer': icon('other', 'ewer'),
     'clothes-line': icon('steps', 'line'),
     hammer: icon('steps', 'hammer'),
+    needle: icon('last', 'needle'),
+    prop: icon('last', 'prop'),
+    'blank-leaf': icon('last', 'blank-leaf'),
+    packet: icon('last', 'packet'),
+    'point-mallet': icon('kitchen', 'chisel'),
   },
   sounds,
   loops,
   cues: createCues(mood),
-  follow: (state) => light.follow(state, loadSettings(house.id, window.localStorage).soft),
+  follow: (state) => {
+    shown = state;
+    for (const [name, on] of Object.entries(hands(state)))
+      document.documentElement.classList.toggle(name, on);
+    light.follow(state, loadSettings(house.id, window.localStorage).soft);
+  },
   // The first sight of the empty house comes slowly out of the dark.
   arrival: (from, to) =>
-    from.variant === 'now' && lost(to) ? 2600 : slowly(from, to) || wakes(from, to) ? 1800 : undefined,
+    from.variant === 'now' && lost(to)
+      ? 2600
+      : looksUp(from, to)
+        ? 4200
+        : slowly(from, to) || wakes(from, to)
+          ? 1800
+          : undefined,
   journal,
   journalTitle: 'Diary',
   hintsTitle: 'In the margin',
-  hintsIntro: 'Somebody has been writing here. The hand is not his. Ask, and there is a little more of it.',
+  /** The one who asks and the one who answers have changed places, and before the first page there is neither. */
+  get hintsIntro() {
+    if (shown?.view === 'ruin')
+      return 'I make a note of what I might do. Ask, and there is a little more of it.';
+    if (shown?.flags.last === 'end') return 'There is room here.';
+    if (shown?.flags.chapter === 11)
+      return 'This is his hand. I ask him beside the lines, and he answers. Ask, and there is a little more of it.';
+    return 'Somebody has been writing here. The hand is not his. Ask, and there is a little more of it.';
+  },
 };

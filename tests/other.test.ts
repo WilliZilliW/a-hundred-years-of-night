@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { explore } from '../src/engine/core/explore';
 import { hintEntries } from '../src/engine/core/hints';
-import { newGame, perform } from '../src/engine/core/rules';
+import { perform } from '../src/engine/core/rules';
 import type { Action, GameState } from '../src/engine/core/types';
 import { hardToHit } from '../src/engine/view/targets';
 import { createCues } from '../src/game/cues';
@@ -12,6 +12,7 @@ import { below, OTHER, ready } from '../src/game/other/state';
 import { type Index, OTHER_LIGHTS } from '../src/game/room-art';
 import { house } from '../src/game/rules';
 import { type HouseFlags, presence } from '../src/game/state';
+import { tonight } from './begin';
 import { missingPictures, wrongSizes } from './pictures';
 
 type House = GameState<HouseFlags>;
@@ -31,7 +32,7 @@ const cuesOf = (state: House, action: Action) =>
 
 /** He has written down the end of the world, and turns the page. */
 function front(changes: Partial<HouseFlags> = {}): House {
-  const { state } = newGame(house);
+  const state = tonight();
   const flags = { ...state.flags, ...(NINTH as HouseFlags), sixteenthWritten: true, ...changes };
   return run([{ type: 'do', name: 'turn-page' }], { ...state, view: 'run', flags });
 }

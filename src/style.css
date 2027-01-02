@@ -29,6 +29,22 @@ html .cursor.taken .shape {
   display: block;
 }
 
+/* Whoever reads the book speaks in the hand that has been writing in its margin. He speaks as he always did. */
+.reader:not(.plain-text) .captions .line:has(.speaker[hidden]),
+.reader:not(.plain-text) .captions .options button {
+  font-family: var(--font-margin);
+}
+
+.my-page:not(.plain-text) .book .page,
+.reader .chapter-card {
+  font-family: var(--font-margin);
+}
+
+/* And once it is the reader who asks, it is he who answers beside the lines. */
+.his-answers:not(.plain-text) .book .hint p {
+  font-family: var(--font-hand);
+}
+
 /* The date at the top of a new page, alone in the dark for a moment. */
 .chapter-card {
   position: absolute;

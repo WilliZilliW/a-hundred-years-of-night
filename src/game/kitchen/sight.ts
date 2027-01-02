@@ -46,6 +46,20 @@ export function sightOf(state: State): Sight {
   const time = state.variant as Time;
   const bell = hung(flags) ? 'hung' : 'wire';
 
+  // The same noon, and nobody has carried anything off yet.
+  if (time === 'before' && flags.chapter === 11)
+    return {
+      view,
+      time,
+      wall: 'bare',
+      bar: 'wedged',
+      window: 'leaded',
+      pencil: true,
+      ladle: true,
+      point: flags.tools === 'boards',
+      bell: 'wire',
+    };
+
   if (time === 'before')
     return {
       view,
@@ -76,6 +90,20 @@ export function sightOf(state: State): Sight {
   // He comes down in his sleep, and sees nothing but the one door.
   if (flags.chapter === 10)
     return { view, time, wall: 'framed', door: 'barred', bolts: 'home', table: 'one', basin: 'none', bell };
+
+  // Nobody is down there, and her knitting lies on her chair.
+  if (flags.chapter === 11)
+    return {
+      view,
+      time,
+      wall: 'framed',
+      door: 'barred',
+      bolts: 'home',
+      chair: 'empty',
+      table: 'one',
+      basin: 'none',
+      bell,
+    };
 
   // The night that Hester slept through. Her candle lights the whole room, so then it is one picture.
   if (flags.chapter === 6) {

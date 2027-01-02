@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import pictures from '../public/art/kitchen/index.json';
 import studyPictures from '../public/art/study/index.json';
 import { explore } from '../src/engine/core/explore';
-import { newGame, perform } from '../src/engine/core/rules';
+import { perform } from '../src/engine/core/rules';
 import type { Action, GameState } from '../src/engine/core/types';
 import { hardToHit } from '../src/engine/view/targets';
 import { createCues } from '../src/game/cues';
@@ -14,6 +14,7 @@ import { house } from '../src/game/rules';
 import { type HouseFlags, presence, roomOf } from '../src/game/state';
 import studyLayout from '../src/game/study/layout.json';
 import * as study from '../src/game/study/sight';
+import { tonight } from './begin';
 import { missingPictures, wrongSizes } from './pictures';
 
 type House = GameState<HouseFlags>;
@@ -28,7 +29,7 @@ const run = (actions: Action[], from: House): House =>
 
 /** The evening after a first night that ended well. */
 function evening(alarm: HouseFlags['alarm'] = 'opened'): House {
-  const { state } = newGame(house);
+  const state = tonight();
   const flags: Partial<HouseFlags> = {
     bent: true,
     ran: true,

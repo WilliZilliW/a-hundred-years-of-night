@@ -68,6 +68,8 @@ export class Mood {
   private bent = 0;
   /** In the other house the stone glows, and on the morning after there is a sun. In the kitchen there is a fire by day too. */
   private other?: 'stone' | 'morning' | 'kitchen';
+  /** Close to the paper a flame is one light, and does not lean. */
+  private reading = false;
   /** The sun, in the night in which the years run away. */
   private readonly days = new Days();
   private sky?: Sky;
@@ -97,7 +99,9 @@ export class Mood {
     this.held = 1;
     this.gust = windy(state.flags) ? (state.view === 'roof' ? 2.1 : 1.5) : 1;
     const near = presence(state) && !this.wantedLamps;
-    this.wantedCandles = near ? 0.3 : 1;
+    this.reading = state.view === 'first' || state.view === 'page';
+    // Two beads of light, and between them there is just enough to write by.
+    this.wantedCandles = near ? (this.reading ? 0.6 : 0.3) : 1;
     this.wantedFire = near ? 0.7 : 1;
     if (time !== this.time) {
       this.time = time;
@@ -201,6 +205,7 @@ export class Mood {
     const [a, b] = [candle(1, this.own.a), candle(2, this.own.b)];
     const embers =
       this.own.fire * this.fire * (0.88 + 0.09 * waver(seconds, 1.1, 21) + 0.05 * waver(seconds, 3.1, 22));
+    if (this.reading) return { ...DARK, still: this.still, a: a.level, b: b.level, fire: embers };
     return {
       still: this.still,
       a: a.level * (1 - a.lean),

@@ -2,6 +2,7 @@ import type { Action, GameDef, GameState, Handler, HintTopic, HotspotDef } from 
 import * as cellar from './cellar';
 import * as household from './household';
 import * as kitchen from './kitchen';
+import * as last from './last';
 import * as other from './other';
 import { canTurn, canWrite, turnPage, write } from './pages';
 import * as ravine from './ravine';
@@ -13,6 +14,7 @@ import {
   type HouseTurn,
   HUBS,
   inChapter,
+  inRuin,
   isHub,
   roomOf,
   START,
@@ -33,24 +35,23 @@ const emptyHands = (turn: HouseTurn) =>
 /** The whole game. A chapter is a page of the diary, and each adds its own facts and rooms to the house. */
 export const house: GameDef<HouseFlags> = {
   id: 'hundred-years',
-  version: 11,
+  version: 12,
   migrate: (saved, from) => {
     const state = saved as GameState<HouseFlags>;
     // Every version since has added a chapter, whose facts begin as in a new game. Version 1 did not have the moment in which he understands either, and
-    // whoever had started the clock has it behind them.
+    // whoever had started the clock has it behind them. Before version 12 the book had been found already.
     return {
       ...state,
-      flags: { ...START, ...state.flags, ...(from < 2 ? { understood: state.flags.ran } : {}) },
+      flags: {
+        ...START,
+        ...(from < 12 ? { lifted: 2 as const } : {}),
+        ...state.flags,
+        ...(from < 2 ? { understood: state.flags.ran } : {}),
+      },
     };
   },
-  start: () => ({ view: 'room', variant: 'now', flags: { ...START } }),
-  opening: (turn) => {
-    turn.tell(
-      'Ten past two in the morning. The house is quiet, in the way that somebody is quiet who is listening.',
-    );
-    turn.cue('latch');
-    turn.tell('That was the garden door.');
-  },
+  start: () => ({ view: 'ruin', variant: 'now', flags: { ...START } }),
+  opening: last.arrive,
   hotspots: [
     ...upstairs.eveningSpots,
     ...household.hotspots,
@@ -63,6 +64,7 @@ export const house: GameDef<HouseFlags> = {
     ...run.hotspots,
     ...other.hotspots,
     ...steps.hotspots,
+    ...last.hotspots,
   ],
   items: {
     key: {
@@ -162,6 +164,7 @@ export const house: GameDef<HouseFlags> = {
     ...run.items,
     ...other.items,
     ...steps.items,
+    ...last.items,
   },
   talks: {
     ...kitchen.talks,
@@ -172,8 +175,10 @@ export const house: GameDef<HouseFlags> = {
     ...run.talks,
     ...other.talks,
     ...steps.talks,
+    ...last.talks,
   },
   hints: [
+    ...last.findHints,
     ...ofChapter(1, study.hints),
     ...ofChapter(2, kitchen.hints),
     ...ofChapter(3, cellar.hints),
@@ -184,6 +189,7 @@ export const house: GameDef<HouseFlags> = {
     ...ofChapter(8, run.hints),
     ...ofChapter(9, other.hints),
     ...ofChapter(10, steps.hints),
+    ...ofChapter(11, last.hints),
   ],
   actions: {
     back: {
@@ -191,10 +197,12 @@ export const house: GameDef<HouseFlags> = {
         roomOf(s.view) === 'ravine'
           ? ravine.backFrom(s) !== undefined
           : // The torn leaf lies somewhere else, and is not his to leave. And nobody goes away from a door that is open.
-            !isHub(s.view) && s.view !== 'leaves' && s.flags.steps !== 'standing',
+            !isHub(s.view) && s.view !== 'leaves' && s.flags.steps !== 'standing' && s.flags.last !== 'end',
       run: (turn) => {
         if (roomOf(turn.state.view) === 'ravine') return ravine.goBack(turn);
         if (turn.state.view === 'runkitchen') return run.goUp(turn);
+        if (roomOf(turn.state.view) === 'last')
+          return turn.go({ view: turn.state.view === 'lock' ? 'kitchen' : 'room' });
         if (turn.state.view === 'roof') comeThroughHatch(turn);
         else turn.go({ view: HUBS[roomOf(turn.state.view)] });
         kitchen.leaveKeyhole(turn);
@@ -202,9 +210,12 @@ export const house: GameDef<HouseFlags> = {
     },
     write: { when: canWrite, run: write },
     'turn-page': { when: canTurn, run: turnPage },
+    'close-book': { when: (s) => s.flags.last === 'end', run: (turn) => turn.cue('close-book') },
   },
   useAnything: (turn, item) => {
-    if ([ravine, household, shore, run, other, steps].some((chapter) => chapter.useAnything(turn, item)))
+    if (
+      [ravine, household, shore, run, other, steps, last].some((chapter) => chapter.useAnything(turn, item))
+    )
       return;
     if (item === 'lead')
       turn.say('It is lead. It would stay where I put it, and that is all that it would do.');
@@ -255,6 +266,8 @@ function ofChapter(chapter: Chapter, topics: HintTopic<HouseFlags>[]): HintTopic
 function after(turn: HouseTurn, action: Action): void {
   if (turn.state.flags.chapter === 6) household.afterwards(turn, action);
   if (action.type === 'hint' || turn.state.variant !== 'now' || turn.state.flags.chapter > 1) return;
+  // Out in the ruin there is no door.
+  if (inRuin(turn.state.view)) return;
   const { flags } = turn.state;
 
   if (!flags.bent) {

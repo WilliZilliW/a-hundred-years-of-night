@@ -4,7 +4,7 @@ import type { HouseFlags } from '../state';
 /** In her book as well there is a margin, and somebody who writes in it. The last line is always the answer. */
 export const hints: HintTopic<HouseFlags>[] = [
   {
-    id: 'below',
+    id: 'back-door-below',
     title: 'Something knocks, downstairs',
     open: ({ flags }) => flags.watch === 'first',
     solved: ({ flags }) => flags.watch !== 'first' || flags.hester === 'below',

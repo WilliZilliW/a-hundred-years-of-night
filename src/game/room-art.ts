@@ -1,6 +1,6 @@
 import type { Paint, Picture } from '../engine/view/picture';
 import { PASSES_IN } from './ravine/light';
-import type { Time } from './state';
+import { inRuin, type Time } from './state';
 
 export type Box = [x: number, y: number, w: number, h: number];
 /** The list that `art/study/paint.py` and `art/kitchen/pictures.py` write. `null` for a part that can not be seen in that view, or a value that looks the same. */
@@ -45,6 +45,14 @@ export const OTHER_LIGHTS: RoomLights = (view) => (view === 'dawn' ? LIGHTS.befo
 /** On the 20th there is one grey light by day, and below there is the fire. In the evening there are the candles again. */
 export const STEPS_LIGHTS: RoomLights = (view) =>
   view === 'bound' || view === 'arm' ? LIGHTS.now : view === 'daykitchen' ? ['still', 'fire'] : LIGHTS.before;
+
+/** In the last night the candles are as they always were. Close to the page each of them is one light. In the ruin there is the sun. */
+export const LAST_LIGHTS: RoomLights = (view) =>
+  view === 'first' || view === 'page'
+    ? ['still', 'a', 'b', 'fire']
+    : inRuin(view)
+      ? LIGHTS.before
+      : LIGHTS.now;
 
 /** In the pass `swing`: the number of the column that holds the shape. The one after it holds the relief. */
 export const SHAPE_COLUMN = LIGHTS.now.length;

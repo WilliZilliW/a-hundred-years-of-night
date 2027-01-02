@@ -4,7 +4,7 @@ import kitchenPictures from '../public/art/kitchen/index.json';
 import studyPictures from '../public/art/study/index.json';
 import { explore } from '../src/engine/core/explore';
 import { hintEntries } from '../src/engine/core/hints';
-import { hotspotsFor, newGame, perform } from '../src/engine/core/rules';
+import { hotspotsFor, perform } from '../src/engine/core/rules';
 import type { Action, GameState } from '../src/engine/core/types';
 import { hardToHit } from '../src/engine/view/targets';
 import { leaning } from '../src/game/cellar/below';
@@ -21,6 +21,7 @@ import { house } from '../src/game/rules';
 import { type HouseFlags, paintedTime, presence, roomOf } from '../src/game/state';
 import studyLayout from '../src/game/study/layout.json';
 import * as study from '../src/game/study/sight';
+import { tonight } from './begin';
 import { missingPictures, wrongSizes } from './pictures';
 
 type House = GameState<HouseFlags>;
@@ -40,7 +41,7 @@ const texts = (state: House, action: Action) =>
 
 /** The third evening, after a second one that ended well. */
 function evening(changes: Partial<HouseFlags> = {}): House {
-  const { state } = newGame(house);
+  const state = tonight();
   const flags = {
     ...state.flags,
     ...(THIRD as HouseFlags),

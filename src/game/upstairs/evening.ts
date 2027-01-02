@@ -340,7 +340,7 @@ export const frontSpots: Spot[] = [
     id: 'bell-before',
     view: 'kitchen',
     variants: ['before'],
-    when: (s) => since(2)(s) && !wire(s),
+    when: (s) => since(2)(s) && s.flags.chapter < 11 && !wire(s),
     area: kitchenArea('kitchen', 'bell', 4),
     label: 'Bell, on its wire',
     kind: 'act',

@@ -4,7 +4,7 @@ import { sealed } from './cellar/state';
 import { below } from './other/state';
 import { BREAKS } from './run/state';
 import { mistIn } from './shore/moving';
-import { presence, roomOf, type State } from './state';
+import { inRuin, presence, roomOf, type State } from './state';
 import { begun, grown, prepared } from './upstairs/state';
 
 const LOOPS = [
@@ -29,6 +29,8 @@ const LOOPS = [
   'stone',
   'plain',
   'morning',
+  'spur',
+  'needles',
 ] as const;
 const EFFECTS = [
   'latch',
@@ -268,6 +270,24 @@ const EFFECTS = [
   'chair-walks',
   'finger-writes',
   'knot-opens',
+  'stone-in-grass',
+  'pen-laid',
+  'lid-back',
+  'leaf-torn',
+  'key-half',
+  'takes-needle',
+  'key-down-stairs',
+  'goes-after',
+  'needle-falls',
+  'cellar-opens',
+  'chisel-flame',
+  'talk-outside',
+  'prop-goes',
+  'prop-lies-down',
+  'pen-trails',
+  'old-door-opens',
+  'house-falls',
+  'house-falls-soft',
 ] as const;
 
 export type SoundName = (typeof EFFECTS)[number];
@@ -284,6 +304,7 @@ export const sounds: Record<string, SoundFile> = Object.fromEntries([
 /** The background follows the state, so it is right after loading a saved game as well. */
 export function loops(state: State): Record<string, number> {
   const { flags, variant, view } = state;
+  if (inRuin(view)) return { spur: 1 };
   if (roomOf(view) === 'cellar') return cellarLoops(state);
   if (roomOf(view) === 'upstairs') return upstairsLoops(state);
   if (flags.chapter === 6) return herLoops(state);
@@ -291,6 +312,7 @@ export function loops(state: State): Record<string, number> {
   if (flags.chapter === 8) return runLoops(state);
   if (flags.chapter === 9) return otherLoops(state);
   if (flags.chapter === 10) return stepsLoops(state);
+  if (flags.chapter === 11) return lastLoops(state);
   if (roomOf(view) === 'kitchen') return kitchenLoops(state);
   if (roomOf(view) === 'ravine') return ravineLoops(state);
   const nearClock = view === 'clock' ? 1.5 : 1;
@@ -405,6 +427,25 @@ function stepsLoops(state: State): Record<string, number> {
   if (view === 'backdoor') return { wind: 0.3, presence: 0.8 };
   const near = presence(state) ? 0.6 : 0;
   return { fire: 0.7, wind: 0.2, clock: flags.steps === 'bound' ? 0.9 : 0.6, presence: near };
+}
+
+/** The quietest night of all. Her needles are in it if she has stayed, and on the last page whatever stands at the old door. */
+function lastLoops(state: State): Record<string, number> {
+  const { flags, variant, view } = state;
+  // The reader sits out there with the book, and has done so all the time.
+  if (flags.last === 'end') return { spur: 0.6 };
+  if (roomOf(view) === 'kitchen')
+    return variant === 'before' ? { summer: 0.7, fire: 0.5 } : { fire: 0.7, wind: 0.15 };
+  if (variant === 'before') return { summer: 1, 'clock-far': 0.5 * (view === 'clock' ? 1.5 : 1) };
+  if (variant === 'later') return { clock: 0.9 * (view === 'clock' ? 1.5 : 1) };
+  const away = view === 'lock';
+  return {
+    fire: away ? 0.15 : 0.7,
+    wind: 0.12,
+    clock: away ? 0.2 : view === 'page' ? 0.4 : 0.6,
+    needles: flags.herPlace === 'fire' && !away && flags.lastPage < 4 ? 1 : 0,
+    presence: presence(state) ? 0.9 : 0,
+  };
 }
 
 /** Out of doors there is water, and later rain. Inside there is hardly anything, until all of it comes at once. */

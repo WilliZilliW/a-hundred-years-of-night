@@ -11,7 +11,8 @@ export interface Sight {
   time: Time;
   /**
    * `shut0`-`shut4` is how far it has bent, `boards0`-`boards2` the boards and that many props. `bare0`-`bare3`: all of that
-   * stands against the wall, and so many of the bolts have been drawn. The last of them only three parts of the way.
+   * stands against the wall, and so many of the bolts have been drawn. The last of them only three parts of the way. `taken0`, `taken1`: the boards, and
+   * that many props, because the others have gone to another door.
    */
   door:
     | 'opening'
@@ -27,6 +28,8 @@ export interface Sight {
     | 'bare1'
     | 'bare2'
     | 'bare3'
+    | 'taken0'
+    | 'taken1'
     | 'fallen'
     | 'tilted'
     | 'standing'
@@ -34,7 +37,7 @@ export interface Sight {
   floor: 'plain' | 'mortar' | 'stop';
   /** The dressed stone lying about, before it is wanted. */
   looseStone: boolean;
-  wall: 'marked' | 'packet' | 'plain' | 'crack' | 'key' | 'stain' | 'hollow';
+  wall: 'marked' | 'packet' | 'plain' | 'blank' | 'crack' | 'key' | 'stain' | 'hollow';
   cabinet: 'niche' | 'shut' | 'full' | 'empty' | 'fallen' | 'shoes' | 'bare';
   /** The hands show the time until the clock runs away. After that they lie on the mark of the time. */
   dial: 'mark' | 'tenPastTwo';
@@ -47,6 +50,12 @@ export interface Sight {
   pot?: boolean;
   /** Argus, in the night in which the room goes away. He does not. And then what there is left of him. */
   dog?: 'rug' | 'door' | 'dust';
+  /** In the last night one sees him. And her, if she has stayed. And how many props stand at the old door. */
+  him?: 'sits';
+  her?: 'sits';
+  old?: 1 | 2;
+  /** What lies on the trestle beside the tea: the lock of the cabinet with its key, or without it. */
+  goods?: 'lock' | 'lone';
   /** Her novel, on the third shelf. */
   novel?: boolean;
   /** `dark`, `near` and `face` are only ever shown for a moment, by a cue. */
@@ -73,6 +82,27 @@ export function sightOf(state: State): Sight {
     looseStone: false,
     sky: 'night',
   } as const;
+
+  // The same noon, and he has not been there yet.
+  if (time === 'before' && flags.chapter === 11)
+    return {
+      ...base,
+      pendulum: 'hanging',
+      door: 'opening',
+      floor: 'mortar',
+      looseStone: true,
+      wall:
+        flags.blankStone === 'out'
+          ? flags.leaf === 'wall'
+            ? 'packet'
+            : 'plain'
+          : flags.flameCut
+            ? 'marked'
+            : 'blank',
+      cabinet: 'niche',
+      sideWindow: 'clean',
+      goods: flags.leaf === 'book' || flags.leaf === 'carried' ? 'lock' : 'lone',
+    };
 
   if (time === 'before')
     return {
@@ -102,6 +132,7 @@ export function sightOf(state: State): Sight {
     pendulum: 'away',
     door:
       UNDONE[flags.undone] ??
+      (flags.taken > 0 ? (`taken${2 - flags.taken}` as Sight['door']) : undefined) ??
       (flags.braced > 0
         ? (`boards${flags.braced - 1}` as Sight['door'])
         : (`shut${Math.min(flags.pressure, 4)}` as Sight['door'])),
@@ -121,6 +152,11 @@ export function sightOf(state: State): Sight {
     }),
     ...(flags.chapter === 8 && { dog: 'rug' }),
     ...(flags.chapter >= 9 && { dog: 'dust' }),
+    ...(flags.chapter === 11 && {
+      him: 'sits',
+      ...(flags.herPlace === 'fire' && { her: 'sits' }),
+      ...(flags.oldDoor > 0 && { old: flags.oldDoor as 1 | 2 }),
+    }),
     // She had a new pane put in while he was ill. And in the end whoever it is has come down from there.
     sideWindow: flags.chapter >= 9 ? 'dark' : held && flags.chapter < 7 ? 'broken' : 'lights',
   };
@@ -140,7 +176,11 @@ const ORDER = [
   'plate',
   'pot',
   'novel',
+  'goods',
+  'old',
   'dog',
+  'her',
+  'him',
   'pendulum',
 ] as const satisfies (keyof Sight)[];
 const ORDER_LATER = ['door', 'cabinet', 'wall', 'pendulum'] as const satisfies (keyof Sight)[];
@@ -153,7 +193,7 @@ export function partsOf(sight: Sight): [part: string, value: string][] {
       ['door', door],
       ['pendulum', sight.pendulum],
     ];
-  const braced = door.startsWith('boards') || door.startsWith('bare');
+  const braced = ['boards', 'bare', 'taken'].some((kind) => door.startsWith(kind));
   return (time === 'later' ? ORDER_LATER : ORDER)
     .filter((part) => sight[part] !== undefined && !(braced && (part === 'floor' || part === 'wall')))
     .map((part) => [part, String(sight[part])]);

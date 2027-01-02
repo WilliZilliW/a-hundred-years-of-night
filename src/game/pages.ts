@@ -2,6 +2,7 @@ import { openThird } from './cellar';
 import { openSixth } from './household';
 import { openSecond } from './kitchen/evening';
 import { heardVoice } from './kitchen/state';
+import { openEleventh } from './last';
 import { openNinth } from './other';
 import { openFifth } from './ravine';
 import { openEighth } from './run';
@@ -36,6 +37,8 @@ const PAGES: Record<Chapter, Page> = {
   9: { over: () => false, written: 'seventeenthWritten', open: openNinth },
   // By day it is the same table, and he has asked nobody.
   10: { over: () => false, written: 'twentiethWritten', open: openTenth },
+  // He has written half of it, and somebody else the rest. It is not written at any table.
+  11: { over: () => false, written: 'keyHidden', open: openEleventh },
 };
 
 /** The page that is waiting to be written, wherever he is. */

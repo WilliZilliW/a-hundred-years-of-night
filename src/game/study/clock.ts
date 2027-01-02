@@ -24,7 +24,7 @@ export function markPoint(time: Time): [number, number] {
   return project('clock', onWall('back', u, z, dial.d[1] ?? 0));
 }
 
-function markArea(time: Time) {
+export function markArea(time: Time) {
   const [x, y] = markPoint(time);
   return { x: Math.round(x - 60), y: Math.round(y - 60), w: 120, h: 120 };
 }
