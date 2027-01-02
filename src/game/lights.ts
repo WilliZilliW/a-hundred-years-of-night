@@ -1,4 +1,5 @@
 import { question } from './household/questions';
+import { below } from './other/state';
 import { roomOf, type State } from './state';
 
 /** How strong the two candles and the fire are in themselves, before anything comes near them. */
@@ -15,6 +16,14 @@ export function strengths({ view, flags }: State): Own {
   const room = roomOf(view);
   // The sun that is left does not go anywhere, and is in the picture as it stands.
   if (room === 'run') return { a: 0, b: 0, fire: 0 };
+  // `b` is the light that Hester has with her at home: her fire, and then the candle with which she goes down.
+  // By day, and in the last night, all of them are as they should be.
+  if (room === 'steps') return LIT;
+  if (room === 'other') {
+    const here =
+      view === 'gfront' || (view === 'ghers' && !below(flags)) || (view === 'gkitchen' && below(flags));
+    return { a: 1, b: here ? 1 : 0, fire: 1 };
+  }
   if (flags.chapter === 7) {
     if (room === 'shore') return { a: 0, b: 0, fire: 0 };
     // Their light outlives them a little, or the last of the room could not be seen.

@@ -2,7 +2,7 @@ import type { Look, UniformValue } from '../engine/view/picture';
 import { type Mood, PASSES } from './mood';
 import { type Box, SHAPE_COLUMN } from './room-art';
 import { MIST, type Mist, NO_MIST, SEA, type Sea, towards } from './shore/weather';
-import { paintedTime, roomOf, type State, type Time } from './state';
+import { byDay, paintedTime, roomOf, type State, type Time } from './state';
 import { paintedCanvas } from './textures';
 
 /**
@@ -217,6 +217,8 @@ export class LightUniforms {
   private seconds = 0;
   private shore = false;
   private run = false;
+  private stone = false;
+  private morning = false;
   /** How old the painting has got while the years run, from 0 to 1, and how old it ought to be. */
   private age = 0;
   private aged = 0;
@@ -230,8 +232,10 @@ export class LightUniforms {
   follow(state: State, soft = false): void {
     this.mood.follow(state, soft);
     this.time = paintedTime(state);
-    // Not a grain of it moves in the great cellar, and under the hill the air is wet.
+    // Not a grain of it moves in the great cellar, and under the hill the air is wet. In the other house there is none.
     this.dust = !['cellar', 'ravine', 'shore'].includes(roomOf(state.view));
+    this.morning = byDay(state.view);
+    this.stone = roomOf(state.view) === 'other' && !this.morning;
     this.moving = this.movingIn(state);
     const { mist = NO_MIST, sea = NO_SEA } = this.moving;
     // In another place it has been like that for a while.
@@ -263,7 +267,8 @@ export class LightUniforms {
     };
     // One second to each side. When it stops, it runs out instead of freezing in the air.
     this.swing += ((pendulum?.swings ? 1 : 0) - this.swing) * 0.03;
-    const strength = this.time === 'now' && !this.shore && !this.run ? NIGHT : 1;
+    const strength =
+      this.time === 'now' && !this.shore && !this.run && !this.stone && !this.morning ? NIGHT : 1;
     return {
       uStill: light.still * strength,
       uA: light.a * strength,
@@ -290,19 +295,26 @@ export class LightUniforms {
       uStayA: stay.slice(0, 3),
       uStayB: stay.slice(3, 6),
       uSea: [this.swell, sea.horizon],
-      uDust: !this.dust
-        ? 0
-        : this.run
-          ? 0.5 + 0.8 * this.age
-          : { before: 0.5, now: 2.2, later: 0.35 }[this.time],
-      uDustColour: this.run
-        ? [1, 0.95, 0.85]
-        : { before: [1, 0.95, 0.8], now: [1, 0.7, 0.4], later: [1, 1, 1] }[this.time],
+      uDust:
+        !this.dust || this.stone
+          ? 0
+          : this.run
+            ? 0.5 + 0.8 * this.age
+            : { before: 0.5, now: 2.2, later: 0.35 }[this.time],
+      uDustColour:
+        this.run || this.morning
+          ? [1, 0.95, 0.85]
+          : { before: [1, 0.95, 0.8], now: [1, 0.7, 0.4], later: [1, 1, 1] }[this.time],
       // 0 before, 1 now, 2 later: the painting has another age in each.
       uWhen: { before: 0, now: 1, later: 2 }[this.time],
       uAge: this.age,
       // How much the oil has yellowed: 1 for an old painting, 0 for one that is still wet. The light of the shore is cold.
-      uBrown: this.shore ? 0.3 : this.run ? 0.3 : { before: 0.12, now: 1, later: 1 }[this.time],
+      uBrown:
+        this.shore || this.run || this.stone
+          ? 0.3
+          : this.morning
+            ? 0.7
+            : { before: 0.12, now: 1, later: 1 }[this.time],
     };
   }
 }

@@ -223,7 +223,13 @@ describe('the sun', () => {
 describe('every order of actions', () => {
   let result: ReturnType<typeof explore<HouseFlags>>;
   beforeAll(() => {
-    result = explore(house, (s) => s.flags.sixteenthWritten, { limit: 2_000_000, from: [eleven()] });
+    result = explore(house, (s) => s.flags.sixteenthWritten, {
+      limit: 2_000_000,
+      from: [eleven()],
+      until: (s) => s.flags.chapter > 8,
+    });
+    // The page after the last one belongs to the next chapter.
+    result.visited = result.visited.filter((s) => s.flags.chapter === 8);
     console.info(
       `${result.states} states, ${result.actions} actions, shortest way ${result.shortest?.length} actions`,
     );

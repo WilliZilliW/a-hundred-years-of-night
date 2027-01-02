@@ -24,6 +24,11 @@ body {
   inset: 0;
 }
 
+/* For as long as the cursor is not the player's, there has to be one, also for those who use the cursor of their own computer. */
+html .cursor.taken .shape {
+  display: block;
+}
+
 /* The date at the top of a new page, alone in the dark for a moment. */
 .chapter-card {
   position: absolute;

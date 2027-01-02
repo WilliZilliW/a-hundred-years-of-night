@@ -3,11 +3,13 @@ import { cellarCues } from './cellar/cues';
 import { householdCues } from './household/cues';
 import { kitchenCues } from './kitchen/cues';
 import type { Mood } from './mood';
+import { otherCues } from './other/cues';
 import { ravineCues } from './ravine/cues';
 import { runCues } from './run/cues';
 import { shoreCues } from './shore/cues';
 import type { SoundName } from './sounds';
 import type { HouseFlags } from './state';
+import { stepsCues } from './steps/cues';
 import { windCues } from './upstairs/cues';
 
 type S = Stage<HouseFlags>;
@@ -64,6 +66,8 @@ export function createCues(mood: Mood): Record<string, C> {
     ...householdCues(mood),
     ...shoreCues(mood),
     ...runCues(mood),
+    ...otherCues(mood),
+    ...stepsCues(mood),
     latch: heard('latch', 'The latch of the garden door lifts, and drops', { wait: 1100, pan: 0.5 }),
     bend: async (stage) => {
       stage.sound.hush(0.25, 1.5);

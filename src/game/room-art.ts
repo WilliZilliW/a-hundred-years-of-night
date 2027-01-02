@@ -39,6 +39,13 @@ export const SHORE_LIGHTS = ['still'];
 /** The sun in four places and the sky, for as long as the years run. At the end of them there is one light again. */
 export const RUN_LIGHTS: RoomLights = (view) => (view.endsWith('end') ? LIGHTS.later : LIGHTS.now);
 
+/** In the other house there are the stone, the haze and her light. On the morning after there is the sun. */
+export const OTHER_LIGHTS: RoomLights = (view) => (view === 'dawn' ? LIGHTS.before : LIGHTS.now);
+
+/** On the 20th there is one grey light by day, and below there is the fire. In the evening there are the candles again. */
+export const STEPS_LIGHTS: RoomLights = (view) =>
+  view === 'bound' || view === 'arm' ? LIGHTS.now : view === 'daykitchen' ? ['still', 'fire'] : LIGHTS.before;
+
 /** In the pass `swing`: the number of the column that holds the shape. The one after it holds the relief. */
 export const SHAPE_COLUMN = LIGHTS.now.length;
 

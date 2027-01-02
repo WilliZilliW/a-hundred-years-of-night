@@ -1,8 +1,10 @@
 import { leaning } from './cellar/below';
 import { type Own, strengths } from './lights';
+import { morningLight, stoneLight } from './other/light';
 import { type Lamps, lampsIn, PASSES_IN, ROUND, slowEyes } from './ravine/light';
 import { Days, type Sky, skyOf } from './run/sky';
-import { type HouseFlags, paintedTime, presence, roomOf, type State, type Time } from './state';
+import { byDay, type HouseFlags, paintedTime, presence, roomOf, type State, type Time } from './state';
+import { kitchenLight } from './steps/light';
 import { begun } from './upstairs/state';
 
 const windy = (flags: HouseFlags): boolean => flags.chapter === 4 && !begun(flags);
@@ -64,6 +66,8 @@ export class Mood {
   private round = 0;
   /** How far the flame in his hand leans in at the hole, before it stands up. */
   private bent = 0;
+  /** In the other house the stone glows, and on the morning after there is a sun. In the kitchen there is a fire by day too. */
+  private other?: 'stone' | 'morning' | 'kitchen';
   /** The sun, in the night in which the years run away. */
   private readonly days = new Days();
   private sky?: Sky;
@@ -77,6 +81,14 @@ export class Mood {
     // In another place they have been like that for a while.
     if (state.view !== this.place) this.own = { ...this.wantedOwn };
     this.place = state.view;
+    this.other =
+      state.view === 'daykitchen'
+        ? 'kitchen'
+        : byDay(state.view)
+          ? 'morning'
+          : roomOf(state.view) === 'other'
+            ? 'stone'
+            : undefined;
     const time = paintedTime(state);
     const air = roomOf(state.view) !== 'cellar' ? 'room' : leaning(state) ? 'breath' : 'dead';
     // When it stands up again while he looks on, it takes its time.
@@ -152,6 +164,13 @@ export class Mood {
     const passed = Math.min(Math.max(seconds - this.seconds, 0), 0.1);
     this.seconds = seconds;
     if (this.sky) return this.days.light(passed, this.sky);
+    if (this.other === 'kitchen') return kitchenLight(seconds, this.still);
+    if (this.other === 'morning') return morningLight(seconds, this.still);
+    if (this.other) {
+      const [from, to] = [this.own.b, this.wantedOwn.b];
+      this.own.b = from + (to - from) * (1 - Math.exp(-passed / (to < from ? 0.5 : 0.8)));
+      return stoneLight(seconds, this.own, this.still);
+    }
     const ease = (from: number, to: number) =>
       from + (to - from) * (1 - Math.exp(-passed / (to < from ? 0.5 : 1.4)));
     this.candles = ease(this.candles, Math.min(this.wantedCandles, this.held));

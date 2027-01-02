@@ -73,6 +73,10 @@ export function sightOf(state: State): Sight {
       back: flags.chapter < 4 ? 'shut' : flags.agreed ? 'guarded' : 'open',
     };
 
+  // He comes down in his sleep, and sees nothing but the one door.
+  if (flags.chapter === 10)
+    return { view, time, wall: 'framed', door: 'barred', bolts: 'home', table: 'one', basin: 'none', bell };
+
   // The night that Hester slept through. Her candle lights the whole room, so then it is one picture.
   if (flags.chapter === 6) {
     const back = ({ ajar: 'ajar', shut: 'in', outer: 'outer', home: 'felt' } as const)[flags.backDoor];

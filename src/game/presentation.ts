@@ -11,15 +11,29 @@ import { movingIn as movingInKitchen } from './kitchen/moving';
 import * as kitchen from './kitchen/sight';
 import { LightUniforms, type Moving, oilLook } from './looks';
 import { Mood } from './mood';
+import type { Vision } from './other/cues';
+import { movingIn as movingInOther } from './other/moving';
+import * as other from './other/sight';
 import { movingIn as movingInRavine } from './ravine/moving';
 import * as ravine from './ravine/sight';
-import { CELLAR_LIGHTS, RAVINE_LIGHTS, RoomArt, RUN_LIGHTS, SHORE_LIGHTS, UPSTAIRS_LIGHTS } from './room-art';
+import {
+  CELLAR_LIGHTS,
+  OTHER_LIGHTS,
+  RAVINE_LIGHTS,
+  RoomArt,
+  RUN_LIGHTS,
+  SHORE_LIGHTS,
+  STEPS_LIGHTS,
+  UPSTAIRS_LIGHTS,
+} from './room-art';
 import { house } from './rules';
 import * as run from './run/sight';
 import { movingIn as movingInShore } from './shore/moving';
 import * as shore from './shore/sight';
 import { loops, sounds } from './sounds';
 import { type HouseFlags, type RoomId, roomOf, type State } from './state';
+import { movingIn as movingInSteps } from './steps/moving';
+import * as steps from './steps/sight';
 import { movingIn as movingInStudy } from './study/moving';
 import * as study from './study/sight';
 import { lost } from './study/state';
@@ -37,6 +51,8 @@ const rooms = {
   household: new RoomArt<household.Sight>('household', household.partsOf),
   shore: new RoomArt<shore.Sight>('shore', shore.partsOf, SHORE_LIGHTS),
   run: new RoomArt<run.Sight>('run', run.partsOf, RUN_LIGHTS),
+  other: new RoomArt<other.Sight>('other', other.partsOf, OTHER_LIGHTS),
+  steps: new RoomArt<steps.Sight>('steps', steps.partsOf, STEPS_LIGHTS),
 };
 const moving: Record<RoomId, (state: State) => Moving> = {
   study: (state) => movingInStudy(state, (view, time) => rooms.study.swing(view, time)),
@@ -48,8 +64,42 @@ const moving: Record<RoomId, (state: State) => Moving> = {
   shore: (state) => movingInShore(state, (view, time) => rooms.shore.swing(view, time)),
   // The sun goes round by itself, and everything else holds still for it.
   run: () => ({}),
+  other: (state) => movingInOther(state, (view, time) => rooms.other.swing(view, time)),
+  // At her table there are the two candles, as in the third of her nights.
+  steps: (state) =>
+    state.view === 'wool'
+      ? movingInHousehold(atHerTable(state))
+      : movingInSteps(state, (view, time) => rooms.steps.swing(view, time)),
 };
 type Changes = Record<string, string | number> | undefined;
+/** The wool is wound where the questions were asked. It is the same table, and the same picture of it. */
+const atHerTable = (state: State): State => ({ ...state, view: 'hertable' });
+/** Where the pictures of a place are. */
+const artOf = (view: string) => rooms[view === 'wool' ? 'household' : roomOf(view)];
+/** What he sees all at once when he is waked: pictures that the player knows, and knows from where. */
+const nightStudy = {
+  time: 'now',
+  door: 'boards2',
+  floor: 'stop',
+  looseStone: false,
+  wall: 'crack',
+  cabinet: 'empty',
+  dial: 'mark',
+  blind: 0,
+  pendulum: 'hanging',
+  rug: 'flat',
+  plate: false,
+  sideWindow: 'near',
+  sky: 'night',
+} as const;
+const visions: Record<Vision, () => Picture> = {
+  ewer: () => rooms.household.paint({ view: 'hers', time: 'now', scene: 'alone' }),
+  bolts: () =>
+    rooms.kitchen.paint({ view: 'backdoor', time: 'now', wall: 'framed', bolts: 'home', bell: 'hung' }),
+  cup: () => rooms.household.paint({ view: 'hertable', time: 'now', cup: 'over' }),
+  bars: () => rooms.study.paint({ ...nightStudy, view: 'room' }),
+  door: () => rooms.study.paint({ ...nightStudy, view: 'door', door: 'shut3', floor: 'plain' }),
+};
 const paint: Record<RoomId, (state: State, changes: Changes) => Picture> = {
   study: (state, changes) =>
     rooms.study.paint({ ...study.sightOf(state), ...(changes as Partial<study.Sight>) }),
@@ -65,6 +115,14 @@ const paint: Record<RoomId, (state: State, changes: Changes) => Picture> = {
     rooms.household.paint({ ...household.sightOf(state), ...(changes as Partial<household.Sight>) }),
   shore: (state, changes) =>
     rooms.shore.paint({ ...shore.sightOf(state), ...(changes as Partial<shore.Sight>) }),
+  other: (state, changes) => {
+    const sight = { ...other.sightOf(state), ...(changes as Partial<other.Sight>) };
+    return sight.vision ? visions[sight.vision]() : rooms.other.paint(sight);
+  },
+  steps: (state, changes) =>
+    state.view === 'wool'
+      ? rooms.household.paint({ view: 'hertable', time: 'now', cup: 'up' })
+      : rooms.steps.paint({ ...steps.sightOf(state), ...(changes as Partial<steps.Sight>) }),
   // Here a cue says what year it is to be, and the picture follows from that.
   run: (state, changes) =>
     rooms.run.paint(
@@ -83,7 +141,7 @@ const light = new LightUniforms(mood, (state) => moving[roomOf(state.view)](stat
 
 export const presentation: Presentation<HouseFlags> = {
   title: 'A Hundred Years of Night',
-  tagline: 'A diary, a house, and one long night. The first eight chapters.',
+  tagline: 'A diary, a house, and one long night. The first ten chapters.',
   warnings: [
     'This is a horror game. It has dread, darkness, sudden sounds and one sudden sight. There are no bright flashes.',
     'If you would rather not be startled, turn on \u201cGentler scares\u201d. You lose nothing of the story.',
@@ -93,7 +151,7 @@ export const presentation: Presentation<HouseFlags> = {
   arts: [
     {
       look: oilLook(light),
-      load: (state, progress) => rooms[roomOf(state.view)].load(progress),
+      load: (state, progress) => artOf(state.view).load(progress),
       ahead: async () => {
         for (const room of Object.values(rooms)) await room.load();
       },
@@ -125,6 +183,9 @@ export const presentation: Presentation<HouseFlags> = {
     'bell-wire': icon('run', 'wire'),
     'dog-ring': icon('run', 'dogring'),
     weight: icon('run', 'weight'),
+    'green-ewer': icon('other', 'ewer'),
+    'clothes-line': icon('steps', 'line'),
+    hammer: icon('steps', 'hammer'),
   },
   sounds,
   loops,

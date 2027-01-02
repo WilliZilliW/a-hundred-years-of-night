@@ -2,10 +2,12 @@ import { openThird } from './cellar';
 import { openSixth } from './household';
 import { openSecond } from './kitchen/evening';
 import { heardVoice } from './kitchen/state';
+import { openNinth } from './other';
 import { openFifth } from './ravine';
 import { openEighth } from './run';
 import { openSeventh } from './shore';
 import { type Chapter, type HouseFlags, type HouseTurn, roomOf, type State } from './state';
+import { openTenth } from './steps';
 import { openFourth } from './upstairs/evening';
 
 /** What is different about each page of the diary, for the things that every page has. */
@@ -30,6 +32,10 @@ const PAGES: Record<Chapter, Page> = {
   7: { over: () => false, written: 'decemberWritten', open: openSeventh },
   // He writes it on the floor, where there is no table any more.
   8: { over: () => false, written: 'sixteenthWritten', open: openEighth },
+  // The book lies where it has always lain. But it is not night, and the room is another picture.
+  9: { over: () => false, written: 'seventeenthWritten', open: openNinth },
+  // By day it is the same table, and he has asked nobody.
+  10: { over: () => false, written: 'twentiethWritten', open: openTenth },
 };
 
 /** The page that is waiting to be written, wherever he is. */

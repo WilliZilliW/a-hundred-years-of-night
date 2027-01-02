@@ -9,7 +9,10 @@ import { forced } from './state';
 export interface Sight {
   view: ViewId;
   time: Time;
-  /** `shut0`-`shut4` is how far it has bent, `boards0`-`boards2` the boards and that many props. */
+  /**
+   * `shut0`-`shut4` is how far it has bent, `boards0`-`boards2` the boards and that many props. `bare0`-`bare3`: all of that
+   * stands against the wall, and so many of the bolts have been drawn. The last of them only three parts of the way.
+   */
   door:
     | 'opening'
     | 'shut0'
@@ -20,6 +23,10 @@ export interface Sight {
     | 'boards0'
     | 'boards1'
     | 'boards2'
+    | 'bare0'
+    | 'bare1'
+    | 'bare2'
+    | 'bare3'
     | 'fallen'
     | 'tilted'
     | 'standing'
@@ -38,8 +45,8 @@ export interface Sight {
   plate: boolean;
   /** Hester's goose fat, on the floor by the garden door. */
   pot?: boolean;
-  /** Argus, in the night in which the room goes away. He does not. */
-  dog?: 'rug' | 'door';
+  /** Argus, in the night in which the room goes away. He does not. And then what there is left of him. */
+  dog?: 'rug' | 'door' | 'dust';
   /** Her novel, on the third shelf. */
   novel?: boolean;
   /** `dark`, `near` and `face` are only ever shown for a moment, by a cue. */
@@ -47,6 +54,9 @@ export interface Sight {
   /** Daylight behind the blind, while the clock runs away. */
   sky: 'night' | 'day';
 }
+
+/** What his hands do to the garden door in his sleep, one thing after another. */
+const UNDONE = [undefined, 'boards1', 'boards0', 'bare0', 'bare1', 'bare2', 'bare3'] as const;
 
 export function sightOf(state: State): Sight {
   const { flags } = state;
@@ -91,9 +101,10 @@ export function sightOf(state: State): Sight {
     ...base,
     pendulum: 'away',
     door:
-      flags.braced > 0
+      UNDONE[flags.undone] ??
+      (flags.braced > 0
         ? (`boards${flags.braced - 1}` as Sight['door'])
-        : (`shut${Math.min(flags.pressure, 4)}` as Sight['door']),
+        : (`shut${Math.min(flags.pressure, 4)}` as Sight['door'])),
     floor: stop ? 'stop' : 'plain',
     wall: flags.keyStone === 'empty' ? 'crack' : 'plain',
     cabinet: !flags.cabinetOpen ? 'shut' : flags.planks === 'inside' ? 'full' : 'empty',
@@ -109,8 +120,9 @@ export function sightOf(state: State): Sight {
       ...(flags.mist === 'rising' && { novel: true }),
     }),
     ...(flags.chapter === 8 && { dog: 'rug' }),
-    // She had a new pane put in while he was ill.
-    sideWindow: held && flags.chapter < 7 ? 'broken' : 'lights',
+    ...(flags.chapter >= 9 && { dog: 'dust' }),
+    // She had a new pane put in while he was ill. And in the end whoever it is has come down from there.
+    sideWindow: flags.chapter >= 9 ? 'dark' : held && flags.chapter < 7 ? 'broken' : 'lights',
   };
 }
 
@@ -141,7 +153,7 @@ export function partsOf(sight: Sight): [part: string, value: string][] {
       ['door', door],
       ['pendulum', sight.pendulum],
     ];
-  const braced = door.startsWith('boards');
+  const braced = door.startsWith('boards') || door.startsWith('bare');
   return (time === 'later' ? ORDER_LATER : ORDER)
     .filter((part) => sight[part] !== undefined && !(braced && (part === 'floor' || part === 'wall')))
     .map((part) => [part, String(sight[part])]);

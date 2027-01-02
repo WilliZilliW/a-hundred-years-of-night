@@ -1,6 +1,7 @@
 import type { SoundFile } from '../engine/view/sound-desk';
 import { leaning } from './cellar/below';
 import { sealed } from './cellar/state';
+import { below } from './other/state';
 import { BREAKS } from './run/state';
 import { mistIn } from './shore/moving';
 import { presence, roomOf, type State } from './state';
@@ -25,6 +26,9 @@ const LOOPS = [
   'world',
   'buzz',
   'last-wind',
+  'stone',
+  'plain',
+  'morning',
 ] as const;
 const EFFECTS = [
   'latch',
@@ -221,6 +225,49 @@ const EFFECTS = [
   'take-scissors',
   'bell-off',
   'wheel-holds',
+  'knock-stone',
+  'chair-creaks',
+  'great-door',
+  'laughs-below',
+  'laughs-1',
+  'laughs-2',
+  'laughs-3',
+  'haze',
+  'drifts',
+  'she-wakes',
+  'her-steps-by',
+  'two-bells',
+  'her-voice-far',
+  'her-steps-up',
+  'she-runs',
+  'its-steps-up',
+  'both-in-the-passage',
+  'one-step-more',
+  'scream',
+  'scream-soft',
+  'cup-stirs',
+  'pads',
+  'pads-round',
+  'winds-clock',
+  'prop-lifted',
+  'boards-out',
+  'bolt-slow',
+  'bolt-foot',
+  'bolt-sticks',
+  'all-undone',
+  'faints',
+  'three-home',
+  'string',
+  'takes-hammer',
+  'takes-line',
+  'hammers',
+  'ties-loops',
+  'ties-clock',
+  'cart-goes',
+  'line-strains',
+  'chair-walks',
+  'finger-writes',
+  'knot-opens',
 ] as const;
 
 export type SoundName = (typeof EFFECTS)[number];
@@ -242,6 +289,8 @@ export function loops(state: State): Record<string, number> {
   if (flags.chapter === 6) return herLoops(state);
   if (flags.chapter === 7) return shoreLoops(state);
   if (flags.chapter === 8) return runLoops(state);
+  if (flags.chapter === 9) return otherLoops(state);
+  if (flags.chapter === 10) return stepsLoops(state);
   if (roomOf(view) === 'kitchen') return kitchenLoops(state);
   if (roomOf(view) === 'ravine') return ravineLoops(state);
   const nearClock = view === 'clock' ? 1.5 : 1;
@@ -334,6 +383,28 @@ function runLoops({ flags, view }: State): Record<string, number> {
     world: Math.min(0.3 + 0.07 * flags.years, 0.9) * (view === 'runkitchen' ? 0.8 : 1),
     buzz: near * (flags.years >= BREAKS ? 1.35 : 1),
   };
+}
+
+/** The stone hums. Her fire can be heard, and no clock. What laughs is not in it, and comes only when he has done something. */
+function otherLoops({ flags, view }: State): Record<string, number> {
+  if (view === 'dawn') return { morning: 1, clock: 0.6 };
+  if (view === 'gfront') return { plain: 1, stone: 0.35 };
+  const presence = 0.12 * flags.nearer;
+  if (view === 'ghers') return { stone: 0.7, fire: below(flags) ? 0 : 0.7, presence };
+  if (view === 'gguest') return { stone: 0.7, plain: 0.5, presence };
+  if (view === 'gkitchen') return { stone: 0.8, fire: below(flags) ? 0.35 : 0, presence: 1.6 * presence };
+  return { stone: 1, presence };
+}
+
+/** A frost, and no wind at all. So the clock can be heard, and by day the fire in the kitchen. */
+function stepsLoops(state: State): Record<string, number> {
+  const { flags, view } = state;
+  if (view === 'daykitchen') return { fire: 1.1, wind: 0.15 };
+  if (view === 'wool') return { fire: 0.6, wind: 0.15 };
+  if (view === 'grey') return { clock: 0.6, wind: 0.2 };
+  if (view === 'backdoor') return { wind: 0.3, presence: 0.8 };
+  const near = presence(state) ? 0.6 : 0;
+  return { fire: 0.7, wind: 0.2, clock: flags.steps === 'bound' ? 0.9 : 0.6, presence: near };
 }
 
 /** Out of doors there is water, and later rain. Inside there is hardly anything, until all of it comes at once. */
