@@ -1,6 +1,9 @@
 """Puts the study together for one set of facts. The facts are the same as `Sight` in the game."""
 
+import json
 import math
+import sys
+from pathlib import Path
 
 import bpy
 import shell
@@ -47,8 +50,24 @@ def build(time, **facts):
             # Before the door, outside the props, with his head on one side.
             x, y, _ = RIGHT.world(0.86, 1.34, 0)
             hound("sitting", (x, y, 0.0), math.atan2(0.6, 0.8) + 0.25, ((0.17, 0, 0.8), 0.25, -0.1), 1.0)
+    if see.get("dog") == "dust":
+        # What the eighth chapter has left of him.
+        run = Path(__file__).resolve().parents[1] / "run"
+        LAYOUT["onFloor"].setdefault("ashes", json.loads((run.parents[1] / "src/game/run/layout.json").read_text())["onFloor"]["ashes"])
+        sys.path.append(str(run))
+        import years
+
+        years.ashes()
     if see.get("novel"):
         things.her_novel()
+    # The last night, and the last time that anybody goes back.
+    asked = [name for name in ("him", "her", "old", "goods") if see.get(name)]
+    if asked:
+        sys.path.append(str(Path(__file__).resolve().parents[1] / "last"))
+        import guests
+
+        for name in asked:
+            {"him": guests.him, "her": guests.her, "old": lambda: guests.old_props(see["old"]), "goods": guests.lock}[name]()
     if see.get("pot"):
         x, y, _ = place("fatPot")
         things.fat_pot((sum(x) / 2, sum(y) / 2))

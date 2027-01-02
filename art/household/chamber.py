@@ -15,7 +15,7 @@ import things
 from furniture import rag_mat
 from kit import Nodes, brass, cloth, glow, iron, material, pane, place, plain, plaster, rough, wood
 from mathutils import Vector
-from shapes import lofted, pen
+from shapes import lofted, pen, wicker
 
 BACK, RIGHT, LEFT, FLOOR = shell.BACK, shell.RIGHT, shell.LEFT, shell.FLOOR
 TOP = borrow.LAYOUT["height"]
@@ -339,22 +339,6 @@ def china_dog(at, way):
     LEFT.cushion("china-dog-nose", (x + way * 0.02 - 0.01, x + way * 0.036 + 0.01), (d - 0.008, d + 0.012), (z + 0.076, z + 0.096), white, puff=0.5)
     for s in (-1, 1):
         LEFT.cushion("china-dog-ear", (x - 0.012, x + 0.004), (d + s * 0.02 - 0.005, d + s * 0.02 + 0.005), (z + 0.07, z + 0.108), rust_, puff=0.4)
-
-
-def wicker(frame, at, rx, ry, high, straw, foot=0.0):
-    """Rows of cane that go in and out between stakes."""
-    count = max(8, int(high / 0.02))
-    for j in range(count):
-        t = j / (count - 1)
-        k = 1 + 0.1 * t
-        ring = []
-        for i in range(61):
-            a = i / 60 * math.tau
-            q = k * (1 + 0.022 * math.sin(15 * a + (j % 2) * math.pi))
-            ring.append((at[0] + rx * q * math.cos(a), at[1] + ry * q * math.sin(a), foot + 0.012 + high * t))
-        for a, b in zip(ring, ring[1:]):
-            frame.rod("wicker", a, b, 0.0105, straw, 6)
-    frame.lathe("wicker-floor", (at[0], at[1], foot + 0.01), [(1.0, 0), (0.001, 0.002)], straw, 40).scale = (rx, ry, 1)
 
 
 def her_basket(dog_in_it):

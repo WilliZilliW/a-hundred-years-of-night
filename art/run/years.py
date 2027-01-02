@@ -614,6 +614,41 @@ def country(age):
     Style.dust, Style.grey = dusty, grey
 
 
+def winter(twigs=(0.03, 0.022, 0.015)):
+    """The trees of `country` without their leaves. All the twigs are one thing, or there would be thousands."""
+    trunks = [o for o in bpy.data.objects if o.name.split(".")[0] == "trunk"]
+    remove("crown")
+    rng = random.Random(29)
+    verts, faces = [], []
+
+    def twig(a, b, thick, thin):
+        way = (b - a).normalized()
+        side = way.orthogonal().normalized()
+        up = way.cross(side)
+        n = len(verts)
+        for p, r in ((a, thick), (b, thin)):
+            verts.extend(p + (side * math.cos(t) + up * math.sin(t)) * r for t in (0, math.tau / 3, 2 * math.tau / 3))
+        faces.extend((n + k, n + (k + 1) % 3, n + 3 + (k + 1) % 3, n + 3 + k) for k in range(3))
+
+    def grow(a, way, long, thick, left):
+        b = a + way * long
+        twig(a, b, thick, thick * 0.66)
+        if not left:
+            return
+        for _ in range(3 if left > 1 else 4):
+            off = Vector([rng.gauss(0, 1) for _ in range(3)]).normalized()
+            grow(a.lerp(b, rng.uniform(0.55, 1.0)), (way + off * rng.uniform(0.45, 0.85) + Vector((0, 0, 0.12))).normalized(), long * rng.uniform(0.6, 0.8), thick * 0.58, left - 1)
+
+    for o in trunks:
+        top = o.matrix_world @ Vector(o.data.vertices[-1].co)
+        foot = o.matrix_world @ Vector(o.data.vertices[0].co)
+        tall = (top - foot).length
+        for _ in range(3):
+            start = foot.lerp(top, rng.uniform(0.55, 1.0))
+            grow(start, (Vector((rng.uniform(-0.7, 0.7), rng.uniform(-0.3, 0.3), 1))).normalized(), tall * rng.uniform(0.3, 0.42), 0.055, 5)
+    mesh("twigs", verts, faces, plain("bare-twigs", twigs, 1.0, 0, 0.5))
+
+
 def stars(age):
     """In the first years they are points. Then they are hairs of fire."""
     rng = random.Random(40)

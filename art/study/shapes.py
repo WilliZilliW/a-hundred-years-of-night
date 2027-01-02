@@ -234,3 +234,19 @@ def poker(frame, a, b, metal):
         if last:
             frame.rod("poker-ring", tuple(last), tuple(p), 0.0055, metal, 7)
         last = p
+
+
+def wicker(frame, at, rx, ry, high, straw, foot=0.0):
+    """Rows of cane that go in and out between stakes."""
+    count = max(8, int(high / 0.02))
+    for j in range(count):
+        t = j / (count - 1)
+        k = 1 + 0.1 * t
+        ring = []
+        for i in range(61):
+            a = i / 60 * math.tau
+            q = k * (1 + 0.022 * math.sin(15 * a + (j % 2) * math.pi))
+            ring.append((at[0] + rx * q * math.cos(a), at[1] + ry * q * math.sin(a), foot + 0.012 + high * t))
+        for a, b in zip(ring, ring[1:]):
+            frame.rod("wicker", a, b, 0.0105, straw, 6)
+    frame.lathe("wicker-floor", (at[0], at[1], foot + 0.01), [(1.0, 0), (0.001, 0.002)], straw, 40).scale = (rx, ry, 1)

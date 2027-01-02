@@ -56,8 +56,13 @@ SPACES = {
     "plate": (None, (-2.35, -1.8), (3.9, 4.35), (0, 0.18)),
     "pot": (None, (1.68, 2.16), (4.76, 5.3), (0, 0.3)),
     "dogOnRug": (None, (-2.9, -1.4), (2.85, 3.85), (0, 0.45)),
+    "ashes": (None, (-2.75, -1.55), (2.9, 3.75), (0, 0.2)),
     "dogAtDoor": ("right", (0.3, 1.5), (0.8, 1.9), (0, 1.0)),
     "novel": ("back", (0.95, 1.16), (0, 0.32), (1.08, 1.42)),
+    "old": ("left", (3.15, 4.75), (0, 1.2), (0, 2.02)),
+    "her": (None, (-2.6, -1.4), (1.7, 2.7), (0, 1.5)),
+    "him": (None, (0.95, 2.7), (1.2, 3.0), (0, 1.5)),
+    "goods": (None, (-0.25, 0.4), (0.8, 1.15), (0.76, 0.86)),
 }
 # A braced door can only be seen together with these, so they are in the same picture.
 BRACED = {"floor": "stop", "wall": "crack"}
@@ -72,19 +77,24 @@ CHANGES = {
         "cabinet": {v: {"cabinet": v} for v in ("full", "empty")},
         "wall": {"crack": {"wall": "crack"}},
         "sideWindow": {v: {"sideWindow": v} for v in ("dark", "near", "face", "broken")},
-        "door": {**{f"shut{i}": {"door": f"shut{i}"} for i in (1, 2, 3, 4)}, **{f"boards{i}": {"door": f"boards{i}", **BRACED} for i in (0, 1, 2)}},
+        "door": {**{f"shut{i}": {"door": f"shut{i}"} for i in (1, 2, 3, 4)}, **{f"{state}{i}": {"door": f"{state}{i}", **BRACED} for state, most in (("boards", 2), ("bare", 3), ("taken", 1)) for i in range(most + 1)}},
         "floor": {"stop": {"floor": "stop"}},
         "rug": {"hollow": {"rug": "hollow"}},
         "plate": {"true": {"plate": True}},
         "pot": {"true": {"pot": True}},
         # The seventh page, on which the room goes away and the dog does not.
         "novel": {"true": {"novel": True}},
-        "dog": {"rug": {"dog": "rug"}, "door": {"dog": "door"}},
+        "dog": {"rug": {"dog": "rug"}, "door": {"dog": "door"}, "dust": {"dog": "dust"}},
+        # The last night.
+        "old": {str(i): {"old": i} for i in (1, 2)},
+        "her": {"sits": {"her": "sits"}},
+        "him": {"sits": {"him": "sits"}},
         "pendulum": {"away": {"pendulum": False}},
     },
     "before": {
         "looseStone": {"false": {"looseStone": False}},
-        "wall": {v: {"wall": v} for v in ("packet", "plain")},
+        "wall": {v: {"wall": v} for v in ("packet", "plain", "blank")},
+        "goods": {"lock": {"goods": "lock"}},
         "floor": {"stop": {"floor": "stop"}},
     },
     "later": {
@@ -96,12 +106,14 @@ CHANGES = {
 }
 # Too far round the corner, or behind something, in these views.
 HIDDEN = {
-    "clock": {"cabinet", "wall", "sideWindow", "door", "floor", "rug", "plate", "pot", "looseStone", "dog", "novel"},
-    "cabinet": {"dial", "pendulum", "wall", "sideWindow", "floor", "rug", "plate", "pot", "dog", "novel"},
-    "door": {"dial", "pendulum", "blind", "rug", "plate", "pot", "dog", "novel"},
+    "clock": {"cabinet", "wall", "sideWindow", "door", "floor", "rug", "plate", "pot", "looseStone", "dog", "novel", "old", "her", "him", "goods"},
+    "cabinet": {"dial", "pendulum", "wall", "sideWindow", "floor", "rug", "plate", "pot", "dog", "novel", "old", "her", "him", "goods"},
+    "door": {"dial", "pendulum", "blind", "rug", "plate", "pot", "dog", "novel", "old", "her", "him", "goods"},
     "room": set(),
 }
 VIEWS = ("room", "door", "cabinet", "clock")
+# Nobody looks at the cabinet on the nights on which the door beside it is undone.
+NEVER = {"cabinet": ("bare", "taken")}
 
 
 def jobs(samples):
@@ -115,8 +127,10 @@ def jobs(samples):
                 if part in HIDDEN[view]:
                     continue
                 for value, facts in values.items():
+                    if part == "door" and value.startswith(NEVER.get(view, ("-",))):
+                        continue
                     space = "pulled" if time == "before" and part == "wall" else part
-                    space = {"rug": "dogOnRug", "door": "dogAtDoor"}[value] if part == "dog" else space
+                    space = {"rug": "dogOnRug", "door": "dogAtDoor", "dust": "ashes"}[value] if part == "dog" else space
                     where = region(view, *SPACES[space])
                     if time == "later" and part == "door":
                         where = [0, 0, 1920, 1080]  # This changes the light of the whole room.

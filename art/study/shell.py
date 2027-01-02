@@ -370,18 +370,18 @@ def door_leaf(frame, u, z, shift, kind, planks=6, bolts=None, seed=2):
     return metal
 
 
-def bolt(frame, edge, z, d, metal, given=0.0):
-    """A long iron bolt in two staples, shot into the frame. `given`: 1 bent, 2 pulling its screws."""
+def bolt(frame, edge, z, d, metal, given=0.0, drawn=0.0):
+    """A long iron bolt in two staples, shot into the frame. `given`: 1 bent, 2 pulling its screws. `drawn`: how far back, in metres."""
     a, b = edge - 0.3, edge + 0.055
     tilt = 0.05 if given == 2 else 0.0
     frame.box("bolt-plate", (a + 0.02, edge - 0.03), (d(a) + 0.028, d(a) + 0.034), (z - 0.045, z + 0.045), metal, 0.002, turn=(tilt, "Y", (edge - 0.03, 0, z)))
     for x in (a + 0.05, edge - 0.07):
         out = 0.012 if given == 2 and x > edge - 0.1 else 0
         frame.box("staple", (x, x + 0.024), (d(x) + 0.03 + out, d(x) + 0.064 + out), (z - 0.026, z + 0.026), metal, 0.006)
-    points = [(a, d(a) + 0.05), (edge - 0.09, d(edge - 0.09) + 0.05 + 0.02 * given), (edge + 0.005, max(d(edge), 0) * 0.5 + 0.046 + (0.012 if given else 0)), (b, 0.046)]
+    points = [(a - drawn, d(a) + 0.05), (edge - 0.09 - drawn, d(edge - 0.09) + 0.05 + 0.02 * given), (edge + 0.005 - drawn, max(d(edge), 0) * 0.5 + 0.046 + (0.012 if given else 0) + 0.4 * d(edge - drawn) * bool(drawn)), (b - drawn, 0.046 + (d(edge - 0.05) if drawn > 0.05 else 0))]
     for (x0, d0), (x1, d1) in zip(points, points[1:]):
         frame.rod("bolt", (x0, d0, z), (x1, d1, z), 0.0125, plain("worn-iron", (0.16, 0.155, 0.15), 0.32, 0.95) if Style.dust == 0 else metal, 12)
-    frame.rod("bolt-knob", (a + 0.09, d(a) + 0.05, z), (a + 0.09, d(a) + 0.1, z - 0.01), 0.009, metal, 10)
+    frame.rod("bolt-knob", (a + 0.09 - drawn, d(a) + 0.05, z), (a + 0.09 - drawn, d(a) + 0.1, z - 0.01), 0.009, metal, 10)
     frame.box("keeper", (edge + 0.02, edge + 0.065), (0.026, 0.064), (z - 0.03, z + 0.03), metal, 0.005)
     if given == 2:
         for k, (x, y) in enumerate(((a + 0.045, z + 0.036), (a + 0.045, z - 0.036), (a + 0.2, z + 0.036))):
@@ -404,6 +404,13 @@ def props(kind, shoe, count, spare):
         x = 1.55 + (1 - i) * 0.17
         RIGHT.beam("spare", (x, 0.34, 0.02), (x + 0.02, 0.06, 1.62), 0.085, 0.075, wood(kind, "z"), 0.006)
         shoes(RIGHT, (x, 0.34, 0.02), (x + 0.02, 0.06, 1.62), shoe)
+
+
+def spare_boards():
+    """The three boards, stood against the wall behind the props, one beside another and with their feet in a row."""
+    for i, (x, lean) in enumerate(((1.545, 0.012), (1.655, -0.006), (1.785, 0.016))):
+        foot, head = (x, 0.15 + 0.045 * i, 0.004), (x + lean, 0.03 + 0.034 * i, 1.25)
+        RIGHT.beam("spare-board", foot, head, 0.18, 0.03, wood("raw", "z"), 0.005)
 
 
 def shoes(frame, a, b, mat):
@@ -553,23 +560,32 @@ def garden_door(time, state, floor_state):
     kind = "door" if time == "now" else "rotten"
     if state == "forced":
         folded_door(u, top)
-    if state.startswith("shut") or state.startswith("boards") or state == "standing":
+    # `bare`: everything has been taken away from it, and so many of its bolts have been drawn.
+    bare = int(state[4:]) if state.startswith("bare") else None
+    # `taken`: the same, and what is missing has been carried away.
+    boards = int(state[-1]) if state.startswith(("boards", "taken")) else None
+    if state.startswith(("shut", "bare")) or boards is not None or state == "standing":
         level = int(state[4:]) if state.startswith("shut") else 0
         amount = {0: 0.0, 1: 0.055, 2: 0.095, 3: 0.13, 4: 0.17}[level] if state.startswith("shut") else 0.03
         d = bent(amount)
         metal = door_leaf(RIGHT, (u[0] + 0.006, u[1] - 0.006 - (0.02 if level >= 3 else 0)), (0, top), d, kind)
         given = [0, 2 if level >= 4 else 0, 1 if level >= 2 else 0]
-        for y, g in zip((0.63, 1.16, 1.63), given):
-            bolt(RIGHT, u[1], y, lambda x: d(x, 1.0), metal, g)
+        # The top one first, then the lower one, and the one in the middle only three parts out.
+        back = [0.11 if (bare or 0) >= 2 else 0, 0.033 if bare == 3 else 0, 0.11 if (bare or 0) >= 1 else 0]
+        for y, g, b in zip((0.63, 1.16, 1.63), given, back):
+            bolt(RIGHT, u[1], y, lambda x: d(x, 1.0), metal, g, b)
         # The latch that lifts and drops.
         RIGHT.box("latch", (u[1] - 0.2, u[1] + 0.03), (d(1.2, 1.36) + 0.03, d(1.2, 1.36) + 0.042), (1.34, 1.365), metal, 0.003)
         RIGHT.rod("latch-ring", (u[1] - 0.15, d(1.15, 1.32) + 0.03, 1.31), (u[1] - 0.15, d(1.15, 1.32) + 0.075, 1.29), 0.008, metal)
-    if state.startswith("boards") or state in ("standing", "forced"):
+    if bare is not None:
+        props("raw", iron(), 0, 2)
+        spare_boards()
+    if boards is not None or state in ("standing", "forced"):
         new = "raw" if time == "now" else "rotten"
         shoe = iron() if time == "now" else rusty()
         cross_boards(new, None)
-        count = 2 if state in ("standing", "forced") else int(state[6:])
-        props(new, shoe, count, 2 - count if time == "now" else 0)
+        count = 2 if boards is None else boards
+        props(new, shoe, count, 2 - count if state.startswith("boards") and time == "now" else 0)
     if state in ("fallen", "tilted"):
         lying_door(u, state == "tilted")
 
@@ -665,9 +681,10 @@ def key_wall(time, state):
         around = [(u[0], u[1], z[0], z[1])]
         courses(RIGHT, "fresh", (1.4, 1.93), (0.0, 1.98), block, (-0.3, 0.0), (0.3, 0.19), around, 21, 0.004, 0.014)
         hollow(RIGHT, u, z, block)
-        if state == "marked":
+        if state in ("marked", "blank"):
             RIGHT.box("marked", (u[0] + 0.006, u[1] - 0.006), (-0.28, 0.012), (z[0] + 0.006, z[1] - 0.006), block, 0.01, rough=0.003, seed=3)
-            flame_mark(RIGHT, (u[0] + u[1]) / 2, 0.0135, (z[0] + z[1]) / 2, 0.075)
+            if state == "marked":
+                flame_mark(RIGHT, (u[0] + u[1]) / 2, 0.0135, (z[0] + z[1]) / 2, 0.075)
         else:
             RIGHT.box("pulled", (1.5, 1.83), (0.16, 0.42), (0.004, 0.25), block, 0.01, turn=(0.3, "Z", (1.66, 0.3, 0)), rough=0.003, seed=3)
             if state == "packet":
