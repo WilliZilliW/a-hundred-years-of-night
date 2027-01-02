@@ -57,3 +57,22 @@ html .cursor.taken .shape {
   opacity: 0;
   pointer-events: none;
 }
+
+/* The warning names a setting, so that one has to be in sight without scrolling, like everything else here. */
+html .title-screen .sheet {
+  width: calc(1660 * var(--u));
+  padding-block: calc(28 * var(--u));
+}
+
+html .title-screen h1 {
+  font-size: 2.2em;
+}
+
+.title-screen :is(.tagline, .warnings, .keys) {
+  margin-block: 0.5em;
+}
+
+html .title-screen .start {
+  bottom: calc(-28 * var(--u));
+  margin-top: 0.4em;
+}
