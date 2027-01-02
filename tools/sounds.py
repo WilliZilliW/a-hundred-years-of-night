@@ -3302,6 +3302,283 @@ def knot_opens(rng):
     return room(out, rng, 0.6, 0.2)
 
 
+# The last chapter, and the ruin
+
+
+def spur(rng):
+    """The water has found its way again. It falls into the pit below the rock, and small birds live in the spray."""
+    length = 26
+    sides = []
+    for shift in (0.0, 0.4):
+        fall = band(noise(length, rng), 180, 1500) * (0.34 + 0.05 * smooth_random(length, 1.4, rng))
+        deep = band(noise(length, rng), 40, 150) * (0.42 + 0.1 * smooth_random(length, 0.5, rng))
+        grass = band(noise(length, rng), 1400, 5200) * np.clip(smooth_random(length, 0.35, rng) + shift * 0.4, 0, 1) ** 2 * 0.09
+        sides.append(fall + deep + grass)
+    left, right = sides
+    for at in (2.1, 6.9, 9.4, 14.8, 18.2, 22.6):
+        song, pan = robin(rng), rng.uniform(0.25, 0.8)
+        put(left, song, at, 0.16 * (1 - pan))
+        put(right, song, at + 0.0004, 0.16 * pan)
+    for at in (4.6, 12.1, 20.3):
+        call = band(rook(rng, rng.uniform(0.9, 1.05)), 300, 1600)
+        put(left, call, at, 0.06)
+        put(right, call, at + 0.0006, 0.09)
+    return loop(wide(left, right), 2)
+
+
+def needles(rng):
+    """Two thin pieces of steel, and wool. She drops a stitch, and picks it up, and goes on."""
+    length = 21.0
+    out = np.zeros(int(length * RATE))
+    at = 0.3
+    while at < length - 1.6:
+        for k in range(rng.integers(9, 17)):
+            if at > length - 1.6:
+                break
+            size = 0.17 + 0.02 * (k % 2)
+            put(out, iron(rng, size, 0.16, 0.014), at, rng.uniform(0.25, 0.6))
+            put(out, band(noise(0.12, rng), 900, 3600) * np.hanning(int(0.12 * RATE)), at + 0.05, 0.05)
+            at += rng.uniform(0.27, 0.36)
+        at += rng.uniform(0.5, 1.3)
+    left, right = room(out, rng, 0.5, 0.16)
+    n = int(length * RATE)
+    return loop(wide(left[:n], right[:n]), 1)
+
+
+def stone_in_grass(rng):
+    out = np.zeros(int(1.7 * RATE))
+    put(out, scrape(rng, 0.45, 240, 2400, 80), 0.02, 0.5)
+    put(out, stone(rng, 1.2, 0.5), 0.62, 0.9)
+    for at, size in ((0.63, 0.5), (0.74, 0.3), (0.9, 0.22)):
+        put(out, band(noise(0.4, rng), 900, 6000) * np.exp(-seconds(0.4) / 0.07), at, size * 0.35)
+    return open_air(out, rng, 0.2, 0.08)
+
+
+def pen_laid(rng):
+    out = np.zeros(int(1.2 * RATE))
+    put(out, knock(rng, 0.45, 1.2, 0.15), 0.02, 0.7)
+    for i in range(9):
+        put(out, knock(rng, 0.34, 1.4, 0.09), 0.1 + 0.062 * i + 0.003 * i * i, 0.26 * (1 - i / 11))
+    put(out, band(noise(0.6, rng), 1200, 5200) * np.hanning(int(0.6 * RATE)), 0.08, 0.05)
+    return room(out, rng, 0.35, 0.12)
+
+
+def lid_back(rng):
+    """Two floors down. It is laid back against the steps, and it is not dropped."""
+    out = np.zeros(int(2.8 * RATE))
+    put(out, creak(rng, 1.1, (16, 30), 2.6), 0.02, 0.5)
+    put(out, knock(rng, 4.4, 0.5, 1.0), 1.25, 1.3)
+    put(out, stone(rng, 1.6, 0.7), 1.252, 0.5)
+    put(out, scrape(rng, 0.4, 120, 800, 40), 1.4, 0.2)
+    return hall(band(out, 30, 420), rng, 0.5, 3.2, 480)
+
+
+def leaf_torn(rng):
+    """Slowly, along a fold, by somebody who has never done that to a book."""
+    out = np.zeros(int(1.8 * RATE))
+    long = 1.15
+    n = int(long * RATE)
+    slips = np.abs(band(noise(long, rng), 18, 150)) * 4
+    tear = band(noise(long, rng), 1100, 8000) * slips * np.linspace(0.45, 1, n) * np.hanning(n) ** 0.25
+    put(out, tear, 0.08, 0.5)
+    put(out, grains(rng, 0.25, 30, 1500, 8000, 0.002), 1.2, 0.5)
+    put(out, band(noise(0.3, rng), 500, 5000) * np.hanning(int(0.3 * RATE)), 1.36, 0.14)
+    return room(out, rng, 0.3, 0.1)
+
+
+def key_half(rng):
+    """Round by half, and back again. It has done it so many times that it does not even wait."""
+    out = np.zeros(int(2.7 * RATE))
+    for at, gain in ((0.05, 1.0), (1.25, 0.85)):
+        put(out, scrape(rng, 0.42, 900, 5200, 170), at, 0.16 * gain)
+        for k in range(3):
+            put(out, iron(rng, 0.55, 0.2, 0.02), at + 0.13 * k, 0.22 * gain)
+        put(out, iron(rng, 1.0, 0.6, 0.07), at + 0.5, 0.75 * gain)
+        put(out, knock(rng, 1.2, 0.9), at + 0.505, 0.5 * gain)
+    return room(band(out, 90, 4200), rng, 0.9, 0.34, 1700)
+
+
+def takes_needle(rng):
+    out = np.zeros(int(1.1 * RATE))
+    long = 0.42
+    put(out, band(noise(long, rng), 1500, 5200) * np.hanning(int(long * RATE)) ** 0.7, 0.04, 0.22)
+    hiss = np.zeros(int(0.5 * RATE))
+    hiss[: int(0.3 * RATE)] = noise(0.3, rng)[: int(0.3 * RATE)] * np.hanning(int(0.3 * RATE)) * 0.05
+    put(out, modes(hiss, np.array([2450, 5130, 8020]), [0.1, 0.07, 0.04], [1, 0.6, 0.3]), 0.12, 0.05)
+    put(out, iron(rng, 0.17, 0.5, 0.09), 0.5, 0.6)
+    return room(out, rng, 0.4, 0.14)
+
+
+def key_down_stairs(rng):
+    """Ninety steps. It does not touch all of them."""
+    length = 5.4
+    out = np.zeros(int(length * RATE))
+    put(out, scrape(rng, 0.14, 900, 4800, 190), 0.02, 0.2)
+    at, gap, gain, high = 0.34, 0.3, 1.0, 7000.0
+    while at < length - 0.5:
+        hit = iron(rng, 0.52 * rng.uniform(0.9, 1.12), 0.5, 0.09) + 0.35 * stone(rng, 0.4, 0.5)
+        put(out, band(hit, 200, high), at, gain)
+        put(out, band(iron(rng, 0.5, 0.3, 0.05), 300, high), at + rng.uniform(0.05, 0.1), 0.35 * gain)
+        at += gap * rng.uniform(0.78, 1.22)
+        gap, gain, high = max(gap * 0.975, 0.2), gain * 0.84, max(high * 0.88, 900)
+    return hall(out, rng, 0.45, 4.4, 2200)
+
+
+def goes_after(rng):
+    """It had been standing there. It goes to look for it, with its hands, one step and then the next."""
+    length = 5.6
+    out = np.zeros(int(length * RATE))
+    at, gain, dark = 0.1, 1.0, 620.0
+    while at < length - 0.9:
+        long = 0.42
+        rub = band(noise(long, rng), 160, dark * 2.2) * np.abs(smooth_random(long, 18, rng)) * np.hanning(int(long * RATE))
+        put(out, rub, at, 0.34 * gain)
+        put(out, band(knock(rng, 2.5, 0.35, 0.5), 30, dark), at + 0.36, 0.9 * gain)
+        put(out, band(knock(rng, 1.3, 0.5, 0.3), 60, dark), at + 0.55, 0.3 * gain)
+        at += 0.82
+        gain, dark = gain * 0.76, max(dark * 0.8, 120)
+    return hall(out, rng, 0.36, 4.2, 700)
+
+
+def needle_falls(rng):
+    """Thin steel on flags, in the kitchen. It rings, and it rolls, and then it lies against something."""
+    out = np.zeros(int(2.6 * RATE))
+    for at, gain in ((0.05, 1.0), (0.27, 0.6), (0.41, 0.4), (0.5, 0.25)):
+        put(out, iron(rng, 0.2, 1.1, 0.2), at, gain)
+    for i in range(15):
+        put(out, iron(rng, 0.17, 0.12, 0.012), 0.62 + 0.085 * i + rng.uniform(-0.01, 0.01), 0.16 * (1 - i / 18))
+    put(out, iron(rng, 0.19, 0.5, 0.06), 1.95, 0.22)
+    return hall(band(out, 500, 5200), rng, 0.4, 2.6, 2400)
+
+
+def cellar_opens(rng):
+    """All the way round this time. Then a door that has not been opened for weeks, and a passage behind it."""
+    out = np.zeros(int(4.6 * RATE))
+    put(out, scrape(rng, 0.6, 700, 4200, 130), 0.05, 0.2)
+    for k in range(4):
+        put(out, iron(rng, 0.7, 0.3, 0.03), 0.1 + 0.14 * k, 0.3)
+    put(out, iron(rng, 1.35, 1.0, 0.16), 0.78, 1.0)
+    put(out, knock(rng, 1.9, 0.9), 0.785, 0.9)
+    put(out, creak(rng, 1.9, (13, 27), 2.3, 0.7), 1.75, 0.8)
+    put(out, squeal(rng, 0.9, 430, 0.08), 2.1, 0.05)
+    put(out, knock(rng, 3.2, 0.5, 0.8), 3.75, 0.7)
+    return hall(band(out, 40, 1900), rng, 0.34, 2.8, 1000)
+
+
+def chisel_flame(rng):
+    """Two sides of it and the foot, and then the tip, which is a small thing."""
+    out = np.zeros(int(2.3 * RATE))
+    for at, force in ((0.04, 0.9), (0.52, 1.0), (1.02, 1.0), (1.62, 0.5)):
+        put(out, stroke(rng, force), at, 1.0)
+    put(out, grains(rng, 0.5, 40, 1500, 7000, 0.003), 1.72, 0.16)
+    return room(out, rng, 0.9, 0.24)
+
+
+def talk_outside(rng):
+    """Two men beyond the hoarding who have both seen it. One says so, and the other one laughs."""
+    out = np.zeros(int(3.6 * RATE))
+    tune = ((0.1, 0.22, 112, 120, (480, 1300, 2400)), (0.38, 0.2, 118, 108, (600, 1100, 2400)), (0.64, 0.4, 116, 88, (420, 950, 2200)))
+    for at, long, a, b, mouth in tune:
+        put(out, voice(rng, long, (a, b), mouth, 0.5), at, 0.5)
+    at = 1.75
+    for i in range(6):
+        long = 0.13 + 0.01 * i
+        high = 205 - 14 * i + rng.uniform(-6, 6)
+        put(out, voice(rng, long, (high * 1.08, high * 0.84), (680, 1200, 2500), 0.35), at, (0.8, 1.0, 1.0, 0.8, 0.55, 0.35)[i])
+        at += long + 0.075 + 0.014 * i
+    return open_air(band(out, 120, 1700), rng, 0.3, 0.24)
+
+
+def prop_goes(rng):
+    """The one scream of the last page, and it is only iron."""
+    out = np.zeros(int(3.0 * RATE))
+    long = 0.5
+    n = int(long * RATE)
+    t = seconds(long)
+    f = 1180 + 620 * t / long + 90 * smooth_random(long, 40, rng)
+    phase = 2 * np.pi * np.cumsum(f) / RATE
+    shriek = sum(np.sin(k * phase * (1 + 0.002 * k)) / k**0.7 for k in range(1, 8)) * np.clip(t / 0.012, 0, 1) * np.linspace(1, 0.5, n)
+    put(out, shriek * (0.7 + 0.5 * np.abs(smooth_random(long, 70, rng))), 0.02, 0.55)
+    put(out, scrape(rng, long, 700, 7000, 240), 0.02, 0.8)
+    for at, size, gain in ((0.5, 2.6, 1.5), (0.72, 2.2, 0.8), (0.92, 2.0, 0.45)):
+        put(out, knock(rng, size, 0.9, 0.9), at, gain)
+        put(out, iron(rng, 1.6, 0.9, 0.16), at + 0.01, 0.4 * gain)
+        put(out, stone(rng, 1.4, 0.6), at, 0.6 * gain)
+    return room(out, rng, 1.0, 0.3, 3200)
+
+
+def prop_lies_down(rng):
+    out = np.zeros(int(2.8 * RATE))
+    put(out, scrape(rng, 1.3, 300, 2000, 46), 0.03, 0.3)
+    put(out, creak(rng, 0.9, (18, 34), 1.8), 0.4, 0.35)
+    put(out, knock(rng, 2.6, 0.45, 0.8), 1.5, 0.8)
+    put(out, knock(rng, 2.3, 0.4, 0.6), 1.72, 0.35)
+    return room(band(out, 50, 1900), rng, 1.0, 0.3, 1400)
+
+
+def pen_trails(rng):
+    """One more word, and then a line with nothing at the end of it."""
+    out = np.zeros(int(3.0 * RATE))
+    at = 0.04
+    for _ in range(7):
+        long = rng.uniform(0.07, 0.15)
+        put(out, band(noise(long, rng), 1700, 7500) * np.hanning(int(long * RATE)) ** 0.5, at, rng.uniform(0.5, 1))
+        at += long + rng.uniform(0.02, 0.06)
+    long = 1.25
+    n = int(long * RATE)
+    put(out, band(noise(long, rng), 1300, 6200) * np.abs(smooth_random(long, 26, rng)) * np.linspace(1, 0, n) ** 0.8, at + 0.05, 1.0)
+    put(out, knock(rng, 0.42, 1.0, 0.15), at + 1.35, 0.5)
+    return room(out, rng, 0.3, 0.1)
+
+
+def old_door_opens(rng):
+    """Nothing pushes it. It is a heavy door, and it has the whole night to open in."""
+    length = 5.2
+    out = np.zeros(int(length * RATE))
+    put(out, iron(rng, 1.3, 0.8, 0.12), 0.05, 0.35)
+    put(out, creak(rng, 3.3, (7, 17), 3.0, 0.8), 0.35, 1.0)
+    put(out, creak(rng, 2.2, (22, 41), 1.6, 0.5), 1.2, 0.3)
+    t = seconds(length)
+    air = band(noise(length, rng), 24, 95) * np.clip(t / 3.4, 0, 1) ** 2 * np.clip((length - t) / 1.2, 0, 1)
+    out += air * 1.6 * np.max(np.abs(out)) / (np.max(np.abs(air)) + 1e-9) * 0.5
+    put(out, knock(rng, 3.4, 0.4, 0.9), 3.75, 0.6)
+    return hall(out, rng, 0.34, 3.4, 900)
+
+
+def tumbles(rng, length, start, soft=False):
+    """Courses of stone, one after the other, and the floors between them."""
+    out = np.zeros(int(length * RATE))
+    t = seconds(length)
+    shape = np.clip((t - start) / 1.4, 0, 1) * np.clip((length - t) / (length * 0.55), 0, 1) ** 1.4
+    low = band(noise(length, rng), 22, 90) * (0.8 + 0.5 * smooth_random(length, 3, rng)) * shape
+    mid = band(noise(length, rng), 90, 800) * np.clip(0.5 + 0.7 * smooth_random(length, 5, rng), 0, 2) * shape
+    out += even(low) * 1.0 + even(mid) * (0.12 if soft else 0.5)
+    if soft:
+        return out
+    for _ in range(95):
+        at = start + rng.beta(1.5, 2.4) * (length - start - 1.2)
+        size = rng.uniform(0.8, 3.4)
+        put(out, even(stone(rng, size, 0.8)), at, 0.55 * rng.uniform(0.3, 1) * np.interp(at, t, shape))
+    for _ in range(16):
+        at = start + rng.beta(1.3, 2.6) * (length - start - 1.4)
+        put(out, even(knock(rng, rng.uniform(3, 6), 0.8, 1.1)), at, 0.7 * rng.uniform(0.4, 1) * np.interp(at, t, shape))
+    put(out, even(grains(rng, length - 1.0, 900, 500, 5200, 0.004)) * np.clip(t[: int((length - 1.0) * RATE)] / 2.0, 0, 1), 1.0, 0.16)
+    return out
+
+
+def house_falls(rng):
+    """First a beam, then a wall, and then all of it goes the way the gardens went."""
+    out = tumbles(rng, 7.4, 0.55)
+    put(out, even(creak(rng, 0.7, (9, 20), 3.2, 0.8)), 0.02, 0.6)
+    put(out, even(knock(rng, 5.4, 0.9, 1.4)), 0.5, 1.1)
+    return hall(np.tanh(out * 0.9), rng, 0.24, 4.6, 1300)
+
+
+def house_falls_soft(rng):
+    """The same, as somebody hears it who is asleep three miles away."""
+    return hall(band(tumbles(rng, 7.0, 0.2, True), 24, 200), rng, 0.4, 4.0, 360)
+
+
 SOUNDS = {
     "clock-loop": (clock_tick, -14, 1),
     "clock-far-loop": (lambda r: clock_tick(r, True), -15, 2),
@@ -3561,6 +3838,26 @@ SOUNDS = {
     "chair-walks": (chair_walks, -8, 300),
     "finger-writes": (finger_writes, -16, 301),
     "knot-opens": (knot_opens, -15, 302),
+    "spur-loop": (spur, -17, 303),
+    "needles-loop": (needles, -20, 304),
+    "stone-in-grass": (stone_in_grass, -12, 305),
+    "pen-laid": (pen_laid, -17, 306),
+    "lid-back": (lid_back, -10, 307),
+    "leaf-torn": (leaf_torn, -13, 308),
+    "key-half": (key_half, -13, 309),
+    "takes-needle": (takes_needle, -18, 310),
+    "key-down-stairs": (key_down_stairs, -10, 311),
+    "goes-after": (goes_after, -11, 312),
+    "needle-falls": (needle_falls, -14, 313),
+    "cellar-opens": (cellar_opens, -9, 314),
+    "chisel-flame": (chisel_flame, -9, 315),
+    "talk-outside": (talk_outside, -15, 316),
+    "prop-goes": (prop_goes, -4, 317),
+    "prop-lies-down": (prop_lies_down, -11, 318),
+    "pen-trails": (pen_trails, -15, 319),
+    "old-door-opens": (old_door_opens, -8, 320),
+    "house-falls": (house_falls, -3, 321),
+    "house-falls-soft": (house_falls_soft, -11, 322),
 }
 
 
