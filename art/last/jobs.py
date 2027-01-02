@@ -25,15 +25,15 @@ VIEWS = {"olddoor": "olddoor", "lock": "lock", "first": "book", "page": "book", 
 BASES = {"first": {"which": "first"}, "page": {"which": "last"}, "ruin": {"which": "ruin"}, "ruinafter": {"which": "ruinafter", "beside": "none"}}
 # The pendulum is cut out and swings in the game, as in the first chapter.
 SPACES = {"pendulum": measure.SPACES["pendulum"]}
-GAPS = {"clock": [225, 96, 462, 410], "door": [1462, 96, 1702, 410], "cabinet": [1462, 455, 1702, 790]}
+GAPS = {"clock": [200, 96, 462, 410], "door": [1462, 96, 1702, 410], "cabinet": [1462, 455, 1702, 790]}
 KEYHOLE = [780, 430, 1100, 860]
 # view -> part -> value -> (facts, region). The order is the order of painting, from far to near. The regions are as large
 # as the shadow that goes with the thing, and the painting keeps only what is different.
 CHANGES = {
     "olddoor": {
         "pendulum": {"away": ({"pendulum": False}, region("olddoor", *SPACES["pendulum"]))},
-        "props": {v: ({"props": v}, [420, 0, 1400, 1080]) for v in ("one", "none")},
-        "door": {v: ({"props": "none", "door": v}, [420, 0, 1460, 1080]) for v in ("ajar", "open")},
+        "props": {v: ({"props": v}, [420, 0, 1400, 1080]) for v in ("one", "none", "slipped", "fallen")},
+        "door": {v: ({"props": "fallen", "door": v}, [420, 0, 1460, 1080]) for v in ("ajar", "open")},
     },
     "lock": {"key": {**{v: ({"key": v}, KEYHOLE) for v in ("in", "turned")}, "needle": ({"key": "needle"}, [700, 430, 1500, 1080])}},
     "first": {gap: {v: ({gap: v}, area) for v in ("right", "warning", "wrong")} for gap, area in GAPS.items()},

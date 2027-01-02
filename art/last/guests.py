@@ -119,8 +119,8 @@ def old_props(count):
         prop(u)
 
 
-def lock():
-    """New, and still with the maker's grease on it. Its key hangs on a string, so that nobody can lose it."""
+def lock(keyed=True):
+    """New, and still with the maker's grease on it. Its key hangs on a string, so that nobody can lose it. And then somebody takes it."""
     top = place("table")[2][1]
     cx, cy = 0.02, 0.93
     steel, yellow = plain("new-steel", (0.36, 0.37, 0.39), 0.28, 0.85, 0.06), brass()
@@ -131,6 +131,8 @@ def lock():
     for x in (-0.075, 0.075):
         for y in (-0.042, 0.042):
             FLOOR.lathe("lock-screw", (cx + x, cy + y, top + 0.034), [(0.006, 0), (0.005, 0.002), (0.001, 0.0022)], yellow, 12)
+    if not keyed:
+        return
     from shell import key
 
     key(FLOOR, (cx + 0.21, cy - 0.055, top + 0.006), steel, 0.11, 0.5)

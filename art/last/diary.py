@@ -86,7 +86,7 @@ def line(text, x, y, size, mat, hand, turn=0.0, align="LEFT"):
 def ink(level):
     """Iron ink: black where the pen has just been dipped, and brown where it was nearly dry."""
     k = round(max(min(level, 1), 0) * 10) / 10
-    return plain(f"stain.{round(k * 100):03d}", tuple(a * k + b * (1 - k) for a, b in zip((0.02, 0.016, 0.016), (0.2, 0.135, 0.07))), 0.9, 0, 0.1)
+    return plain(f"stain.{round(k * 100):03d}", tuple(a * k + b * (1 - k) for a, b in zip((0.02, 0.016, 0.016), (0.135, 0.088, 0.046))), 0.9, 0, 0.1)
 
 
 def write(paragraphs, x0, x1, y, size, lead, seed, hand=HIS, shaking=0.0, black=None, fixed=None):
@@ -147,8 +147,10 @@ def table():
     FLOOR.box("table", (MID - 0.7, MID + 0.7), (-0.5, 0.5), (-0.04, -0.006), wood("oak", "x"), 0)
     leather = plain("binding", (0.07, 0.03, 0.016), 0.55, 0, 0.3)
     FLOOR.box("cover", (MID - WIDE - 0.006, MID + WIDE + 0.006), (-HALF - 0.005, HALF + 0.005), (-0.006, 0.0), leather, 0.002)
-    glass = plain("ink-pot", (0.02, 0.022, 0.02), 0.12, 0, 0.1)
-    FLOOR.lathe("pot", (MID + 0.292, 0.095, -0.006), [(0.021, 0), (0.0225, 0.004), (0.0215, 0.02), (0.013, 0.027), (0.0135, 0.031), (0.0105, 0.031), (0.01, 0.022), (0.001, 0.0215)], glass, 40)
+    glass = plain("ink-pot", (0.06, 0.095, 0.075), 0.2, 0, 0.1)
+    FLOOR.lathe("pot", (MID + 0.292, 0.095, -0.006), [(0.021, 0), (0.0225, 0.004), (0.0215, 0.02), (0.013, 0.027), (0.0135, 0.031), (0.0105, 0.031), (0.01, 0.024)], glass, 40)
+    FLOOR.lathe("ink", (MID + 0.292, 0.095, -0.006), [(0.0101, 0.0235), (0.001, 0.0234)], plain("ink-in-it", (0.008, 0.008, 0.012), 0.35, 0, 0.05), 30)
+    FLOOR.rod("cork", (MID + 0.28, 0.141, 0.0022), (MID + 0.297, 0.147, 0.0022), 0.0082, plain("cork", (0.36, 0.2, 0.1), 0.9, 0, 0.35), 20)
     spot = plain("stain", (0.02, 0.016, 0.014), 0.6, 0, 0.1)
     for x, y, r in ((0.281, 0.052, 0.0035), (0.3, 0.041, 0.0018), (0.272, 0.068, 0.0012)):
         FLOOR.lathe("drop", (MID + x, y, -0.0059), [(r, 0), (0.0005, 0.0001)], spot, 20)
@@ -160,7 +162,7 @@ def light():
     at = (MID - 0.56, 0.42, 0.42)
     lamp("left-candle", "AREA", at, 2.5, (1.0, 0.6, 0.27), "a", turn=room.facing(at, (MID, 0, 0)), shape="DISK", size=0.05)
     at = (MID + 0.6, 0.48, 0.44)
-    lamp("right-candle", "AREA", at, 2.1, (1.0, 0.6, 0.27), "b", turn=room.facing(at, (MID, 0, 0)), shape="DISK", size=0.05)
+    lamp("right-candle", "AREA", at, 2.1, (1.0, 0.6, 0.27), "b", turn=room.facing(at, (MID, 0, 0)), shape="DISK", size=0.05).visible_glossy = False
     at = (MID - 0.9, -0.5, 0.6)
     lamp("coals", "AREA", at, 1.6, (1.0, 0.34, 0.1), "fire", turn=room.facing(at, (MID, 0, 0)), shape="DISK", size=0.5)
     room.world((0.4, 0.48, 0.62), 0.035)
@@ -172,7 +174,7 @@ GAPS = {"clock": (0.0, 0.0), "door": (0, 0), "cabinet": (0, 0)}
 def margin(gap, value):
     """Three lines at the most, and they lean a little. That is how they have always stood there."""
     x, y = (kit.LAYOUT["onFloor"][f"gap{gap.capitalize()}"][k] for k in "xy")
-    write([TEXT["margin"][gap][value]], x[0] + 0.001, x[1] + 0.001, y[1] - 0.0145, 0.0122, 0.0172, f"{gap}{value}", MINE, 0, blue())
+    write([TEXT["margin"][gap][value]], x[0] + (0.0045 if gap == "clock" else 0.001), x[1] + 0.001, y[1] - 0.0145, 0.0122, 0.0172, f"{gap}{value}", MINE, 0, blue())
 
 
 def first(see):

@@ -67,7 +67,7 @@ def build(time, **facts):
         import guests
 
         for name in asked:
-            {"him": guests.him, "her": guests.her, "old": lambda: guests.old_props(see["old"]), "goods": guests.lock}[name]()
+            {"him": guests.him, "her": guests.her, "old": lambda: guests.old_props(see["old"]), "goods": lambda: guests.lock(see["goods"] == "lock")}[name]()
     if see.get("pot"):
         x, y, _ = place("fatPot")
         things.fat_pot((sum(x) / 2, sum(y) / 2))

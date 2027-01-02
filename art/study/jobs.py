@@ -94,7 +94,7 @@ CHANGES = {
     "before": {
         "looseStone": {"false": {"looseStone": False}},
         "wall": {v: {"wall": v} for v in ("packet", "plain", "blank")},
-        "goods": {"lock": {"goods": "lock"}},
+        "goods": {v: {"goods": v} for v in ("lock", "lone")},
         "floor": {"stop": {"floor": "stop"}},
     },
     "later": {
@@ -106,12 +106,14 @@ CHANGES = {
 }
 # Too far round the corner, or behind something, in these views.
 HIDDEN = {
-    "clock": {"cabinet", "wall", "sideWindow", "door", "floor", "rug", "plate", "pot", "looseStone", "dog", "novel", "old", "her", "him", "goods"},
+    "clock": {"cabinet", "wall", "sideWindow", "door", "floor", "rug", "plate", "pot", "looseStone", "dog", "novel", "her", "him", "goods"},
     "cabinet": {"dial", "pendulum", "wall", "sideWindow", "floor", "rug", "plate", "pot", "dog", "novel", "old", "her", "him", "goods"},
     "door": {"dial", "pendulum", "blind", "rug", "plate", "pot", "dog", "novel", "old", "her", "him", "goods"},
     "room": set(),
 }
 VIEWS = ("room", "door", "cabinet", "clock")
+# Partly beside or behind the camera, so that it can not be worked out.
+CORNERS = {("clock", "old"): [0, 520, 420, 1080]}
 # Nobody looks at the cabinet on the nights on which the door beside it is undone.
 NEVER = {"cabinet": ("bare", "taken")}
 
@@ -131,7 +133,7 @@ def jobs(samples):
                         continue
                     space = "pulled" if time == "before" and part == "wall" else part
                     space = {"rug": "dogOnRug", "door": "dogAtDoor", "dust": "ashes"}[value] if part == "dog" else space
-                    where = region(view, *SPACES[space])
+                    where = CORNERS.get((view, part)) or region(view, *SPACES[space])
                     if time == "later" and part == "door":
                         where = [0, 0, 1920, 1080]  # This changes the light of the whole room.
                     if where:

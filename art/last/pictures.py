@@ -11,7 +11,7 @@ import paint
 
 paint.PASSES = {"now": jobs.LIGHTS}
 paint.CHANGES = jobs.CHANGES
-paint.GAIN = {"now": {"olddoor": 2.4, "lock": 2.2, "first": 2.0, "page": 2.0, "ruin": 1.0, "ruinafter": 1.0}}
+paint.GAIN = {"now": {"olddoor": 2.4, "lock": 2.2, "first": 2.5, "page": 2.5, "ruin": 1.0, "ruinafter": 1.0}}
 
 if __name__ == "__main__":
     paint.main()

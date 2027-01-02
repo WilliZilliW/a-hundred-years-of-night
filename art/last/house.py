@@ -85,21 +85,30 @@ def olddoor():
     import guests
     import kit
     import things
-    from kit import lamp, place, plain
+    from kit import iron, lamp, place, plain
     from shell import LEFT
 
     with_mine(kit.LAYOUT, "study")
     doors = things.inner_door
     # How far it stands open, in degrees.
-    WAYS = {"shut": 0, "ajar": 7, "open": 96}
+    WAYS = {"shut": 0, "ajar": 44, "open": 96}
 
     def build(time, props="two", door="shut", pendulum=True):
         def inner_door(t):
-            made = made_by(lambda: doors(t))
             u, _, _ = place("innerDoor")
+
+            def whole():
+                doors(t)
+                # From here one sees that the iron goes all the way across, to hinges on the side of the clock.
+                for y in (0.25, 1.73):
+                    LEFT.box("strap", (u[0] + 0.6, u[1] + 0.03), (0.028, 0.0345), (y, y + 0.055), iron(), 0.002)
+                    for k in (5, 6):
+                        LEFT.lathe("nail", (u[0] + 0.06 + k * 0.125, 0.0345, y + 0.0275), [(0.012, 0), (0.011, 0.003), (0.004, 0.007)], iron(), 10, "y").scale.y = -1
+
+            made = made_by(whole)
             leaf = [o for o in made if o.name.split(".")[0] in ("plank0", "plank1", "plank2", "plank3", "plank4", "ledge", "strap", "nail", "handle-plate", "handle")]
             if door != "shut":
-                # It opens into the room. The hinges are on the side of the clock.
+                # It opens into the room.
                 turn_about(leaf, LEFT.world(u[1], 0.02, 0.0), math.radians(WAYS[door]))
             # The passage. There is no light in it, and nothing that one could see by it.
             dark = plain("passage", (0.006, 0.006, 0.007), 1.0)
@@ -111,7 +120,11 @@ def olddoor():
 
         things.inner_door = inner_door
         room.build("now", door="taken0", floor="stop", wall="crack", cabinet="empty", sideWindow="dark", dog="dust", blind=0, dial="mark", pendulum=pendulum)
-        standing, fallen = {"two": ((0, 1), ()), "one": ((1,), (0,)), "none": ((), (0, 1))}[props]
+        import bpy
+
+        # The mirror would show the lamp on the ceiling that is not there.
+        bpy.data.objects["night"].visible_glossy = False
+        standing, fallen = {"two": ((0, 1), ()), "one": ((1,), ()), "none": ((), ()), "slipped": ((1,), (0,)), "fallen": ((), (0, 1))}[props]
         for i in standing:
             guests.prop(guests.OLD[i])
         for i in fallen:

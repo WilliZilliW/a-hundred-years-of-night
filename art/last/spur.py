@@ -656,7 +656,7 @@ def trees():
 
 
 # Half of somebody who stands with their hands in their pockets: how far out, and how high. Of the whole height, and seen from behind.
-BODY = [(0.0, 0.44), (0.088, 0.44), (0.094, 0.52), (0.078, 0.6), (0.083, 0.66), (0.104, 0.73), (0.126, 0.79), (0.128, 0.812), (0.108, 0.828), (0.06, 0.84), (0.034, 0.852), (0.032, 0.87), (0.0, 0.87)]
+BODY = [(0.0, 0.44), (0.088, 0.44), (0.094, 0.52), (0.08, 0.6), (0.087, 0.66), (0.11, 0.73), (0.13, 0.785), (0.136, 0.808), (0.128, 0.826), (0.1, 0.838), (0.06, 0.85), (0.042, 0.862), (0.04, 0.89), (0.0, 0.89)]
 
 
 def shadow_of(x, y, tall, hat=False, elbow=0.215, turned=0.0):
@@ -678,9 +678,9 @@ def shadow_of(x, y, tall, hat=False, elbow=0.215, turned=0.0):
         limb((s * 0.05, 0.47), (s * 0.06, 0.02), 0.046, 0.03)
         limb((s * 0.112, 0.797), (s * out, 0.645), 0.029, 0.025)
         limb((s * out, 0.645), (s * 0.098, 0.545), 0.025, 0.02)
-    shape([(turned + 0.0445 * math.cos(k / 24 * math.tau), 0.93 + 0.064 * math.sin(k / 24 * math.tau)) for k in range(24)])
+    shape([(turned + 0.056 * math.cos(k / 24 * math.tau), 0.932 + 0.067 * math.sin(k / 24 * math.tau)) for k in range(24)])
     if hat:
-        shape([(turned - 0.1, 0.955), (turned + 0.1, 0.945), (turned + 0.1, 0.956), (turned + 0.055, 0.966), (turned + 0.05, 1.02), (turned, 1.032), (turned - 0.05, 1.024), (turned - 0.055, 0.972), (turned - 0.1, 0.966)])
+        shape([(turned - 0.118, 0.952), (turned + 0.118, 0.948), (turned + 0.118, 0.962), (turned + 0.066, 0.972), (turned + 0.06, 1.03), (turned, 1.042), (turned - 0.06, 1.034), (turned - 0.066, 0.976), (turned - 0.118, 0.967)])
 
 
 def unseen():
