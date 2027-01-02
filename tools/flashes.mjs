@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { flashesIn } from '../src/engine/tools/film.mjs';
-import { ALMOST, EVENING, FIFTH, FOURTH, MIST, NIGHTS, openGame, THIRD, UNDER } from './browser.mjs';
+import { ALMOST, EVENING, FIFTH, FOURTH, MIST, NIGHTS, openGame, THIRD, UNDER, YEARS } from './browser.mjs';
 
 /**
  * Measures real frames against the rule that nothing may flash more than three times in a second.
@@ -54,6 +54,14 @@ const scenes = {
   'the-sea-sleeps': { flags: MIST.shore, place: { view: 'sea' } },
   'she-comes-in': { flags: { ...MIST.asked, novel: 'open', pin: 'hand' }, place: { view: 'novel', items: ['novel', 'hairpin'] }, spot: 'last-page' },
   'the-mist-closes': { flags: MIST.near, place: { view: 'sea', items: ['novel', 'hairpin'] }, hold: 'hairpin', spot: 'foam-near' },
+  'the-first-morning': { flags: YEARS.eleven, place: { view: 'room' }, spot: 'eleven-window' },
+  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 8].map((year) => [`year-${year}`, { flags: YEARS[year], place: { view: 'run' } }])),
+  'a-year-goes': { flags: YEARS[1], place: { view: 'run' }, spot: 'run-window' },
+  'the-chains-break': { flags: YEARS[4], place: { view: 'run' }, spot: 'run-window' },
+  'the-shelf-falls': { flags: YEARS[6], place: { view: 'run' }, spot: 'run-window' },
+  'the-kitchen-by-day': { flags: YEARS[4], place: { view: 'runkitchen' } },
+  'he-falls-asleep': { flags: YEARS[12], place: { view: 'run' }, spot: 'run-window' },
+  'the-wheel-holds': { flags: YEARS.ready, place: { view: 'runclock', items: ['weight'] }, hold: 'weight', spot: 'clock-line' },
   'nothing-answers': { flags: { ...met, pair: 'held', ring: true, chisel: 'returned' }, place: { view: 'room' }, spot: 'to-kitchen' },
 };
 /** `SCENES=clock-runs` measures only some of them. */

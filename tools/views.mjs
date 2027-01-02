@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { ALMOST, EVENING, FIFTH, FOURTH, MIST, NIGHTS, openGame, THIRD, UNDER } from './browser.mjs';
+import { ALMOST, EVENING, FIFTH, FOURTH, MIST, NIGHTS, openGame, THIRD, UNDER, YEARS } from './browser.mjs';
 
 /**
  * Takes pictures of the game in every view and time.
@@ -149,6 +149,22 @@ for (const [name, view, flags] of [
   ['morning', 'room', { ...torn, strips: 'abcdef', must: 'go', trust: 'hester', again: 'yes', decemberWritten: true }],
 ])
   scenes[`seventh-${view}-${name}`] = { flags, place: { view } };
+
+const all = { scissors: 'taken', wireEnd: 'free', bellWire: 'taken', weight: 'taken', glass: 'wiped', collar: 'dust' };
+scenes['eighth-room-eleven'] = { flags: YEARS.eleven, place: { view: 'room' } };
+for (let year = 1; year <= 12; year++) {
+  scenes[`eighth-run-${String(year).padStart(2, '0')}`] = { flags: YEARS[year], place: { view: 'run' } };
+  if (year % 2 === 1) scenes[`eighth-clock-${year}`] = { flags: YEARS[year], place: { view: 'runclock' } };
+}
+for (const year of [1, 4, 5]) scenes[`eighth-kitchen-${year}`] = { flags: YEARS[year], place: { view: 'runkitchen' } };
+for (const year of [4, 5, 7, 9]) {
+  const flags = { ...YEARS[year], ...all, hung: year > 6 ? 'ring' : 'none' };
+  scenes[`eighth-run-${year}-all`] = { flags, place: { view: 'run' } };
+  if (year > 4) scenes[`eighth-clock-${year}-all`] = { flags, place: { view: 'runclock' } };
+}
+scenes['eighth-kitchen-3-all'] = { flags: { ...YEARS[3], ...all }, place: { view: 'runkitchen' } };
+scenes['eighth-run-end'] = { flags: YEARS.held, place: { view: 'run' } };
+scenes['eighth-clock-end'] = { flags: YEARS.held, place: { view: 'runclock' } };
 
 const matches = (name) => wanted.split(',').some((w) => (w.endsWith('*') ? name.startsWith(w.slice(0, -1)) : name === w));
 const names = Object.keys(scenes).filter((name) => !wanted || matches(name));

@@ -112,6 +112,18 @@ export const START = {
   trust: 'none',
   again: 'none',
   decemberWritten: false,
+  run: 'none',
+  years: 0,
+  slept: 0,
+  collar: 'on',
+  scissors: 'table',
+  wireEnd: 'fast',
+  bellWire: 'wall',
+  weight: 'floor',
+  hung: 'none',
+  glass: 'dusty',
+  found: false,
+  sixteenthWritten: false,
 };
 
 /** Everything done except the last prop. */
@@ -268,6 +280,25 @@ export const MIST = {
   torn: { ...BARE, well: 'sure', mist: 'home', her: 'gone', novel: 'finished', pin: 'hers' },
 };
 
+/** The torn leaf is whole, and he has filled in the words that had gone. */
+export const EIGHTH = {
+  ...MIST.torn,
+  strips: 'abcdef',
+  must: 'go',
+  trust: 'hester',
+  again: 'yes',
+  decemberWritten: true,
+};
+/** The night in which the years run away: at eleven, in some of the years, and when they have been stopped. */
+export const YEARS = {
+  eleven: { ...EIGHTH, chapter: 8, run: 'runs' },
+  ...Object.fromEntries(
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((years) => [years, { ...EIGHTH, chapter: 8, run: 'runs', years }]),
+  ),
+  ready: { ...EIGHTH, chapter: 8, run: 'runs', years: 10, scissors: 'taken', bellWire: 'taken', weight: 'taken', collar: 'dust', hung: 'ring' },
+  held: { ...EIGHTH, chapter: 8, run: 'held', years: 10, scissors: 'taken', bellWire: 'taken', weight: 'taken', collar: 'dust', hung: 'weight' },
+};
+
 /** He stands at the pit, and Argus is with him. */
 export const UNDER = { ...FIFTH, rope: 'oak', sleeve: 'let-go', echo: 'known', feet: 'past', fathom: true };
 
@@ -281,7 +312,7 @@ export function openGame(url, { settings = {}, flags, place = {}, ...window } = 
   if (flags) {
     const { items = [], ...at } = place;
     const state = { view: 'room', variant: 'now', items, talk: null, counts: {}, hints: {}, ...at, flags: { ...START, ...flags } };
-    stored['hundred-years.save.auto'] = { game: 'hundred-years', version: 8, state };
+    stored['hundred-years.save.auto'] = { game: 'hundred-years', version: 9, state };
   }
   return open(url, { ...window, stored });
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { ALMOST, EVENING, FIFTH, FOURTH, inTurns, MIST, NIGHTS, openGame, SEVENTH, SIXTH, THIRD, UNDER } from './browser.mjs';
+import { ALMOST, EIGHTH, EVENING, FIFTH, FOURTH, inTurns, MIST, NIGHTS, openGame, SEVENTH, SIXTH, THIRD, UNDER, YEARS } from './browser.mjs';
 
 /**
  * Smaller checks in a real browser, all at the same time. node tools/checks.mjs [folder] [url]
@@ -39,8 +39,8 @@ async function enterUntilFree(game) {
 const turnsTo = (chapter, view = 'room', items = []) => async (game) => {
   await game.begin();
   await game.settle();
-  // The book lies on the table of the study. In the other rooms it is only a key away.
-  if ((await game.state()).view === 'room') await game.spot('diary');
+  // The book lies on the table of the study. Anywhere else, and once the table is under the mist, it is only a key away.
+  if (await game.run(`!!document.querySelector('.hotspots [data-id="diary"]')`)) await game.spot('diary');
   else await game.press('j');
   await game.tap('.journal-panel .main');
   await game.until('!!document.querySelector(".chapter-card")');
@@ -198,6 +198,9 @@ const checks = {
   'the page turns to the fifth': turnsTo(5, 'edge', ['rope', 'candles']),
   'the other book is opened': turnsTo(6, 'hers'),
   'the page turns to the mist': turnsTo(7, 'room'),
+  'the page turns to eleven o\u2019clock': turnsTo(8, 'room'),
+  'the running room in a small window with the largest text': smallWindow('run', { run: [] }, 'run-hearth'),
+  'the kitchen by day in a small window with the largest text': smallWindow('runkitchen', { runkitchen: [] }, 'below-hearth'),
   'the mist in a small window with the largest text': smallWindow('room', { room: [] }, 'mist-clock'),
   'the shore in a small window with the largest text': smallWindow('sea', { sea: [] }, 'shore-clock'),
   'the torn leaf in a small window with the largest text': smallWindow('leaves', { leaves: [] }, 'strip-1'),
@@ -375,6 +378,9 @@ const windows = {
   'the page turns to the fifth': { flags: { ...FIFTH, chapter: 4 } },
   'the other book is opened': { flags: { ...SIXTH, nineteenthWritten: true } },
   'the page turns to the mist': { flags: SEVENTH, place: { view: 'hers' } },
+  'the page turns to eleven o\u2019clock': { flags: EIGHTH },
+  'the running room in a small window with the largest text': { ...small, flags: YEARS[5], place: { view: 'run' } },
+  'the kitchen by day in a small window with the largest text': { ...small, flags: YEARS[2], place: { view: 'runkitchen' } },
   'the mist in a small window with the largest text': { ...small, flags: MIST.rising, place: { view: 'room' } },
   'the shore in a small window with the largest text': { ...small, flags: MIST.shore, place: { view: 'sea', items: ['novel'] } },
   'the torn leaf in a small window with the largest text': { ...small, flags: MIST.torn, place: { view: 'leaves' } },

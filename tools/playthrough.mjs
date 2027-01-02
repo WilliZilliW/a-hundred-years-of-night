@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { ALMOST, FIFTH, FOURTH, inTurns, openGame, SEVENTH, SIXTH, START, THIRD } from './browser.mjs';
+import { ALMOST, EIGHTH, FIFTH, FOURTH, inTurns, openGame, SEVENTH, SIXTH, START, THIRD } from './browser.mjs';
 
 /**
  * Plays the whole game with a mouse and saves pictures on the way. Every chapter has a browser of its own and they
@@ -521,6 +521,81 @@ const chapters = {
       await game.settle();
       await game.spot('morning-clock', 'morning-garden-door');
       await shot('the-morning-after');
+    },
+  },
+  run: {
+    from: { flags: EIGHTH },
+    async play(game, shot) {
+      await open(game);
+      await game.begin();
+      await game.settle();
+      await game.press('j');
+      await game.tap('.journal-panel .main');
+      await game.settle(60_000);
+      await shot('eleven-oclock');
+      await game.spot('eleven-mirror', 'eleven-chair', 'eleven-hearth', 'eleven-clock');
+      await game.settle(40_000);
+      await shot('the-first-morning');
+      // The first time he looks about him, and lets it happen.
+      await game.spot('run-chair', 'run-mirror', 'run-window', 'run-argus', 'run-clock');
+      await shot('the-weights-go-up');
+      await game.spot('clock-dial', 'clock-pendulum', 'clock-weights');
+      await shot('he-hangs-on');
+      await game.spot('back');
+      await shot('nobody-dusts');
+      await game.spot('run-mirror-grey');
+      await shot('he-is-not-in-it');
+      await game.spot('run-ashes', 'run-clock');
+      await shot('the-chains-have-gone');
+      await game.spot('clock-wheel', 'clock-cones', 'hold:weight', 'clock-wheel', 'back');
+      await shot('the-river');
+      await game.spot('run-wire', 'run-inner-shut', 'run-window');
+      await shot('the-shelf-has-gone');
+      await game.spot('run-shelf-fallen', 'run-mound', 'run-window');
+      await shot('everything-has-gone');
+      await game.spot('run-page');
+      await game.press('Escape');
+      await game.settle();
+      await game.spot('run-mirror-gone', 'run-garden-door', 'run-window');
+      await shot('winters');
+      await game.spot('run-dust');
+      await game.say(0);
+      await game.settle(60_000);
+      await shot('eleven-again');
+      const { flags: slept } = await game.state();
+      if (slept.slept !== 1 || slept.years !== 0) throw new Error('He did not wake at eleven');
+      // Now he knows what will be wanted, and goes where it can only be had early.
+      await game.spot('run-argus', 'eleven-inner');
+      await game.settle(40_000);
+      await shot('the-kitchen-by-day');
+      await game.spot('below-note', 'below-table', 'below-hearth', 'below-backdoor', 'below-scissors');
+      await shot('the-scissors');
+      await game.spot('below-steps', 'run-window', 'run-window');
+      await game.settle(40_000);
+      await shot('the-chains-break');
+      await game.spot('run-clock', 'clock-cones', 'back', 'hold:scissors', 'run-wire');
+      await shot('three-yards-of-it');
+      await game.spot('run-clock', 'hold:bell-wire', 'clock-wheel');
+      await shot('over-the-wheel');
+      await game.spot('hold:weight', 'clock-line', 'back', 'run-ashes');
+      await shot('a-ring-of-brass');
+      await game.spot('run-clock', 'hold:dog-ring', 'clock-line');
+      await shot('the-ring-spins');
+      await game.spot('hold:weight', 'clock-line');
+      await game.settle(60_000);
+      await shot('it-stands-still');
+      await game.spot('end-clock');
+      await shot('one-up-and-one-down');
+      await game.spot('still-dial', 'still-weight', 'back', 'end-sun', 'end-garden-door', 'end-dust', 'end-page', 'end-mound');
+      await game.settle(40_000);
+      await shot('the-elbow');
+      await game.spot('end-page');
+      await game.settle(40_000);
+      await shot('eighth-page');
+      const { flags } = await game.state();
+      if (!flags.sixteenthWritten) throw new Error('The eighth page was not written');
+      await game.press('Escape');
+      await game.settle();
     },
   },
 };
