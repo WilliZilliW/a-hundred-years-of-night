@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { flashesIn } from '../src/engine/tools/film.mjs';
-import { ALMOST, EVENING, FIFTH, FOURTH, MIST, NIGHTS, openGame, THIRD, UNDER, YEARS } from './browser.mjs';
+import { ALMOST, EVENING, FIFTH, FOURTH, MIST, NIGHTS, openGame, STEPS, THERE, THIRD, UNDER, YEARS } from './browser.mjs';
 
 /**
  * Measures real frames against the rule that nothing may flash more than three times in a second.
@@ -62,6 +62,20 @@ const scenes = {
   'the-kitchen-by-day': { flags: YEARS[4], place: { view: 'runkitchen' } },
   'he-falls-asleep': { flags: YEARS[12], place: { view: 'run' }, spot: 'run-window' },
   'the-wheel-holds': { flags: YEARS.ready, place: { view: 'runclock', items: ['weight'] }, hold: 'weight', spot: 'clock-line' },
+  'the-great-door': { flags: { ...THERE.front, knockedThere: true }, place: { view: 'gfront' }, spot: 'slit-there' },
+  'the-other-house': { flags: THERE.below, place: { view: 'gkitchen' } },
+  'she-sleeps-there': { flags: THERE.inside, place: { view: 'ghers' }, spot: 'there-her-blind' },
+  'her-fire-goes-out': { flags: THERE.carrying, place: { view: 'ghers', items: ['green-ewer'] }, hold: 'green-ewer', spot: 'there-her-fire' },
+  'she-writes-on-the-wall': { flags: THERE.below, place: { view: 'gkitchen' }, spot: 'there-cup' },
+  'she-goes-past': { flags: THERE.asks, place: { view: 'gguest' }, spot: 'there-crank' },
+  'everything-at-once': { flags: THERE.ready, place: { view: 'gguest' }, spot: 'there-crank' },
+  'the-morning-after': { flags: THERE.morning, place: { view: 'dawn' } },
+  'his-own-hand': { flags: STEPS.evening, place: { view: 'room' }, spot: 'eve-chair', long: true },
+  'the-bolts-again': { flags: STEPS.standing, place: { view: 'door' }, spot: 'undone-bolts' },
+  'the-hands-are-free': { flags: STEPS.day, place: { view: 'grey' }, spot: 'grey-chair' },
+  'the-chair-walks': { flags: { ...STEPS.tied, chairNails: false }, place: { view: 'grey' }, spot: 'grey-chair' },
+  'the-second-night': { flags: STEPS.cart, place: { view: 'grey' }, spot: 'grey-chair', long: true },
+  'wool-to-wind': { flags: STEPS.tied, place: { view: 'daykitchen' }, spot: 'day-cup' },
   'nothing-answers': { flags: { ...met, pair: 'held', ring: true, chisel: 'returned' }, place: { view: 'room' }, spot: 'to-kitchen' },
 };
 /** `SCENES=clock-runs` measures only some of them. */
@@ -79,7 +93,7 @@ async function measure(name, soft) {
     if (scene.spot) {
       await game.tap(`.hotspots [data-id="${scene.spot}"]`);
       // The text is moved on, but the show itself is never skipped.
-      const end = Date.now() + 45_000;
+      const end = Date.now() + (scene.long ? 150_000 : 45_000);
       while (Date.now() < end && (await game.run('running.busy'))) {
         if (await game.run(`!!document.querySelector('.line:not([hidden]) .more:not([hidden])')`)) await game.press('Enter');
         await game.sleep(120);

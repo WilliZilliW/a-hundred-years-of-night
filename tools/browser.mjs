@@ -124,6 +124,40 @@ export const START = {
   glass: 'dusty',
   found: false,
   sixteenthWritten: false,
+  other: 'none',
+  knockedThere: false,
+  lookedIn: false,
+  metHimself: false,
+  greenEwer: 'stand',
+  greenCup: 'up',
+  asksWhere: false,
+  greenDoor: 'shut',
+  blamedWind: false,
+  wentPast: false,
+  nearer: 0,
+  homeDoor: 'closing',
+  heap: false,
+  seventeenthWritten: false,
+  steps: 'none',
+  latchLifted: false,
+  undone: 0,
+  wound: false,
+  mast: false,
+  knot: false,
+  parcel: 'tied',
+  line: 'basket',
+  chairNails: false,
+  boltNails: false,
+  askedHer: false,
+  herCup: 'up',
+  wool: 0,
+  herWay: 'none',
+  sawHands: false,
+  sawDown: false,
+  sawChair: false,
+  sawCall: false,
+  letters: false,
+  twentiethWritten: false,
 };
 
 /** Everything done except the last prop. */
@@ -299,6 +333,49 @@ export const YEARS = {
   held: { ...EIGHTH, chapter: 8, run: 'held', years: 10, scissors: 'taken', bellWire: 'taken', weight: 'taken', collar: 'dust', hung: 'weight' },
 };
 
+/** He knows who writes in the margin, and has written down what there was to see. */
+export const NINTH = { ...YEARS.held, found: true };
+/** The other house: before it, in it, with Hester up, with her question on the wall, with all that the bell wants, and the morning. */
+export const THERE = Object.fromEntries(
+  Object.entries({
+    front: { other: 'front' },
+    inside: { other: 'inside' },
+    carrying: { other: 'inside', greenEwer: 'carried' },
+    below: { other: 'inside', greenEwer: 'poured', nearer: 1 },
+    asks: { other: 'inside', greenEwer: 'poured', greenCup: 'over', asksWhere: true, nearer: 2 },
+    ready: { other: 'inside', greenEwer: 'poured', greenCup: 'over', asksWhere: true, greenDoor: 'open', nearer: 3 },
+    closing: { other: 'home', homeDoor: 'closing' },
+    morning: { other: 'home', homeDoor: 'shut' },
+    ajar: { other: 'home', homeDoor: 'ajar', heap: true },
+  }).map(([name, flags]) => [
+    name,
+    { ...NINTH, sixteenthWritten: true, chapter: 9, knockedThere: flags.other !== 'front', lookedIn: flags.other !== 'front', ...flags },
+  ]),
+);
+
+/** The morning after the other house is written down, and the next page begins with a list of tools. */
+export const TENTH = { ...THERE.ajar, seventeenthWritten: true };
+/**
+ * The 20th: in the evening, before the door that he has opened, by day, tied up, with the two ways to keep Hester from
+ * coming, at her table, in the night, and on the morning after.
+ */
+export const STEPS = Object.fromEntries(
+  Object.entries({
+    evening: { steps: 'evening' },
+    standing: { steps: 'standing', latchLifted: true, undone: 6 },
+    day: { steps: 'day' },
+    things: { steps: 'day', parcel: 'empty', knot: true, line: 'carried' },
+    loops: { steps: 'day', parcel: 'empty', knot: true, line: 'chair' },
+    tied: { steps: 'day', parcel: 'empty', knot: true, line: 'clock', chairNails: true },
+    wool: { steps: 'day', parcel: 'empty', knot: true, line: 'clock', chairNails: true, herCup: 'over' },
+    cart: { steps: 'day', parcel: 'empty', knot: true, line: 'clock', chairNails: true, herCup: 'over', wool: 4, herWay: 'cart' },
+    wax: { steps: 'day', parcel: 'empty', knot: true, line: 'clock', chairNails: true, herCup: 'over', wool: 4, herWay: 'wax' },
+    bound: { steps: 'bound', parcel: 'empty', knot: true, line: 'clock', chairNails: true, herCup: 'over', wool: 4, herWay: 'wax' },
+    written: { steps: 'bound', parcel: 'empty', knot: true, line: 'clock', chairNails: true, herCup: 'over', wool: 4, herWay: 'wax', letters: true },
+    after: { steps: 'after', parcel: 'empty', knot: true, line: 'clock', chairNails: true, herCup: 'over', wool: 4, herWay: 'wax', letters: true },
+  }).map(([name, flags]) => [name, { ...TENTH, chapter: 10, latchLifted: flags.steps !== 'evening', ...flags }]),
+);
+
 /** He stands at the pit, and Argus is with him. */
 export const UNDER = { ...FIFTH, rope: 'oak', sleeve: 'let-go', echo: 'known', feet: 'past', fathom: true };
 
@@ -312,7 +389,7 @@ export function openGame(url, { settings = {}, flags, place = {}, ...window } = 
   if (flags) {
     const { items = [], ...at } = place;
     const state = { view: 'room', variant: 'now', items, talk: null, counts: {}, hints: {}, ...at, flags: { ...START, ...flags } };
-    stored['hundred-years.save.auto'] = { game: 'hundred-years', version: 9, state };
+    stored['hundred-years.save.auto'] = { game: 'hundred-years', version: 11, state };
   }
   return open(url, { ...window, stored });
 }

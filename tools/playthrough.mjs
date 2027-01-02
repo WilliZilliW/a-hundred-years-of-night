@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { ALMOST, EIGHTH, FIFTH, FOURTH, inTurns, openGame, SEVENTH, SIXTH, START, THIRD } from './browser.mjs';
+import { ALMOST, EIGHTH, FIFTH, FOURTH, inTurns, NINTH, openGame, SEVENTH, SIXTH, START, TENTH, THIRD } from './browser.mjs';
 
 /**
  * Plays the whole game with a mouse and saves pictures on the way. Every chapter has a browser of its own and they
@@ -26,6 +26,14 @@ const MARKS = {
 };
 
 const open = (game) => game.until('!!document.querySelector(".title-screen .main:not(:disabled)")');
+
+/** A click that begins something long. */
+const watch = async (game, id, ms) => {
+  game.heard.push(`> ${id}`);
+  await game.tap(`.hotspots [data-id="${id}"]`);
+  await game.sleep(30);
+  await game.settle(ms);
+};
 
 const chapters = {
   study: {
@@ -594,6 +602,133 @@ const chapters = {
       await shot('eighth-page');
       const { flags } = await game.state();
       if (!flags.sixteenthWritten) throw new Error('The eighth page was not written');
+      await game.press('Escape');
+      await game.settle();
+    },
+  },
+  other: {
+    from: { flags: { ...NINTH, sixteenthWritten: true }, place: { view: 'run' } },
+    async play(game, shot) {
+      await game.begin();
+      await game.settle();
+      await game.press('j');
+      await game.tap('.journal-panel .main');
+      await game.settle(60_000);
+      await shot('a-ring-of-red-fire');
+      await game.spot('beast', 'arms', 'plain', 'turrets', 'great-entrance', 'her-window', 'fallen-stone-there');
+      await game.spot('garden-door-there');
+      await shot('he-knocks');
+      await game.spot('slit-there');
+      await game.settle(60_000);
+      await shot('the-man-in-the-chair');
+      await game.spot('himself', 'there-blind', 'there-argus', 'there-diary', 'there-wall', 'there-mirror', 'there-door');
+      await game.say(1);
+      await game.settle(30_000);
+      await shot('the-empty-bedroom');
+      // Everything in the wrong order first: she is asleep, and nobody hears it.
+      await game.spot('there-empty-window', 'there-crank', 'there-guest-door');
+      await game.say(0);
+      await game.settle(30_000);
+      await shot('she-sleeps');
+      await game.spot('there-her-blind', 'there-her-fire', 'there-bed', 'there-sampler', 'there-ewer');
+      await shot('the-ewer');
+      await game.spot('hold:green-ewer', 'there-her-fire');
+      await game.settle(40_000);
+      await shot('the-bed-is-empty');
+      await game.spot('there-her-door');
+      await game.say(0);
+      await game.spot('there-crank', 'there-guest-door');
+      await game.say(2);
+      await game.settle(30_000);
+      await shot('her-light');
+      await game.spot('there-kitchen-fire', 'there-white-wall', 'there-cellar', 'there-cup');
+      await game.settle(40_000);
+      await shot('where-is-he');
+      await game.spot('there-white-wall', 'there-stairs');
+      await game.say(1);
+      await game.spot('there-crank', 'there-guest-door');
+      await game.say(1);
+      await game.settle(30_000);
+      await game.spot('there-door');
+      await game.say(3);
+      await game.settle(30_000);
+      await shot('the-door-stands-open');
+      await game.spot('there-door');
+      await game.say(1);
+      await game.spot('there-crank');
+      await game.settle(90_000);
+      await shot('a-blind-runs-up');
+      await game.spot('dawn-mirror', 'dawn-clock', 'dawn-window', 'dawn-page', 'dawn-argus');
+      await shot('a-little-heap-of-dust');
+      for (const option of [0, 2, 3, 0]) await game.say(option);
+      await game.settle(40_000);
+      await shot('the-door-is-open');
+      await game.spot('dawn-door', 'dawn-argus', 'dawn-page');
+      await game.settle(40_000);
+      await shot('ninth-page');
+      const { flags } = await game.state();
+      if (!flags.seventeenthWritten) throw new Error('The ninth page was not written');
+      await game.press('Escape');
+      await game.settle();
+    },
+  },
+  steps: {
+    from: { flags: TENTH, place: { view: 'dawn' } },
+    async play(game, shot) {
+      await game.begin();
+      await game.settle();
+      await game.press('j');
+      await game.tap('.journal-panel .main');
+      await game.settle(60_000);
+      await shot('the-evening-before');
+      await game.spot('eve-mirror', 'eve-clock', 'eve-slit', 'eve-heap', 'eve-garden-door', 'eve-candles');
+      await watch(game, 'eve-chair', 120_000);
+      await shot('the-door-is-undone');
+      await game.spot('undone-slit', 'undone-door', 'undone-bolts');
+      await game.settle(30_000);
+      await shot('three-bolts-home');
+      await watch(game, 'undone-boards', 40_000);
+      await shot('a-grey-day');
+      await game.spot('grey-mirror', 'grey-clock', 'grey-shelf', 'grey-window', 'grey-garden-door', 'grey-slit', 'grey-heap', 'grey-candles');
+      // Nobody has thought of anything yet, and he sits down all the same.
+      await watch(game, 'grey-chair', 60_000);
+      assert.equal((await game.state()).flags.sawHands, true);
+      await game.spot('grey-door');
+      await shot('the-kitchen-by-day');
+      await game.spot('day-white-wall', 'day-backdoor', 'day-hearth', 'day-table', 'day-parcel');
+      await shot('the-parcel-is-open');
+      await game.spot('day-parcel', 'day-basket');
+      await game.spot('day-hester');
+      await game.say(0);
+      await game.say(3);
+      await game.settle(30_000);
+      await shot('things-in-hand');
+      await game.spot('day-steps');
+      await game.spot('hold:clothes-line', 'grey-chair');
+      await shot('two-loops');
+      await game.spot('hold:clothes-line', 'grey-clock');
+      await shot('the-line-goes-to-the-clock');
+      // The chair walks, and then it is Hester who comes.
+      await watch(game, 'grey-chair', 90_000);
+      assert.equal((await game.state()).flags.sawChair, true);
+      await game.spot('hold:hammer', 'grey-chair');
+      await watch(game, 'grey-chair', 90_000);
+      assert.equal((await game.state()).flags.sawCall, true);
+      await game.spot('grey-door', 'day-cup');
+      await game.settle(40_000);
+      await shot('wool-to-wind');
+      await game.spot('wool-hands', 'wool-question', 'wool-left');
+      await game.spot('wool-left');
+      await watch(game, 'wool-left', 40_000);
+      await shot('her-bag');
+      await game.spot('day-bag', 'day-cup', 'day-steps');
+      await watch(game, 'grey-chair', 180_000);
+      await shot('i-have-a-key');
+      await game.spot('grey-arm', 'grey-garden-door', 'grey-door', 'grey-diary');
+      await game.settle(40_000);
+      await shot('tenth-page');
+      const { flags } = await game.state();
+      if (!flags.twentiethWritten) throw new Error('The tenth page was not written');
       await game.press('Escape');
       await game.settle();
     },

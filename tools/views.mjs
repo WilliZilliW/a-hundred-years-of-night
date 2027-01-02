@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { ALMOST, EVENING, FIFTH, FOURTH, MIST, NIGHTS, openGame, THIRD, UNDER, YEARS } from './browser.mjs';
+import { ALMOST, EVENING, FIFTH, FOURTH, MIST, NIGHTS, openGame, STEPS, THERE, THIRD, UNDER, YEARS } from './browser.mjs';
 
 /**
  * Takes pictures of the game in every view and time.
@@ -165,6 +165,23 @@ for (const year of [4, 5, 7, 9]) {
 scenes['eighth-kitchen-3-all'] = { flags: { ...YEARS[3], ...all }, place: { view: 'runkitchen' } };
 scenes['eighth-run-end'] = { flags: YEARS.held, place: { view: 'run' } };
 scenes['eighth-clock-end'] = { flags: YEARS.held, place: { view: 'runclock' } };
+
+scenes['ninth-front'] = { flags: THERE.front, place: { view: 'gfront' } };
+for (const [name, view] of [
+  ['inside', 'gstudy'], ['ready', 'gstudy'], ['inside', 'gkitchen'], ['below', 'gkitchen'], ['ready', 'gkitchen'],
+  ['inside', 'gguest'], ['inside', 'ghers'], ['carrying', 'ghers'], ['below', 'ghers'],
+  ['closing', 'dawn'], ['morning', 'dawn'], ['ajar', 'dawn'],
+])
+  scenes[`ninth-${view}-${name}`] = { flags: THERE[name], place: { view, items: name === 'carrying' ? ['green-ewer'] : [] } };
+
+for (const [name, view, items = []] of [
+  ['evening', 'room'], ['standing', 'door'], ['day', 'grey'], ['things', 'grey', ['hammer', 'clothes-line']], ['loops', 'grey'],
+  ['tied', 'grey'], ['after', 'grey'], ['day', 'daykitchen'], ['things', 'daykitchen', ['hammer', 'clothes-line']],
+  ['cart', 'daykitchen'], ['wool', 'wool'], ['bound', 'bound'], ['bound', 'arm'], ['written', 'arm'],
+])
+  scenes[`tenth-${view}-${name}`] = { flags: STEPS[name], place: { view, items } };
+for (const undone of [1, 2, 3, 4, 5]) scenes[`tenth-door-undone-${undone}`] = { flags: { ...STEPS.standing, undone }, place: { view: 'door' } };
+scenes['tenth-daykitchen-open'] = { flags: { ...STEPS.day, parcel: 'open' }, place: { view: 'daykitchen' } };
 
 const matches = (name) => wanted.split(',').some((w) => (w.endsWith('*') ? name.startsWith(w.slice(0, -1)) : name === w));
 const names = Object.keys(scenes).filter((name) => !wanted || matches(name));

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { ALMOST, EIGHTH, EVENING, FIFTH, FOURTH, inTurns, MIST, NIGHTS, openGame, SEVENTH, SIXTH, THIRD, UNDER, YEARS } from './browser.mjs';
+import { ALMOST, EIGHTH, EVENING, FIFTH, FOURTH, inTurns, MIST, NIGHTS, NINTH, openGame, SEVENTH, SIXTH, STEPS, TENTH, THERE, THIRD, UNDER, YEARS } from './browser.mjs';
 
 /**
  * Smaller checks in a real browser, all at the same time. node tools/checks.mjs [folder] [url]
@@ -26,8 +26,8 @@ const textsSeen = async (game) =>
 const DOOR = ['All three bolts', 'It is bending', 'And the clock has stopped'];
 
 /** Never presses Enter once the player is in charge again: that would do the same thing a second time. */
-async function enterUntilFree(game) {
-  for (let i = 0; i < 60; i++) {
+async function enterUntilFree(game, tries = 60) {
+  for (let i = 0; i < tries; i++) {
     await game.sleep(200);
     if (!(await game.run('running.busy'))) return;
     await game.press('Enter');
@@ -199,6 +199,75 @@ const checks = {
   'the other book is opened': turnsTo(6, 'hers'),
   'the page turns to the mist': turnsTo(7, 'room'),
   'the page turns to eleven o\u2019clock': turnsTo(8, 'room'),
+  'the page turns to no date at all': turnsTo(9, 'gfront'),
+  'the other house in a small window with the largest text': smallWindow('gfront', { gfront: [] }, 'beast'),
+  'her stone room in a small window with the largest text': smallWindow('ghers', { ghers: [] }, 'there-sampler'),
+  'the morning after in a small window with the largest text': smallWindow('dawn', { dawn: [] }, 'dawn-clock'),
+  async 'the other house by keyboard, going on after a reload'(game) {
+    await game.begin();
+    await game.settle();
+    const label = () => game.run('document.activeElement?.getAttribute("aria-label") ?? ""');
+    for (let i = 0; i < 40 && !(await label()).startsWith('The door to the passage'); i++) await game.press('Tab');
+    assert.ok((await label()).startsWith('The door to the passage'), 'Tab never reached the door');
+    await game.press('Enter');
+    await game.until('document.querySelectorAll(".options button").length > 0');
+    // The fourth answer is the latch.
+    for (let i = 0; i < 3; i++) await game.press('Tab');
+    await game.shot(`${folder}/check-latch.png`);
+    await game.press('Enter');
+    await enterUntilFree(game);
+    const before = await game.state();
+    assert.equal(before.flags.greenDoor, 'open');
+    await game.reload();
+    await game.tap('.start .main');
+    await game.until('!document.querySelector(".title-screen")');
+    assert.deepEqual(await game.state(), before);
+  },
+  'the page turns to the evening before the 20th': turnsTo(10, 'room'),
+  'the grey room in a small window with the largest text': smallWindow('grey', { grey: [] }, 'grey-clock'),
+  'the kitchen on the 20th in a small window with the largest text': smallWindow('daykitchen', { daykitchen: [] }, 'day-dresser'),
+  async 'the hand can not be stopped, and is given back'(game) {
+    await game.begin();
+    await game.settle();
+    const hand = () => game.run('!!document.querySelector(".cursor.taken")');
+    assert.equal(await hand(), false);
+    await game.run('document.querySelector(\'[data-id="eve-chair"]\').focus()');
+    await game.press('Enter');
+    for (const end = Date.now() + 60_000; !(await hand()) && Date.now() < end; await game.sleep(300)) await game.press('Enter');
+    assert.ok(await hand(), 'The hand never came');
+    const where = () =>
+      game.run(`(() => { const b = document.querySelector('.cursor.taken').getBoundingClientRect(); return [b.x, b.y]; })()`);
+    // Whoever pulls gets a little of it, and whoever does not press anything loses nothing.
+    const before = await where();
+    for (let i = 0; i < 8; i++) await game.point(300 + i * 90, 300 + i * 30);
+    assert.notDeepEqual(await where(), before);
+    await game.shot(`${folder}/check-the-hand.png`);
+    await enterUntilFree(game, 400);
+    const { flags, view } = await game.state();
+    assert.deepEqual([view, flags.steps, flags.undone], ['door', 'standing', 6]);
+    assert.equal(await hand(), false);
+    assert.equal(await game.run('running.picture.darkness'), 0);
+    assert.notEqual(await game.run('document.querySelector(".cursor").style.visibility'), 'hidden');
+  },
+  async 'the knot by keyboard, going on after a reload'(game) {
+    await game.begin();
+    await game.settle();
+    const label = () => game.run('document.activeElement?.getAttribute("aria-label") ?? ""');
+    const reach = async (name) => {
+      for (let i = 0; i < 40 && !(await label()).includes(name); i++) await game.press('Tab');
+      assert.ok((await label()).includes(name), `Tab never reached ${name}`);
+      await game.press('Enter');
+      await enterUntilFree(game);
+    };
+    await reach('clothes-line');
+    await reach('My chair');
+    const before = await game.state();
+    assert.equal(before.flags.line, 'chair');
+    await game.reload();
+    await game.tap('.start .main');
+    await game.until('!document.querySelector(".title-screen")');
+    assert.deepEqual(await game.state(), before);
+  },
   'the running room in a small window with the largest text': smallWindow('run', { run: [] }, 'run-hearth'),
   'the kitchen by day in a small window with the largest text': smallWindow('runkitchen', { runkitchen: [] }, 'below-hearth'),
   'the mist in a small window with the largest text': smallWindow('room', { room: [] }, 'mist-clock'),
@@ -379,6 +448,16 @@ const windows = {
   'the other book is opened': { flags: { ...SIXTH, nineteenthWritten: true } },
   'the page turns to the mist': { flags: SEVENTH, place: { view: 'hers' } },
   'the page turns to eleven o\u2019clock': { flags: EIGHTH },
+  'the page turns to no date at all': { flags: { ...NINTH, sixteenthWritten: true }, place: { view: 'run' } },
+  'the other house in a small window with the largest text': { ...small, flags: THERE.front, place: { view: 'gfront' } },
+  'her stone room in a small window with the largest text': { ...small, flags: THERE.inside, place: { view: 'ghers' } },
+  'the other house by keyboard, going on after a reload': { flags: THERE.asks, place: { view: 'gstudy' } },
+  'the morning after in a small window with the largest text': { ...small, flags: THERE.morning, place: { view: 'dawn' } },
+  'the page turns to the evening before the 20th': { flags: TENTH, place: { view: 'dawn' } },
+  'the grey room in a small window with the largest text': { ...small, flags: STEPS.day, place: { view: 'grey' } },
+  'the kitchen on the 20th in a small window with the largest text': { ...small, flags: STEPS.day, place: { view: 'daykitchen' } },
+  'the hand can not be stopped, and is given back': { flags: STEPS.evening, place: { view: 'room' } },
+  'the knot by keyboard, going on after a reload': { flags: STEPS.things, place: { view: 'grey', items: ['hammer', 'clothes-line'] } },
   'the running room in a small window with the largest text': { ...small, flags: YEARS[5], place: { view: 'run' } },
   'the kitchen by day in a small window with the largest text': { ...small, flags: YEARS[2], place: { view: 'runkitchen' } },
   'the mist in a small window with the largest text': { ...small, flags: MIST.rising, place: { view: 'room' } },
