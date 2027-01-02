@@ -1,6 +1,6 @@
 # The whole game, chapter by chapter
 
-**Status: 2 January 2027.** Chapters 1 to 7 are built. The rest is an outline that may change as chapters are built.
+**Status: 2 January 2027.** Chapters 1 to 8 are built. The rest is an outline that may change as chapters are built.
 
 Based on reading the whole source text again. Line numbers (l. 1796) refer to `docs/source/hodgson-borderland-1908-en.txt`, more of them in `chapter-notes.md`. **[ours]** marks what the book does not have.
 
@@ -110,11 +110,13 @@ He writes what she told him, and the paper is ruined exactly there. The player p
 **For later chapters:** what stands in the gaps (`must`, `trust`, `again`), and a clock that has begun to gain forty minutes a day.
 **Full plan:** `shore-scene.md`.
 
-### 8. The long run
-**Rooms:** study, kitchen. **New:** the clock moves by itself, one step for everything the player does.
+### 8. The long run *(built)*
+**Rooms:** study, kitchen. **New:** the clock moves by itself, one year for everything the player does.
 **From the book:** the great acceleration (l. 3009-3500).
-He has not touched it. The candles go, then the dog, the chains, the shelf, the chair. The order in which things fall is the puzzle: each is needed before it is gone, and some can be reached only when something else has fallen. The chains rust through, the weights drop, and time runs free because nothing holds it. The clock itself does not rot. To stop it he has to hang the weights again, in something that does not rust: the copper bell wire, which the plaster gives up when it falls. Dust without footprints. Then the shape under it, where his chair stood.
+He has not touched it. The candles go, then the dog, the chains, the shelf, the chair. The order in which things fall is the puzzle: each is needed before it is gone, and some can be reached only when something else has fallen. After thirteen years he falls asleep and wakes at eleven, and has to do it again with what he knows. The weights hold this clock back. Their chains rust through, and time runs free. To stop it he has to hang one of them again, in something that does not rust: the copper bell wire, which the plaster gives up when it falls, and between the two the brass ring from the dog's collar. Hester's note says that he is sitting in his chair with his eyes open. Dust without footprints. Then the shape under it, where his chair stood.
 **Fear:** loss. The one death in the game that hurts is a dog's, and it is the player who touches him. The dust is there when he comes home (l. 4518), the only thing that ever crossed back.
+**For later chapters:** how he came by the ring (`collar`), and that Hester has gone with the carrier to fetch somebody.
+**Full plan:** `run-scene.md`.
 
 ### 9. The other house
 **Rooms:** all of them, in another light. **New:** everything the player has done, seen at once.

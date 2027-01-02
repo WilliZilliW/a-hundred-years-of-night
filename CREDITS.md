@@ -11,6 +11,6 @@ Everything that was not made for this game gets a line here, with source and lic
 
 ## Made for this game
 
-- **Pictures and the rooms themselves:** modelled, lit and rendered in Blender by `art/study/*.py`, `art/kitchen/*.py`, `art/cellar/*.py`, `art/upstairs/*.py`, `art/ravine/*.py`, `art/household/*.py` and `art/shore/*.py`, painted by `art/study/paint.py`, drawn in the browser by `src/game/looks.ts`. No photographs, bought models, textures or image generators.
+- **Pictures and the rooms themselves:** modelled, lit and rendered in Blender by `art/study/*.py`, `art/kitchen/*.py`, `art/cellar/*.py`, `art/upstairs/*.py`, `art/ravine/*.py`, `art/household/*.py`, `art/shore/*.py` and `art/run/*.py`, painted by `art/study/paint.py`, drawn in the browser by `src/game/looks.ts`. No photographs, bought models, textures or image generators.
 - **Sounds:** all of them are calculated by `tools/sounds.py`. No recordings.
 - **Texts:** written for this game.
