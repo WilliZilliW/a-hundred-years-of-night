@@ -1,6 +1,6 @@
 # The whole game, chapter by chapter
 
-**Status: 2 January 2027.** Chapters 1 to 8 are built. The rest is an outline that may change as chapters are built.
+**Status: 2 January 2027.** Chapters 1 to 10 are built. The last one, with the prologue, is being built.
 
 Based on reading the whole source text again. Line numbers (l. 1796) refer to `docs/source/hodgson-borderland-1908-en.txt`, more of them in `chapter-notes.md`. **[ours]** marks what the book does not have.
 
@@ -49,10 +49,10 @@ Few, and each used again (B1). The study is one click away from all of them.
 | Kitchen, with the back door and the buttery | 2, 4, 6, 10, 11 | built |
 | Great cellar | 3, 4, 11 | built. One picture for all three times |
 | The empty bedroom, and the wall under its window | 4, 9 | built |
-| Hester's room | 6 | built. Now only |
+| Hester's room | 6, 10 | built. Now only |
 | Roof | 4, 9 | built |
 | Ravine and what is under it | 5 | built. Now only |
-| The other house | 9 | the rooms above in another light |
+| The other house | 9 | built. The rooms above in another light |
 | The ruin where the diary is found | prologue, 11 | one picture |
 
 ## The chapters
@@ -122,12 +122,16 @@ He has not touched it. The candles go, then the dog, the chains, the shelf, the 
 **Rooms:** all of them, in another light. **New:** everything the player has done, seen at once.
 **From the book:** the copy of the house with the same wounds (l. 4406-4490), the great entrance that is never opened (l. 1545), the blind that is up and the door that shuts gently (l. 4498).
 Every stone he set and every line he wrote is there too. One thing is there that he has not done: the stone with the flame is blank. In the study a man sits in a chair with his eyes open. He can not wake him. But there is a bell in this house that rings in the other one, and somebody there who has always gone up to see. He rings, and far away she comes, and raises the blind.
+**For later chapters:** the blank stone.
+**Full plan:** `other-scene.md`.
 
 ### 10. The steps
 **Rooms:** study, kitchen. **New:** the cursor moves without the player.
 **From the book:** the steps on the path, the latch, his own hands on the bolts (l. 4576-4860), the nails behind them the night after (l. 4928).
 The player has seen by now whose hands they are. The task is to stop oneself: to prepare the room so that what is about to use the player's own cursor can not do harm with it. Whatever the player can reach, it can reach. And to get Hester to the carrier's cart before it is night. She will not go for her brother's sake. She may go if the other one asks, in the way that they agreed on.
 **Fear:** the last trick there is, used once (F12).
+**For later chapters:** where Hester is (`herWay`), and that it has his key.
+**Full plan:** `steps-scene.md`.
 
 ### 11. The last pages
 **Rooms:** cellar, kitchen, study, the ruin. **New:** the player holds the pen.
