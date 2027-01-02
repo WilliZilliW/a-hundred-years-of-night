@@ -41,6 +41,8 @@ const choose = async (game, text, ms = 40_000) => {
   const n = await game.run(`[...document.querySelectorAll('.options button')].findIndex((b) => b.textContent.includes(${JSON.stringify(text)}))`);
   if (n < 0) throw new Error(`Nobody can say ${text} here`);
   game.heard.push(`> ${text}`);
+  // Answers that have just come do not listen yet.
+  await game.sleep(400);
   await game.tap(`.options button:nth-child(${n + 1})`);
   await game.sleep(30);
   await game.settle(ms);

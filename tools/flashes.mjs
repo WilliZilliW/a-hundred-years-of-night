@@ -88,6 +88,12 @@ const scenes = {
 /** `SCENES=clock-runs` measures only some of them. */
 const wanted = process.env.SCENES?.split(',') ?? Object.keys(scenes);
 
+/** The text is moved on, but the show itself is never skipped. */
+async function readOn(game) {
+  if (await game.run(`!!document.querySelector('.line:not([hidden]) .more:not([hidden])')`)) await game.press('Enter');
+  await game.sleep(120);
+}
+
 async function measure(name, soft) {
   const scene = scenes[name];
   const game = await openGame(url, { ...scene, settings: { soft } });
@@ -99,21 +105,17 @@ async function measure(name, soft) {
     if (scene.hold) await game.tap(`.item[data-id="${scene.hold}"]`);
     if (scene.spot) {
       await game.tap(`.hotspots [data-id="${scene.spot}"]`);
-      // The text is moved on, but the show itself is never skipped.
       const end = Date.now() + (scene.long ? 150_000 : 45_000);
-      while (Date.now() < end && (await game.run('running.busy'))) {
-        if (await game.run(`!!document.querySelector('.line:not([hidden]) .more:not([hidden])')`)) await game.press('Enter');
-        await game.sleep(120);
-      }
+      while (Date.now() < end && (await game.run('running.busy'))) await readOn(game);
       if (scene.say !== undefined) {
+        // Answers that have just come do not listen yet.
+        await game.sleep(400);
         await game.tap(`.options button:nth-child(${scene.say + 1})`);
         await game.sleep(200);
-        while (Date.now() < end && (await game.run('running.busy'))) {
-          if (await game.run(`!!document.querySelector('.line:not([hidden]) .more:not([hidden])')`)) await game.press('Enter');
-          await game.sleep(120);
-        }
+        if (!(await game.run('running.busy'))) throw new Error('Nothing began when that was said');
+        while (Date.now() < end && (await game.run('running.busy'))) await readOn(game);
       }
-    } else await game.sleep(8000);
+    } else for (const end = Date.now() + 8000; Date.now() < end; ) await readOn(game);
     const frames = await stop();
     if (scene.spot && (await game.run('running.busy'))) throw new Error('The scene did not come to its end');
     const sheet = join(folder, `film-${name}${soft ? '-soft' : ''}.jpg`);

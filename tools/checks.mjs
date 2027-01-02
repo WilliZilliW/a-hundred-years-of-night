@@ -35,6 +35,41 @@ async function enterUntilFree(game, tries = 60) {
   throw new Error('The player never got in charge again');
 }
 
+/** A long scene can be skipped whole, and then everything is as it would be after a reload. */
+const skips = (spot, answer) => async (game) => {
+  await game.begin();
+  await game.settle();
+  await game.tap(`.hotspots [data-id="${spot}"]`);
+  const shows = (what) => game.run(`(() => { const e = document.querySelector('${what}'); return !!e && !e.hidden && getComputedStyle(e).opacity > 0.9; })()`);
+  let answered = answer === undefined;
+  for (const end = Date.now() + 60_000; !(await shows('.skip')) && Date.now() < end; await game.sleep(200)) {
+    if (!answered && (await shows(`.options button:nth-child(${answer + 1})`))) {
+      await game.sleep(400);
+      await game.tap(`.options button:nth-child(${answer + 1})`);
+      answered = true;
+    } else if (await shows('.captions .line .more')) await game.press('Enter');
+  }
+  assert.ok(await shows('.skip'), 'The scene could not be skipped');
+  await game.tap('.skip');
+  await game.until('!running.busy', 15_000);
+  await game.sleep(1200);
+  const now = async () => ({
+    state: await game.state(),
+    picture: await game.run('running.picture.current.key'),
+    dark: await game.run('running.picture.darkness'),
+    taken: await game.run('!!document.querySelector(".cursor.taken")'),
+    hands: await game.run('document.documentElement.className'),
+  });
+  const after = await now();
+  await game.shot(`${folder}/check-skipped-${spot}.png`);
+  assert.deepEqual([after.dark, after.taken], [0, false]);
+  await game.reload();
+  await game.tap('.start .main');
+  await game.until('!document.querySelector(".title-screen")');
+  await game.settle();
+  assert.deepEqual(await now(), after);
+};
+
 /** Whoever has written a page can turn it, and the new one is saved at once. */
 const turnsTo = (chapter, view = 'room', items = []) => async (game) => {
   await game.begin();
@@ -160,6 +195,17 @@ const checks = {
     await game.until('!!document.querySelector(".hotspots.reveal")');
     await game.shot(`${folder}/check-reveal.png`);
   },
+  async 'the setting that the warning names is in sight at the start'(game) {
+    await game.until(`!document.querySelector('.start .main:last-of-type')?.disabled && !!window.running`);
+    const { warned, bottom, start } = await game.run(`(() => {
+      const name = /\u201c(.+?)\u201d/.exec(document.querySelector('.warnings').textContent)[1];
+      const row = [...document.querySelectorAll('.title-screen label')].find((l) => l.textContent.startsWith(name));
+      return { warned: !!row, bottom: row?.getBoundingClientRect().bottom, start: document.querySelector('.start').getBoundingClientRect().top };
+    })()`);
+    assert.ok(warned, 'There is no setting of that name');
+    assert.ok(bottom <= start, `It ends at ${bottom}, and the button begins at ${start}`);
+    await game.shot(`${folder}/check-title.png`);
+  },
   async 'what happens does not look like a reply'(game) {
     await game.begin();
     await game.settle();
@@ -174,7 +220,11 @@ const checks = {
     assert.ok(!reply.apart && reply.text.includes('It only wants starting'), JSON.stringify(reply));
     await game.settle();
     await game.tap('.hotspots [data-id="pendulum"]');
-    await game.until('!!document.querySelector(".line.apart:not([hidden])")');
+    // What he says first waits to be read.
+    for (const end = Date.now() + 40_000; !(await line()).apart && Date.now() < end; ) {
+      if (await game.run(`!!document.querySelector('.line:not([hidden]) .more:not([hidden])')`)) await game.press('Enter');
+      await game.sleep(150);
+    }
     await game.sleep(600);
     const event = await line();
     assert.ok(event.on && event.box !== reply.box, JSON.stringify({ reply, event }));
@@ -244,7 +294,12 @@ const checks = {
     for (let i = 0; i < 40 && !(await label()).startsWith('The door to the passage'); i++) await game.press('Tab');
     assert.ok((await label()).startsWith('The door to the passage'), 'Tab never reached the door');
     await game.press('Enter');
-    await game.until('document.querySelectorAll(".options button").length > 0');
+    // What is said first waits to be read.
+    const answers = () => game.run('document.querySelectorAll(".options button").length');
+    for (const end = Date.now() + 40_000; (await answers()) === 0 && Date.now() < end; await game.sleep(400))
+      if (await game.run(`!!document.querySelector('.line:not([hidden]) .more:not([hidden])')`)) await game.press('Enter');
+    assert.ok((await answers()) > 3, 'Nobody asks anything');
+    await game.sleep(400);
     // The fourth answer is the latch.
     for (let i = 0; i < 3; i++) await game.press('Tab');
     await game.shot(`${folder}/check-latch.png`);
@@ -309,6 +364,11 @@ const checks = {
   'the last page in a small window with the largest text': smallWindow('last-page', { page: [] }, 'his-half'),
   'the ruin in a small window with the largest text': smallWindow('ruin', { ruin: [] }, 'ruin-wall'),
   'the same ruin in a small window with the largest text': smallWindow('ruin-after', { ruinafter: [] }, 'after-wall'),
+  'the first journey can be skipped': skips('pendulum'),
+  'the sight of everything at once can be skipped': skips('there-crank'),
+  'what the hand does can be skipped': skips('eve-chair'),
+  'the second night can be skipped': skips('grey-chair'),
+  'the props can be skipped as they give way': skips('my-half', 0),
   async 'a new game begins with a book, by keyboard, going on after a reload'(game) {
     await game.begin();
     await game.settle();
@@ -316,6 +376,8 @@ const checks = {
     const reach = async (name) => {
       for (let i = 0; i < 40 && (await label()) !== name; i++) await game.press('Tab');
       assert.equal(await label(), name);
+      // A key that is pressed twice in a third of a second counts once.
+      await game.sleep(400);
       await game.press('Enter');
       await enterUntilFree(game, 200);
     };
@@ -324,6 +386,7 @@ const checks = {
     await game.press('j');
     await game.until('!!document.querySelector(".journal-panel")');
     await game.sleep(300);
+    assert.match(await game.run('document.querySelector(".journal-panel").textContent'), /I make a note of what I might do/);
     await game.shot(`${folder}/check-my-notebook.png`);
     await game.press('Escape');
     await reach('A stone on a stone');
@@ -562,6 +625,11 @@ const windows = {
   'the page turns to the evening before the 20th': { flags: TENTH, place: { view: 'dawn' } },
   'the grey room in a small window with the largest text': { ...small, flags: STEPS.day, place: { view: 'grey' } },
   'the kitchen on the 20th in a small window with the largest text': { ...small, flags: STEPS.day, place: { view: 'daykitchen' } },
+  'the first journey can be skipped': { flags: { bent: true, pressure: 1 }, place: { view: 'clock' } },
+  'the sight of everything at once can be skipped': { flags: THERE.ready, place: { view: 'gguest' } },
+  'what the hand does can be skipped': { flags: STEPS.evening, place: { view: 'room' } },
+  'the second night can be skipped': { flags: STEPS.cart, place: { view: 'grey' } },
+  'the props can be skipped as they give way': { flags: LAST.page, place: { view: 'page' } },
   'the hand can not be stopped, and is given back': { flags: STEPS.evening, place: { view: 'room' } },
   'the knot by keyboard, going on after a reload': { flags: STEPS.things, place: { view: 'grey', items: ['hammer', 'clothes-line'] } },
   'the page turns to the last evening': { flags: ELEVENTH, place: { view: 'grey' } },
