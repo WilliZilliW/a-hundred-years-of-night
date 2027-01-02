@@ -79,8 +79,17 @@ const moving: Record<RoomId, (state: State) => Moving> = {
 type Changes = Record<string, string | number> | undefined;
 /** The wool is wound where the questions were asked. It is the same table, and the same picture of it. */
 const atHerTable = (state: State): State => ({ ...state, view: 'hertable' });
-/** Where the pictures of a place are. */
-const artOf = (view: string) => rooms[view === 'wool' ? 'household' : roomOf(view)];
+/** Where the pictures of a place are. In the guest room of the other house there is a moment when he sees all of them at once. */
+const artsOf = (view: string): { load: RoomArt<never>['load'] }[] =>
+  view === 'gguest'
+    ? [rooms.other, rooms.study, rooms.kitchen, rooms.household]
+    : [rooms[view === 'wool' ? 'household' : roomOf(view)]];
+/** The rooms stand in the order of the chapters. The one that the player is in comes before all others. */
+const inOrder = (chapter: number) => {
+  const all = Object.values(rooms);
+  return new Set([all[chapter - 1] ?? rooms.study, ...all]);
+};
+let begun = 1;
 /** What he sees all at once when he is waked: pictures that the player knows, and knows from where. */
 const nightStudy = {
   time: 'now',
@@ -175,9 +184,13 @@ export const presentation: Presentation<HouseFlags> = {
   arts: [
     {
       look: oilLook(light),
-      load: (state, progress) => artOf(state.view).load(progress),
+      load: async (state, progress) => {
+        begun = state.flags.chapter;
+        const [own, ...more] = artsOf(state.view);
+        await Promise.all([own?.load(progress), ...more.map((room) => room.load())]);
+      },
       ahead: async () => {
-        for (const room of Object.values(rooms)) await room.load();
+        for (const room of inOrder(begun)) await room.load();
       },
       paint: (state, changes) => paint[roomOf(state.view)](state, changes),
     },
