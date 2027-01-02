@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { flashesIn } from '../src/engine/tools/film.mjs';
-import { ALMOST, EVENING, FIFTH, FOURTH, MIST, NIGHTS, openGame, STEPS, THERE, THIRD, UNDER, YEARS } from './browser.mjs';
+import { ALMOST, EVENING, FIFTH, FOURTH, LAST, MIST, NIGHTS, openGame, STEPS, THERE, THIRD, UNDER, YEARS } from './browser.mjs';
 
 /**
  * Measures real frames against the rule that nothing may flash more than three times in a second.
@@ -76,6 +76,13 @@ const scenes = {
   'the-chair-walks': { flags: { ...STEPS.tied, chairNails: false }, place: { view: 'grey' }, spot: 'grey-chair' },
   'the-second-night': { flags: STEPS.cart, place: { view: 'grey' }, spot: 'grey-chair', long: true },
   'wool-to-wind': { flags: STEPS.tied, place: { view: 'daykitchen' }, spot: 'day-cup' },
+  'the-book-is-opened': { flags: {}, place: { view: 'ruin' }, spot: 'ruin-find' },
+  'the-key-falls': { flags: LAST.turning, place: { view: 'lock', items: ['needle'] }, hold: 'needle', spot: 'lock-keyhole' },
+  'a-garden-with-no-way': { flags: LAST.shut, place: { view: 'door' }, spot: 'last-door' },
+  'it-tries-the-handle': { flags: { ...LAST.half, taken: 2 }, place: { view: 'olddoor', items: ['prop'] }, hold: 'prop', spot: 'old-stone' },
+  'the-flame-is-cut': { flags: { ...LAST.within, blankStone: 'in' }, place: { view: 'door', variant: 'before', items: ['point-mallet'] }, hold: 'point-mallet', spot: 'blank-stone', say: 2 },
+  'the-props-give-way': { flags: LAST.page, place: { view: 'page' }, spot: 'my-half', say: 0, long: true },
+  'the-house-falls': { flags: { ...LAST.page, lastPage: 4, like: 'polite' }, place: { view: 'page' }, spot: 'my-half', say: 0, long: true },
   'nothing-answers': { flags: { ...met, pair: 'held', ring: true, chisel: 'returned' }, place: { view: 'room' }, spot: 'to-kitchen' },
 };
 /** `SCENES=clock-runs` measures only some of them. */

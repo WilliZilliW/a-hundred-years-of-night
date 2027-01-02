@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { ALMOST, EIGHTH, EVENING, FIFTH, FOURTH, inTurns, MIST, NIGHTS, NINTH, openGame, SEVENTH, SIXTH, STEPS, TENTH, THERE, THIRD, UNDER, YEARS } from './browser.mjs';
+import { ALMOST, EIGHTH, ELEVENTH, EVENING, FIFTH, FOURTH, inTurns, LAST, MIST, NIGHTS, NINTH, openGame, SEVENTH, SIXTH, STEPS, TENTH, THERE, THIRD, UNDER, YEARS } from './browser.mjs';
 
 /**
  * Smaller checks in a real browser, all at the same time. node tools/checks.mjs [folder] [url]
@@ -58,6 +58,30 @@ const turnsTo = (chapter, view = 'room', items = []) => async (game) => {
 };
 
 /** Everything can be hit and read in the smallest window. `views`: what is clicked on the way to each of them. */
+/** How bright the brightest part of the picture is, from 0 to 1. The text and the buttons are below what is looked at. */
+async function brightest(game) {
+  const shot = (await game.shot(undefined, 'jpeg')).toString('base64');
+  return game.run(`(async () => {
+    const image = new Image();
+    image.src = 'data:image/jpeg;base64,${shot}';
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = 32;
+    canvas.height = 18;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(image, 0, 0, 32, 18);
+    const { data } = ctx.getImageData(0, 0, 32, 11);
+    let most = 0;
+    for (let i = 0; i < data.length; i += 4) most = Math.max(most, (data[i] + data[i + 1] + data[i + 2]) / 765);
+    return most;
+  })()`);
+}
+/** A place whose pictures did not come is black, and everything else in it still works. */
+const isThere = async (game) => {
+  const light = await brightest(game);
+  assert.ok(light > 0.1, `there is no picture, only ${light.toFixed(3)}`);
+};
+
 const smallWindow = (picture, views, tapped) => async (game) => {
   await game.begin();
   await game.settle();
@@ -71,12 +95,22 @@ const smallWindow = (picture, views, tapped) => async (game) => {
   await game.tap(`.hotspots [data-id="${tapped}"]`);
   await game.sleep(900);
   await game.shot(`${folder}/check-${picture}-small.png`);
+  await isThere(game);
   const inside = await game.run(`[...document.querySelectorAll('.line, .hud-button')].every((e) => {
     const b = e.getBoundingClientRect(); return b.width === 0 || (b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight); })`);
   assert.ok(inside, 'something is outside the window');
 };
 
 const checks = {
+  async 'a place is there even if one comes before its pictures'(game) {
+    await game.begin();
+    await game.settle();
+    await game.spot('last-old-door');
+    assert.equal((await game.state()).view, 'olddoor');
+    await game.sleep(600);
+    await game.shot(`${folder}/check-early.png`);
+    await isThere(game);
+  },
   async 'hurried clicks skip no text'(game) {
     await game.begin();
     await game.settle();
@@ -268,6 +302,77 @@ const checks = {
     await game.until('!document.querySelector(".title-screen")');
     assert.deepEqual(await game.state(), before);
   },
+  'the page turns to the last evening': turnsTo(11, 'room'),
+  'the last evening in a small window with the largest text': smallWindow('last-evening', { room: [], olddoor: ['last-old-door'] }, 'old-stone'),
+  'the great lock in a small window with the largest text': smallWindow('lock', { lock: [] }, 'lock-iron'),
+  'the first page in a small window with the largest text': smallWindow('first-page', { first: [] }, 'gap-door'),
+  'the last page in a small window with the largest text': smallWindow('last-page', { page: [] }, 'his-half'),
+  'the ruin in a small window with the largest text': smallWindow('ruin', { ruin: [] }, 'ruin-wall'),
+  'the same ruin in a small window with the largest text': smallWindow('ruin-after', { ruinafter: [] }, 'after-wall'),
+  async 'a new game begins with a book, by keyboard, going on after a reload'(game) {
+    await game.begin();
+    await game.settle();
+    const label = () => game.run('document.activeElement?.getAttribute("aria-label") ?? ""');
+    const reach = async (name) => {
+      for (let i = 0; i < 40 && (await label()) !== name; i++) await game.press('Tab');
+      assert.equal(await label(), name);
+      await game.press('Enter');
+      await enterUntilFree(game, 200);
+    };
+    const hands = () => game.run(`[...document.documentElement.classList].filter((c) => ['reader', 'my-page', 'his-answers'].includes(c)).join(' ')`);
+    assert.equal(await hands(), 'reader my-page');
+    await game.press('j');
+    await game.until('!!document.querySelector(".journal-panel")');
+    await game.sleep(300);
+    await game.shot(`${folder}/check-my-notebook.png`);
+    await game.press('Escape');
+    await reach('A stone on a stone');
+    const before = await game.state();
+    assert.deepEqual([before.view, before.flags.lifted], ['ruin', 1]);
+    await game.reload();
+    await game.tap('.start .main');
+    await game.until('!document.querySelector(".title-screen")');
+    assert.deepEqual(await game.state(), before);
+    await reach('A flat stone');
+    await reach('A book');
+    const { view, flags } = await game.state();
+    assert.deepEqual([view, flags.chapter, flags.bent], ['room', 1, false]);
+    assert.equal(await hands(), '');
+    assert.equal(await game.run('running.picture.darkness'), 0);
+  },
+  async 'the two have changed places in the book'(game) {
+    await game.begin();
+    await game.settle();
+    const font = (what) => game.run(`getComputedStyle(document.querySelector('${what}')).fontFamily.split(',')[0]`);
+    await game.tap('.hotspots [data-id="last-shelf"]');
+    await game.sleep(500);
+    assert.match(await font('.captions .line'), /Nothing You Could Do/);
+    await game.press('j');
+    await game.until('!!document.querySelector(".journal-panel")');
+    await game.tap('.hint button');
+    await game.sleep(300);
+    assert.match(await font('.book .page'), /Nothing You Could Do/);
+    assert.match(await font('.book .hint p'), /La Belle Aurore/);
+    await game.shot(`${folder}/check-he-answers.png`);
+  },
+  async 'the book can be shut in the end, and opened again'(game) {
+    await game.begin();
+    await game.settle();
+    await game.spot('after-diary');
+    await game.until('!!document.querySelector(".journal-panel")');
+    await game.sleep(400);
+    await game.shot(`${folder}/check-the-end.png`);
+    await game.press('Escape');
+    await game.until('!document.querySelector(".journal-panel")');
+    assert.deepEqual([(await game.state()).view, (await game.state()).flags.last], ['first', 'end']);
+    await game.press('j');
+    await game.tap('.journal-panel .main');
+    await game.sleep(2600);
+    await game.until('!!document.querySelector(".title-screen .main:not(:disabled)")');
+    await game.tap('.start .main');
+    await game.until('!document.querySelector(".title-screen")');
+    assert.deepEqual([(await game.state()).view, (await game.state()).flags.last], ['first', 'end']);
+  },
   'the running room in a small window with the largest text': smallWindow('run', { run: [] }, 'run-hearth'),
   'the kitchen by day in a small window with the largest text': smallWindow('runkitchen', { runkitchen: [] }, 'below-hearth'),
   'the mist in a small window with the largest text': smallWindow('room', { room: [] }, 'mist-clock'),
@@ -442,6 +547,7 @@ const below = { ...EVENING, kitchenMet: true, bolted: true };
 const met = { ...THIRD, basinMet: true, lid: 'held', confessed: 'told', wentBack: true };
 const small = { width: 1024, height: 576, settings: { textSize: 1.5 } };
 const windows = {
+  'a place is there even if one comes before its pictures': { flags: LAST.given },
   'the page turns to the third evening': { flags: { ...THIRD, chapter: 2, breath: 'theirs', blind: 0 } },
   'the page turns to the fourth evening': { flags: { ...FOURTH, chapter: 3, blind: 1 } },
   'the page turns to the fifth': { flags: { ...FIFTH, chapter: 4 } },
@@ -458,6 +564,16 @@ const windows = {
   'the kitchen on the 20th in a small window with the largest text': { ...small, flags: STEPS.day, place: { view: 'daykitchen' } },
   'the hand can not be stopped, and is given back': { flags: STEPS.evening, place: { view: 'room' } },
   'the knot by keyboard, going on after a reload': { flags: STEPS.things, place: { view: 'grey', items: ['hammer', 'clothes-line'] } },
+  'the page turns to the last evening': { flags: ELEVENTH, place: { view: 'grey' } },
+  'the last evening in a small window with the largest text': { ...small, flags: LAST.half, place: { view: 'room' } },
+  'the great lock in a small window with the largest text': { ...small, flags: LAST.turning, place: { view: 'lock' } },
+  'the first page in a small window with the largest text': { ...small, flags: LAST.given, place: { view: 'first' } },
+  'the last page in a small window with the largest text': { ...small, flags: LAST.page, place: { view: 'page' } },
+  'the ruin in a small window with the largest text': { ...small, flags: { lifted: 0 }, place: { view: 'ruin' } },
+  'the same ruin in a small window with the largest text': { ...small, flags: LAST.ruin, place: { view: 'ruinafter' } },
+  'a new game begins with a book, by keyboard, going on after a reload': {},
+  'the two have changed places in the book': { flags: LAST.given, place: { view: 'room' } },
+  'the book can be shut in the end, and opened again': { flags: LAST.ruin, place: { view: 'ruinafter' } },
   'the running room in a small window with the largest text': { ...small, flags: YEARS[5], place: { view: 'run' } },
   'the kitchen by day in a small window with the largest text': { ...small, flags: YEARS[2], place: { view: 'runkitchen' } },
   'the mist in a small window with the largest text': { ...small, flags: MIST.rising, place: { view: 'room' } },
@@ -490,13 +606,13 @@ const windows = {
     flags: { ...below, dayKnown: true, lead: 'spent', ladle: 'spent', pencil: 'used', hesterOut: true },
     place: { view: 'kitchen' },
   },
-  'a small window with the largest text': small,
+  'a small window with the largest text': { ...small, flags: {} },
 };
 /** `CHECKS=page,talk` runs only those with one of the words in their name. */
 const words = process.env.CHECKS?.split(',') ?? [''];
 const results = await inTurns(
   Object.entries(checks).filter(([name]) => words.some((w) => name.includes(w))).map(([name, check]) => async () => {
-    const game = await openGame(url, windows[name] ?? {});
+    const game = await openGame(url, windows[name] ?? { flags: {} });
     try {
       await game.until('!!document.querySelector(".title-screen .main:not(:disabled)")');
       await check(game);

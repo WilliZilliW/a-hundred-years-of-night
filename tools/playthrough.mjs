@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { ALMOST, EIGHTH, FIFTH, FOURTH, inTurns, NINTH, openGame, SEVENTH, SIXTH, START, TENTH, THIRD } from './browser.mjs';
+import { ALMOST, EIGHTH, ELEVENTH, FIFTH, FOURTH, inTurns, NINTH, openGame, SEVENTH, SIXTH, START, TENTH, THIRD } from './browser.mjs';
 
 /**
  * Plays the whole game with a mouse and saves pictures on the way. Every chapter has a browser of its own and they
@@ -35,6 +35,17 @@ const watch = async (game, id, ms) => {
   await game.settle(ms);
 };
 
+/** An answer is picked by its words, where there are many of them. */
+const choose = async (game, text, ms = 40_000) => {
+  await game.until(`document.querySelectorAll('.options button').length > 0`);
+  const n = await game.run(`[...document.querySelectorAll('.options button')].findIndex((b) => b.textContent.includes(${JSON.stringify(text)}))`);
+  if (n < 0) throw new Error(`Nobody can say ${text} here`);
+  game.heard.push(`> ${text}`);
+  await game.tap(`.options button:nth-child(${n + 1})`);
+  await game.sleep(30);
+  await game.settle(ms);
+};
+
 const chapters = {
   study: {
     async play(game, shot) {
@@ -42,6 +53,12 @@ const chapters = {
       await shot('title');
       await game.begin();
       await game.settle();
+      await shot('a-ruin');
+      await game.spot('ruin-far', 'ruin-trees', 'ruin-wall', 'ruin-bush', 'ruin-rubble', 'ruin-splinters', 'stone-below', 'stone-above');
+      await shot('a-stone-is-lifted');
+      await game.spot('stone-below');
+      await shot('a-book');
+      await watch(game, 'ruin-find', 40_000);
       await shot('now-room');
       await game.spot('cabinet', 'cabinet-door');
       await shot('now-cabinet-locked');
@@ -223,7 +240,7 @@ const chapters = {
       await game.leaveTalk();
       await game.spot('steps-up');
       // The other half of the chapter begins here.
-      assert.deepEqual((await game.state()).flags, { ...START, ...MARKS });
+      assert.deepEqual((await game.state()).flags, { ...START, lifted: 2, ...MARKS });
     },
   },
   marks: {
@@ -731,6 +748,104 @@ const chapters = {
       if (!flags.twentiethWritten) throw new Error('The tenth page was not written');
       await game.press('Escape');
       await game.settle();
+    },
+  },
+  last: {
+    from: { flags: ELEVENTH, place: { view: 'grey' } },
+    async play(game, shot) {
+      await game.begin();
+      await game.settle();
+      await game.press('j');
+      await game.tap('.journal-panel .main');
+      await game.settle(60_000);
+      await shot('he-sits-there');
+      await choose(game, 'only reading');
+      await choose(game, 'who he thinks');
+      await choose(game, 'Hold out a hand');
+      await shot('the-pen');
+      await game.spot('last-mirror', 'last-shelf', 'last-window', 'last-cabinet', 'last-slit', 'last-hearth', 'last-candles', 'last-heap');
+      await game.spot('last-clock', 'last-pendulum', 'last-mark-before', 'last-mark-later', 'last-mark-now', 'back', 'last-him');
+      await shot('he-listens');
+      for (const text of ['his sister', 'say please', 'his sister', 'he has fallen', 'the old door', 'in his wall', 'back the pen', 'in peace'])
+        await choose(game, text);
+      // The wrong thing first: the lock turns, and she is upstairs.
+      await game.spot('last-garden-door', 'last-crack', 'last-stop', 'last-door', 'last-prop-right');
+      await shot('one-prop-is-taken');
+      await game.spot('back', 'hold:prop', 'last-old-door', 'old-stone', 'old-fire');
+      await shot('the-old-door');
+      await watch(game, 'old-door', 30_000);
+      await shot('a-key-is-turning');
+      await game.spot('last-wall', 'last-buttery', 'last-back-door', 'last-dresser', 'last-table', 'last-hearth-below', 'last-cellar-door');
+      await shot('a-lock-as-large-as-a-book');
+      await game.spot('lock-wood', 'lock-iron', 'lock-keyhole', 'back', 'last-knitting', 'last-cellar-door', 'hold:needle');
+      await watch(game, 'lock-keyhole', 60_000);
+      await shot('a-needle-in-a-keyhole');
+      await game.spot('lock-keyhole', 'back', 'last-steps', 'hold:prop', 'last-old-door', 'back', 'last-him');
+      await choose(game, 'his sister');
+      await choose(game, 'need not come');
+      await shot('hester-at-the-fire');
+      await game.spot('last-her', 'last-her', 'last-her', 'hold:prop', 'last-old-door');
+      await shot('one-prop-at-the-old-door');
+      await game.spot('old-door', 'back', 'last-garden-door', 'last-prop-left');
+      await shot('three-boards-are-left');
+      await watch(game, 'last-door', 40_000);
+      await game.spot('back', 'hold:prop');
+      await watch(game, 'last-old-door', 60_000);
+      await shot('two-props-at-the-old-door');
+      await game.spot('old-door', 'old-stone', 'back', 'last-diary');
+      await shot('his-diary');
+      await choose(game, 'the first page');
+      await shot('the-first-page');
+      await game.spot('first-left', 'first-right');
+      for (const [gap, ...texts] of [
+        ['clock', 'Leave this house', 'Do not touch', 'only wants a push'],
+        ['door', 'the wrong door', 'nothing held it'],
+      ])
+        for (const text of texts) {
+          await game.spot(`gap-${gap}`);
+          await choose(game, text);
+        }
+      await shot('two-lines-in-the-margin');
+      await game.spot('gap-cabinet');
+      await choose(game, 'never far away');
+      await game.spot('last-clock', 'last-mark-before', 'back', 'last-diary');
+      await choose(game, 'the end of it');
+      await game.spot('last-clock');
+      await watch(game, 'last-mark-before', 40_000);
+      await shot('noon-once-more');
+      await game.spot('noon-window', 'noon-niche', 'noon-hearth', 'noon-trestle', 'noon-lock');
+      await shot('the-key-is-wrapped');
+      await game.spot('noon-opening', 'noon-props', 'noon-floor', 'noon-stone', 'noon-slit', 'noon-wall');
+      await shot('a-stone-with-nothing-on-it');
+      await game.spot('blank-stone', 'hollow-stone', 'hold:packet', 'hollow-stone');
+      await shot('a-packet-in-the-wall');
+      await game.spot('pulled-stone', 'back', 'noon-clock', 'last-mark-now', 'back', 'noon-steps');
+      await shot('their-kitchen');
+      await game.spot('noon-cellar', 'noon-brazier', 'noon-crates', 'noon-table', 'noon-tools', 'noon-up', 'noon-opening');
+      await game.spot('hold:point-mallet', 'blank-stone');
+      await choose(game, 'A stone on a stone');
+      await game.spot('hold:point-mallet', 'blank-stone');
+      await choose(game, 'A flame');
+      await shot('a-stone-with-a-flame-on-it');
+      await game.spot('blank-stone', 'back', 'noon-clock');
+      await watch(game, 'last-mark-now', 60_000);
+      await shot('it-leans-on-the-old-door');
+      await game.spot('last-him', 'last-her', 'last-diary');
+      await shot('half-a-page');
+      await game.spot('his-half', 'my-half');
+      await shot('what-he-was-like');
+      await choose(game, 'never once rude', 120_000);
+      await shot('one-more-sentence');
+      await choose(game, 'Do not come here', 150_000);
+      await shot('the-same-evening');
+      await game.spot('after-far', 'after-trees', 'after-wall', 'after-rose', 'after-rubble', 'after-beside', 'after-far');
+      await watch(game, 'after-diary', 40_000);
+      await shot('the-first-page-again');
+      assert.equal((await game.state()).flags.last, 'end');
+      // The book is shut, and lies there as it lay.
+      await game.tap('.journal-panel .main');
+      await game.until('!!document.querySelector(".title-screen .main:not(:disabled)")');
+      await shot('the-book-is-shut');
     },
   },
 };

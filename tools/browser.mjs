@@ -158,6 +158,25 @@ export const START = {
   sawCall: false,
   letters: false,
   twentiethWritten: false,
+  lifted: 0,
+  last: 'none',
+  lock: 'none',
+  needle: 'basket',
+  taken: 0,
+  oldDoor: 0,
+  lookedOut: false,
+  herPlace: 'upstairs',
+  noteClock: false,
+  noteDoor: false,
+  noteCabinet: false,
+  leaf: 'book',
+  tools: 'boards',
+  blankStone: 'in',
+  flameCut: false,
+  keyHidden: false,
+  lastPage: 0,
+  like: 'none',
+  lastWord: 'none',
 };
 
 /** Everything done except the last prop. */
@@ -376,11 +395,41 @@ export const STEPS = Object.fromEntries(
   }).map(([name, flags]) => [name, { ...TENTH, chapter: 10, latchLifted: flags.steps !== 'evening', ...flags }]),
 );
 
+/** The morning after the strings is written down, with the two ways in which Hester is not in it, and then there is one page more. */
+export const ELEVENTH = { ...STEPS.after, twentiethWritten: true };
+const GIVEN = { chapter: 11, last: 'given' };
+const SHUT = { lock: 'fell', needle: 'lock', taken: 2, oldDoor: 2, herPlace: 'fire' };
+const WRITTEN = { noteClock: true, noteDoor: true, noteCabinet: true };
+/**
+ * The 21st: he has the pen, and has given it away. With a needle in the lock, with Hester at the fire, with the old door
+ * shut, and the builders' noon before and after. Then the last page, and what is left.
+ */
+export const LAST = Object.fromEntries(
+  Object.entries({
+    evening: { last: 'evening' },
+    given: {},
+    turning: { lock: 'turns' },
+    fell: { lock: 'fell', needle: 'lock' },
+    cart: { lock: 'fell', needle: 'lock', herWay: 'cart' },
+    half: { ...SHUT, taken: 1, oldDoor: 1 },
+    shut: SHUT,
+    leaf: { ...SHUT, leaf: 'carried' },
+    packet: { ...SHUT, leaf: 'packet', tools: 'carried' },
+    open: { ...SHUT, leaf: 'packet', tools: 'carried', blankStone: 'out' },
+    within: { ...SHUT, leaf: 'wall', tools: 'carried', blankStone: 'out' },
+    marked: { ...SHUT, leaf: 'wall', tools: 'carried', flameCut: true },
+    hidden: { ...SHUT, leaf: 'wall', flameCut: true, keyHidden: true },
+    two: { ...SHUT, leaf: 'wall', flameCut: true, keyHidden: true, ...WRITTEN, noteCabinet: false },
+    page: { ...SHUT, leaf: 'wall', flameCut: true, keyHidden: true, ...WRITTEN, last: 'page' },
+    ruin: { ...SHUT, leaf: 'wall', flameCut: true, keyHidden: true, ...WRITTEN, last: 'ruin', lastPage: 4, like: 'polite', lastWord: 'open' },
+  }).map(([name, flags]) => [name, { ...ELEVENTH, ...GIVEN, ...flags }]),
+);
+
 /** He stands at the pit, and Argus is with him. */
 export const UNDER = { ...FIFTH, rope: 'oak', sleeve: 'let-go', echo: 'known', feet: 'past', fathom: true };
 
 /**
- * Opens this game in a browser, see the engine for what can be done with it. With `flags` it begins in the middle:
+ * Opens this game in a browser, see the engine for what can be done with it. With `flags` it begins after the book was found:
  * they are changes to a new game, and `place` says where he is and what he carries.
  */
 export function openGame(url, { settings = {}, flags, place = {}, ...window } = {}) {
@@ -388,8 +437,8 @@ export function openGame(url, { settings = {}, flags, place = {}, ...window } = 
   if (Object.keys(settings).length > 0 || flags) stored['hundred-years.settings'] = settings;
   if (flags) {
     const { items = [], ...at } = place;
-    const state = { view: 'room', variant: 'now', items, talk: null, counts: {}, hints: {}, ...at, flags: { ...START, ...flags } };
-    stored['hundred-years.save.auto'] = { game: 'hundred-years', version: 11, state };
+    const state = { view: 'room', variant: 'now', items, talk: null, counts: {}, hints: {}, ...at, flags: { ...START, lifted: 2, ...flags } };
+    stored['hundred-years.save.auto'] = { game: 'hundred-years', version: 12, state };
   }
   return open(url, { ...window, stored });
 }

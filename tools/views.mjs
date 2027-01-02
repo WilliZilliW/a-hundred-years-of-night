@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { ALMOST, EVENING, FIFTH, FOURTH, MIST, NIGHTS, openGame, STEPS, THERE, THIRD, UNDER, YEARS } from './browser.mjs';
+import { ALMOST, EVENING, FIFTH, FOURTH, LAST, MIST, NIGHTS, openGame, STEPS, THERE, THIRD, UNDER, YEARS } from './browser.mjs';
 
 /**
  * Takes pictures of the game in every view and time.
@@ -182,6 +182,24 @@ for (const [name, view, items = []] of [
   scenes[`tenth-${view}-${name}`] = { flags: STEPS[name], place: { view, items } };
 for (const undone of [1, 2, 3, 4, 5]) scenes[`tenth-door-undone-${undone}`] = { flags: { ...STEPS.standing, undone }, place: { view: 'door' } };
 scenes['tenth-daykitchen-open'] = { flags: { ...STEPS.day, parcel: 'open' }, place: { view: 'daykitchen' } };
+
+for (const [name, lifted] of [['found', 0], ['one', 1], ['book', 2]]) scenes[`first-ruin-${name}`] = { flags: { lifted }, place: { view: 'ruin' } };
+for (const [name, view, items = [], variant = 'now'] of [
+  ['given', 'room'], ['half', 'room', ['prop']], ['hidden', 'room'], ['page', 'room'], ['half', 'door', ['prop']], ['shut', 'door'],
+  ['given', 'olddoor'], ['half', 'olddoor'], ['shut', 'olddoor'], ['turning', 'kitchen'], ['fell', 'kitchen'],
+  ['turning', 'lock', ['needle']], ['fell', 'lock'], ['given', 'first'], ['two', 'first'], ['page', 'page'],
+  ['leaf', 'room', ['blank-leaf'], 'before'], ['packet', 'room', ['packet', 'point-mallet'], 'before'], ['leaf', 'door', ['blank-leaf'], 'before'],
+  ['open', 'door', ['packet', 'point-mallet'], 'before'], ['within', 'door', ['point-mallet'], 'before'], ['marked', 'door', ['point-mallet'], 'before'],
+  ['leaf', 'kitchen', ['blank-leaf'], 'before'], ['packet', 'kitchen', ['packet', 'point-mallet'], 'before'], ['ruin', 'ruinafter'],
+])
+  scenes[`eleventh-${view}-${name}${variant === 'now' ? '' : '-before'}`] = { flags: LAST[name], place: { view, items, variant } };
+for (const lastPage of [1, 3, 4])
+  scenes[`eleventh-page-written-${lastPage}`] = { flags: { ...LAST.page, lastPage, like: lastPage > 1 ? 'afraid' : 'none' }, place: { view: 'page' } };
+for (const lastPage of [2, 4]) scenes[`eleventh-olddoor-gives-${lastPage}`] = { flags: { ...LAST.page, lastPage }, place: { view: 'olddoor' } };
+for (const lastWord of ['open', 'afraid', 'hester', 'hand'])
+  scenes[`eleventh-page-word-${lastWord}`] = { flags: { ...LAST.page, lastPage: 4, like: 'mended', lastWord }, place: { view: 'page' } };
+scenes['eleventh-olddoor-open'] = { flags: { ...LAST.page, lastPage: 4, lastWord: 'open' }, place: { view: 'olddoor' } };
+scenes['eleventh-ruinafter-cart'] = { flags: { ...LAST.ruin, herWay: 'cart' }, place: { view: 'ruinafter' } };
 
 const matches = (name) => wanted.split(',').some((w) => (w.endsWith('*') ? name.startsWith(w.slice(0, -1)) : name === w));
 const names = Object.keys(scenes).filter((name) => !wanted || matches(name));
